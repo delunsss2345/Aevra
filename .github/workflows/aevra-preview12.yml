@@ -60,6 +60,12 @@ jobs:
             'Native benchmark results are in startup.csv and startup-summary.txt, if the runner supports window creation.'
           ) | Set-Content out/README.txt
           Write-Host "$n precompiled shader stages"
+      - name: Verify recycle confirmation flag regression
+        shell: pwsh
+        run: |
+          cargo test --locked --release -p arke-platform --lib windows::fileops::engine::tests::known_fit_recycle_skips_only_the_repeated_confirmation -- --exact *>&1 | Tee-Object out/recycle-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/recycle-test.log -Pattern '1 passed; 0 failed')) { throw 'Expected one executed regression test' }
       - name: Compare actual Preview 11 public build and optimized Preview 12
         shell: pwsh
         run: |
