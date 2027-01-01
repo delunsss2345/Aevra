@@ -611,3 +611,82 @@ details p {
     transition: none !important;
   }
 }
+
+/* Native preview gallery: one large screenshot, understated layout comparisons. */
+.showcase {
+  padding: clamp(46px, 7vw, 94px) 0 clamp(52px, 7vw, 92px);
+  scroll-margin-top: 22px;
+}
+.showcase-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 27px;
+}
+.showcase-heading p {
+  color: var(--muted);
+  font-size: clamp(15px, 1.5vw, 18px);
+  max-width: 47ch;
+}
+.showcase figure { margin: 0; min-width: 0; }
+.showcase-feature > a,
+.showcase-grid figure > a {
+  display: block;
+  border: 1px solid #cbd5e0;
+  overflow: hidden;
+  background: #edf2f6;
+}
+.showcase-feature > a {
+  border-radius: 19px;
+  box-shadow: 0 22px 50px #142d4520, 0 2px 8px #142d4512;
+}
+.showcase-grid figure > a { border-radius: 9px; }
+.showcase img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; }
+.showcase-feature figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 0 30px;
+}
+.showcase figcaption h3 {
+  font: 650 18px/1.3 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -.025em;
+  text-wrap: wrap;
+}
+.showcase-feature figcaption h3 { font-size: 25px; }
+.showcase figcaption p { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.showcase-feature figcaption p { font-size: 15px; }
+.showcase-feature figcaption > a {
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--blue);
+}
+.showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 1.8vw, 24px);
+}
+.showcase-grid figcaption { padding-top: 12px; }
+.showcase-grid figcaption h3 { font-size: 15px; }
+.showcase-note {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  .showcase-heading { grid-template-columns: 1fr; gap: 10px; align-items: start; }
+  .showcase-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .showcase-feature > a { border-radius: 11px; }
+  .showcase-feature figcaption { flex-direction: column; gap: 8px; padding-bottom: 24px; }
+  .showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 12px; }
+  .showcase-grid figcaption h3 { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase a { transition: none; }
+}
