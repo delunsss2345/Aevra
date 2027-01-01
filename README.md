@@ -16,6 +16,22 @@ icons.
 > The optional per-user folder integration is not yet validated on a real Windows
 > test machine; the original Explorer choices can be restored from Settings.
 
+### Preview 12 performance
+
+Native Windows x64 release build (MSVC, thin LTO, 16 precompiled shaders).
+Same Windows CI runner, five fresh-process runs per version after warm-up,
+1,000-file directory:
+
+| Metric | Preview 11 | Preview 12 |
+| --- | ---: | ---: |
+| First frame | 464 ms | 150 ms |
+| Full listing | 506 ms | 170 ms |
+| Executable | 176 MiB | 69 MiB |
+
+[Verified build and benchmark](https://github.com/delunsss2345/Aevra/actions/runs/53100506916).
+Recycle confirmation flag regression passed; native dialog/installer behavior on
+user hardware still needs testing. Results vary by PC.
+
 ### What's included
 
 - A 1200×660 logical-pixel default window and adjustable light glass.
