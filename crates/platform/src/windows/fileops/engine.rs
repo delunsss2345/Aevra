@@ -642,15 +642,10 @@ pub(super) fn run(
             }
         }
         FileOp::Delete { paths, recycle } => {
-            if *recycle {
-                // Arke hands over only what fits its drive's bin (`Limits::take`). Where it can't
-                // tell, Windows asks before deleting anything for good, as in File Explorer
-                // (`WINDOWS_ASKS`), instead of doing it without a word (#586, #1132).
-                flags |= FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING;
-            } else {
-                // Arke has already confirmed the permanent delete.
-                flags |= FOF_NOCONFIRMATION;
-            }
+            flags |= delete_flags(
+                *recycle,
+                HIDE_PROGRESS.get() && !WINDOWS_ASKS.get() && !elevate,
+            );
             let mut queued = 0usize;
             for path in paths {
                 let w = wide(path.as_os_str());
@@ -826,6 +821,24 @@ unsafe fn elevated_engine(owner: Option<WindowRef>) -> windows::core::Result<IFi
 fn own_name_if_shortened(path: &Path) -> Option<&std::ffi::OsStr> {
     let name = path.file_name()?;
     (long_path::shell_form(path).file_name() != Some(name)).then_some(name)
+}
+
+/// Flags for deleting items. Only the app's tracked, known-fit recycle batches skip the
+/// ordinary Windows confirmation; an uncertain bin still owns its warning window.
+/// Keep FOF_WANTNUKEWARNING even when FOF_NOCONFIRMATION is set: it partially overrides
+/// that flag if the operation would permanently delete rather than recycle (including a
+/// bin whose capacity changes after the preflight check). Never use FOF_NO_UI here.
+fn delete_flags(recycle: bool, known_fit: bool) -> FILEOPERATION_FLAGS {
+    if !recycle {
+        // The app has already confirmed permanent deletion.
+        return FOF_NOCONFIRMATION;
+    }
+    let flags = FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING;
+    if known_fit {
+        flags | FOF_NOCONFIRMATION
+    } else {
+        flags
+    }
 }
 
 /// What a copy or move adds to the engine's flags, so that its conflict dialog never comes up. Arke
@@ -1033,6 +1046,26 @@ mod tests {
         assert_eq!(prefix, "Elevation:Administrator");
         let clsid = clsid.strip_prefix('{').unwrap().strip_suffix('}').unwrap();
         assert_eq!(windows::core::GUID::try_from(clsid).unwrap(), FileOperation);
+    }
+
+    #[test]
+    fn known_fit_recycle_skips_only_the_repeated_confirmation() {
+        let has =
+            |flags: FILEOPERATION_FLAGS, flag: FILEOPERATION_FLAGS| (flags.0 & flag.0) == flag.0;
+        for known_fit in [false, true] {
+            let flags = delete_flags(true, known_fit);
+            assert!(has(flags, FOF_ALLOWUNDO));
+            assert!(has(flags, FOFX_RECYCLEONDELETE));
+            assert!(has(flags, FOF_WANTNUKEWARNING));
+            assert_eq!(has(flags, FOF_NOCONFIRMATION), known_fit);
+            assert!(!has(flags, FOF_NO_UI));
+        }
+        // Permanent deletion has a separate, explicit confirmation in the app.
+        for known_fit in [false, true] {
+            let flags = delete_flags(false, known_fit);
+            assert_eq!(flags, FOF_NOCONFIRMATION);
+            assert!(!has(flags, FOFX_RECYCLEONDELETE));
+        }
     }
 
     /// No copy or move lets the engine ask about a name: a run of files to replace writes over
