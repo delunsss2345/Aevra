@@ -2381,6 +2381,15 @@ impl MediaStore {
         {
             return Some(MediaKey::chosen_icon(picture, px));
         }
+        // An explicitly chosen favorite icon always wins. Otherwise, a personal icon pack owns
+        // ordinary folder artwork across Home, the expanded sidebar and the collapsed rail.
+        // Keep explicit System appearance and file/program shortcut icons unchanged.
+        if !item.file
+            && !crate::system_look::is_on()
+            && arke_ui::icon_pack::picture("folder").is_some()
+        {
+            return None;
+        }
         // Drive roots have no desktop.ini of their own to show.
         if item.path.parent().is_none() || !self.media_allowed(item.path) {
             return None;
