@@ -786,6 +786,10 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     // comes in.
     cx.update(|_, cx| Workspace::set_report_text_for_test("report".to_owned(), cx));
     expand_card(cx, &t!("report.title"));
+    if crate::paths::PREVIEW_ONLY {
+        assert!(cx.debug_bounds("report-email-copy").is_none());
+        return;
+    }
     let copy = cx
         .debug_bounds("report-email-copy")
         .expect("the address has a Copy button");

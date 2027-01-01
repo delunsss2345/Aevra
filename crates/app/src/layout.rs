@@ -949,6 +949,8 @@ pub(crate) fn is_all_builtin(s: &Settings) -> bool {
 /// (`Explorer::on_settings_changed`), not on every frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Bar {
+    /// Prefer single view-options button while the layout editor is closed.
+    pub(crate) minimal_toolbar: bool,
     /// The actions in their order.
     pub(crate) actions: Vec<Item>,
     /// The view tools in their order.
@@ -967,6 +969,7 @@ impl Bar {
     /// The arrangement in `s`.
     pub(crate) fn of(s: &Settings) -> Self {
         Self {
+            minimal_toolbar: s.minimal_toolbar && crate::paths::PREVIEW_ONLY,
             actions: order(Region::PaneActions, s),
             tools: order(Region::PaneTools, s),
             hidden: Item::ALL

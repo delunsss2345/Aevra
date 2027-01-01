@@ -91,7 +91,15 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
-    window.set_background_appearance(if theme::mica() {
+    theme::set_white_glass(
+        look.glass_opacity,
+        look.glass_file_pane,
+        look.glass_pane_opacity,
+        look.glass_clear,
+    );
+    window.set_background_appearance(if theme::clear_glass() {
+        gpui::WindowBackgroundAppearance::Transparent
+    } else if theme::mica() {
         match look.material {
             crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
             crate::settings::Material::Acrylic => gpui::WindowBackgroundAppearance::AcrylicBackdrop,

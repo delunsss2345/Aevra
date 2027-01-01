@@ -930,6 +930,7 @@ fn the_recycle_bin_comes_back_from_the_sidebars_menu(cx: &mut TestAppContext) {
 fn the_recycle_bin_and_the_shelf_line_up_with_the_other_rows(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     change(cx, |st| {
+        st.minimal_sidebar = false;
         st.sidebar_foot = Some(Vec::new());
         st.set_hidden(SidebarSection::Favorites, true);
     });
@@ -960,6 +961,7 @@ fn the_recycle_bin_and_the_shelf_line_up_with_the_other_rows(cx: &mut TestAppCon
 fn a_shelf_moved_to_the_top_leaves_the_recycle_bin_aligned(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     change(cx, |st| {
+        st.minimal_sidebar = false;
         st.pinned = vec![std::path::PathBuf::from(r"C:\")];
         st.sidebar_order = [
             "shelf",
@@ -1139,7 +1141,10 @@ fn the_places_list_has_a_scrollbar_once_it_overflows(cx: &mut TestAppContext) {
 fn section_headings_have_an_icon_and_follow_the_density(cx: &mut TestAppContext) {
     use crate::settings::Density;
     let (_ws, cx) = window(cx);
-    change(cx, |st| st.pinned = vec![p("c")]);
+    change(cx, |st| {
+        st.minimal_sidebar = false;
+        st.pinned = vec![p("c")];
+    });
     refresh(cx);
     let headings = [
         "open-home",
@@ -1156,7 +1161,12 @@ fn section_headings_have_an_icon_and_follow_the_density(cx: &mut TestAppContext)
             let heading = bounds(cx, id);
             assert_eq!(heading.size.height, row, "{density:?}: {id} is a row tall");
             let icon = bounds(cx, &format!("{id}-icon"));
-            assert_eq!(icon.size.height, crate::theme::icon(), "{density:?}: {id}");
+            let expected = if crate::paths::PREVIEW_ONLY {
+                crate::theme::icon_sm()
+            } else {
+                crate::theme::icon()
+            };
+            assert_eq!(icon.size.height, expected, "{density:?}: {id}");
             assert!(
                 (icon.center().y - heading.center().y).abs() < px(1.),
                 "{density:?}: {id}'s icon is centered: {icon:?} in {heading:?}"
@@ -1183,6 +1193,43 @@ fn section_headings_have_an_icon_and_follow_the_density(cx: &mut TestAppContext)
     refresh(cx);
     assert!(drawn(cx, "sidebar-split") && drawn(cx, "this-pc-header-rule"));
     assert!(!drawn(cx, "pin-list-label-rule") && !drawn(cx, "network-header-rule"));
+}
+
+/// The compact captions still collapse/expand and retain normal file rows, and
+/// switching the setting back restores the heading glyphs without removing pins.
+#[gpui::test]
+fn preview_minimal_sidebar_preserves_favorites_and_disclosures(cx: &mut TestAppContext) {
+    if !crate::paths::PREVIEW_ONLY {
+        return;
+    }
+    let (_ws, cx) = window(cx);
+    change(cx, |st| {
+        st.minimal_sidebar = true;
+        st.favorites = Some(Vec::new());
+        st.pinned = vec![p("a"), p("b")];
+    });
+    refresh(cx);
+    for id in ["pin-list-label", "this-pc-header", "network-header"] {
+        assert!(drawn(cx, id));
+        assert!(!drawn(cx, &format!("{id}-icon")));
+        let hdr = bounds(cx, id);
+        let disclosure = bounds(cx, &format!("{id}-disclosure"));
+        assert!(disclosure.center().x > hdr.center().x);
+    }
+    assert!(drawn(cx, "open-home-icon"));
+    assert!(drawn(cx, "pin-row-0"));
+    let disclosure = bounds(cx, "pin-list-label-disclosure");
+    click(cx, disclosure.center());
+    assert!(collapsed(cx, SidebarSection::Favorites));
+    assert!(!drawn(cx, "pin-row-0"));
+    click(cx, disclosure.center());
+    assert!(!collapsed(cx, SidebarSection::Favorites));
+    assert!(drawn(cx, "pin-row-0"));
+    change(cx, |st| st.minimal_sidebar = false);
+    refresh(cx);
+    assert!(drawn(cx, "pin-list-label-icon"));
+    assert_eq!(current(cx).pinned, vec![p("a"), p("b")]);
+    assert!(drawn(cx, "pin-row-0"));
 }
 
 /// The Shelf hides from its row's menu, and only the section: what it holds stays, and the empty

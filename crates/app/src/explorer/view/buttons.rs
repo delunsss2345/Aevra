@@ -148,7 +148,54 @@ pub(crate) fn caption_buttons(window: &Window) -> impl IntoElement {
 pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
     let maximized = window.is_maximized();
     let gap = theme::s_2();
+    let preview = crate::paths::PREVIEW_ONLY;
+    let active = window.is_window_active();
     let button = |id: &'static str, icon: Icon, area: WindowControlArea, close: bool| {
+        // Only the presentation changes for Aevra. Keep the existing large hit targets and
+        // WindowControlArea registration, including corner close and Windows Snap Layouts.
+        let edge_hovered = close && crate::caption::close_edge_hovered();
+        let visual = if preview {
+            let fill = match area {
+                WindowControlArea::Min => theme::aevra_caption_minimize(),
+                WindowControlArea::Max => theme::aevra_caption_zoom(),
+                _ => theme::aevra_caption_close(),
+            };
+            div()
+                .size(theme::scaled_px(12.))
+                .rounded(theme::R_FULL)
+                .bg(if active {
+                    fill
+                } else {
+                    theme::aevra_caption_inactive()
+                })
+                .when(!active, |d| d.border_1().border_color(theme::line_strong()))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    svg()
+                        .path(icon.path())
+                        .size(theme::scaled_px(9.))
+                        .text_color(theme::aevra_caption_glyph())
+                        .when(!edge_hovered, |s| {
+                            s.invisible().group_hover(id, gpui::Styled::visible)
+                        }),
+                )
+                .into_any_element()
+        } else {
+            svg()
+                .path(icon.path())
+                .size(theme::icon())
+                .text_color(if edge_hovered {
+                    theme::on_signal()
+                } else {
+                    theme::text_muted()
+                })
+                .when(close, |d| {
+                    d.group_hover(id, |s| s.text_color(theme::on_signal()))
+                })
+                .into_any_element()
+        };
         div()
             .id(id)
             .debug_selector(move || id.to_owned())
@@ -183,22 +230,12 @@ pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
                 let button = button.caption_area(area);
                 button
             })
-            .when(!close, |d| d.hover(|s| s.bg(theme::wash_strong())))
-            .when(close, |d| d.hover(|s| s.bg(theme::danger())))
+            .when(!close || preview, |d| {
+                d.hover(|s| s.bg(theme::wash_strong()))
+            })
+            .when(close && !preview, |d| d.hover(|s| s.bg(theme::danger())))
             .child(crate::caption::edge_hit(area, close, gap))
-            .child(
-                svg()
-                    .path(icon.path())
-                    .size(theme::icon())
-                    .text_color(if close && crate::caption::close_edge_hovered() {
-                        theme::on_signal()
-                    } else {
-                        theme::text_muted()
-                    })
-                    .when(close, |d| {
-                        d.group_hover(id, |s| s.text_color(theme::on_signal()))
-                    }),
-            )
+            .child(visual)
     };
     div()
         .flex()

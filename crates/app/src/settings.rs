@@ -1207,6 +1207,18 @@ pub(crate) struct Settings {
     pub(crate) tint: Tint,
     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
     pub(crate) material: Material,
+    /// Light neutral Acrylic's white tint opacity in percent (60–100).
+    pub(crate) glass_opacity: u8,
+    /// Optionally let the white file pane show the blurred glass underneath.
+    pub(crate) glass_file_pane: bool,
+    /// Additional white tint over the file pane, 0..=100.
+    pub(crate) glass_pane_opacity: u8,
+    /// Prefer clear native glass instead of frosted Acrylic in the light white theme.
+    pub(crate) glass_clear: bool,
+    /// Prefer the single view-options control instead of the five-mode switcher.
+    pub(crate) minimal_toolbar: bool,
+    /// Finder-like section captions with no redundant heading icons.
+    pub(crate) minimal_sidebar: bool,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// The weight of ordinary text (400 is regular), one the font has.
@@ -1511,7 +1523,11 @@ impl Default for Settings {
             new_tab: NewTabAction::default(),
             new_tab_folder: None,
             last_tab: LastTabAction::default(),
-            density: Density::default(),
+            density: if crate::paths::PREVIEW_ONLY {
+                Density::Compact
+            } else {
+                Density::default()
+            },
             preview_pane: false,
             external_preview: String::new(),
             external_preview_switch: String::new(),
@@ -1542,7 +1558,17 @@ impl Default for Settings {
             theme: ThemeMode::Light,
             accent: Accent::default(),
             tint: Tint::White,
-            material: Material::default(),
+            material: if crate::paths::PREVIEW_ONLY {
+                Material::Acrylic
+            } else {
+                Material::default()
+            },
+            glass_opacity: crate::theme::GLASS_DEFAULT_OPACITY,
+            glass_file_pane: crate::paths::PREVIEW_ONLY,
+            glass_pane_opacity: crate::theme::GLASS_PANE_DEFAULT_OPACITY,
+            glass_clear: false,
+            minimal_toolbar: crate::paths::PREVIEW_ONLY,
+            minimal_sidebar: crate::paths::PREVIEW_ONLY,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
@@ -1586,7 +1612,7 @@ impl Default for Settings {
             default_view: ViewMode::default(),
             default_icon_size: IconSize::default(),
             remember_folder_views: true,
-            keep_running: true,
+            keep_running: !crate::platform::paths::PREVIEW_ONLY,
             open_folders_in_arke: false,
             win_e_opens_arke: false,
             single_window: true,
@@ -1596,7 +1622,7 @@ impl Default for Settings {
             fast_copy: true,
             language: Language::default(),
             drag_default: crate::explorer::drop_policy::DragDefault::Explorer,
-            confirm_recycle: false,
+            confirm_recycle: crate::paths::PREVIEW_ONLY,
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,
@@ -1633,7 +1659,7 @@ impl Default for Settings {
             column_order: Vec::new(),
             decimal_sizes: false,
             kb_sizes: false,
-            tray_icon: true,
+            tray_icon: !crate::platform::paths::PREVIEW_ONLY,
             menu_hidden: Vec::new(),
             menu_order: Vec::new(),
             menu_layout: Vec::new(),
@@ -1651,7 +1677,7 @@ impl Default for Settings {
             shortcuts: std::collections::BTreeMap::new(),
             recent_commands: Vec::new(),
             update_channel_choice: None,
-            update_auto: true,
+            update_auto: !crate::platform::paths::PREVIEW_ONLY,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),
@@ -3368,6 +3394,62 @@ mod tests {
         assert_eq!(tiles.len(), FAVORITES_MAX);
         assert_eq!(tiles.last(), Some(&p(99)));
         assert_eq!(full.pinned, [p(FAVORITES_MAX - 1), p(50)]);
+    }
+
+    #[test]
+    fn minimal_toolbar_setting_preserves_explicit_choice() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.minimal_toolbar, crate::paths::PREVIEW_ONLY);
+        assert_eq!(defaults.minimal_sidebar, crate::paths::PREVIEW_ONLY);
+        let settings = Settings {
+            minimal_toolbar: !defaults.minimal_toolbar,
+            minimal_sidebar: !defaults.minimal_sidebar,
+            ..defaults
+        };
+        let back: Settings =
+            serde_json::from_slice(&serde_json::to_vec(&settings).unwrap()).unwrap();
+        assert_eq!(back.minimal_toolbar, settings.minimal_toolbar);
+        assert_eq!(back.minimal_sidebar, settings.minimal_sidebar);
+        let backup = parse_export(&export_json(&settings).unwrap()).unwrap();
+        assert_eq!(backup.minimal_toolbar, settings.minimal_toolbar);
+        assert_eq!(backup.minimal_sidebar, settings.minimal_sidebar);
+    }
+
+    #[test]
+    fn white_glass_settings_round_trip_and_clamp() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.glass_opacity, crate::theme::GLASS_DEFAULT_OPACITY);
+        assert_eq!(defaults.glass_file_pane, crate::paths::PREVIEW_ONLY);
+        assert_eq!(
+            defaults.glass_pane_opacity,
+            crate::theme::GLASS_PANE_DEFAULT_OPACITY
+        );
+        let settings = Settings {
+            material: Material::Acrylic,
+            tint: Tint::White,
+            glass_opacity: 72,
+            glass_file_pane: true,
+            glass_pane_opacity: 23,
+            glass_clear: true,
+            ..defaults
+        };
+        let json = serde_json::to_vec(&settings).unwrap();
+        let back: Settings = serde_json::from_slice(&json).unwrap();
+        assert_eq!(back.glass_opacity, 72);
+        assert!(back.glass_file_pane);
+        assert_eq!(back.glass_pane_opacity, 23);
+        assert!(back.glass_clear);
+        let from_backup = parse_export(&export_json(&settings).unwrap()).unwrap();
+        assert_eq!(from_backup.glass_opacity, 72);
+        assert!(from_backup.glass_file_pane);
+        assert_eq!(from_backup.glass_pane_opacity, 23);
+        assert!(from_backup.glass_clear);
+        let low: Settings = serde_json::from_str(r#"{"glass_opacity":0}"#).unwrap();
+        let high: Settings = serde_json::from_str(r#"{"glass_opacity":255}"#).unwrap();
+        assert_eq!(low.glass_opacity, crate::theme::GLASS_MIN_OPACITY);
+        assert_eq!(high.glass_opacity, crate::theme::GLASS_MAX_OPACITY);
+        let pane: Settings = serde_json::from_str(r#"{"glass_pane_opacity":255}"#).unwrap();
+        assert_eq!(pane.glass_pane_opacity, 100);
     }
 
     /// Acrylic saves so 0.10 still reads the file: `material` keeps a value 0.10 knows and the

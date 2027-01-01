@@ -25,7 +25,9 @@ ET.register_namespace("", NS)
 ET.register_namespace("xlink", XLINK)
 ET.register_namespace("inkscape", "http://www.inkscape.org/namespaces/inkscape")
 
-# Semantic matches only. Unavailable icons use Arke's original assets.
+# Semantic matches only. The supplied kit includes just 67 distinct glyphs;
+# reuse suitable glyphs for related actions, retain original status/device glyphs
+# where the kit lacks an equivalent.
 GLYPHS = {
     "arrow-left": 0x100189, "arrow-right": 0x10018A,
     "arrow-up": 0x100187, "refresh": 0x100148,
@@ -42,6 +44,21 @@ GLYPHS = {
     "folder": 0x100215, "kf-download": 0x100078,
     "kf-documents": 0x100237, "kf-user": 0x10026D,
     "file-ext": 0x100237, "feedback": 0x100355,
+    # The additional matching symbols, copied from the same cached previews.
+    "subfolders": 0x100215, "folder-plus": 0x10017C,
+    "restore": 0x10024C, "density": 0x1002F2, "shelf": 0x100223,
+    "play-badge": 0x100284, "tabs-side": 0x1003DA,
+    # The kit has no desktop, pictures, music or videos sidebar glyph. Use its
+    # folder glyph for these real folders rather than invent another icon.
+    "kf-desktop": 0x100215, "kf-pictures": 0x100215,
+    "kf-music": 0x100215, "kf-videos": 0x100215,
+    "win-min": 0x10017D, "win-restore": 0x100405,
+    "win-close": 0x100184, "menu": 0x100361, "theme": 0x1001AE,
+    "external": 0x100202, "open": 0x100075, "open-with": 0x100095,
+    "zip": 0x10022D, "sun": 0x1001AE, "window": 0x1003DE,
+    "copy-path": 0x100241, "font": 0x100095, "update": 0x100148,
+    "tray": 0x100223, "tab-new": 0x10017C,
+    "tab-open": 0x100215, "workspaces": 0x100405,
 }
 FILES = {
     "Folder": "folder", "Video": "video", "Unknown": "unknown",

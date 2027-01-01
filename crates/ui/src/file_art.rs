@@ -87,19 +87,34 @@ art![
     Blank => "blank",
 ];
 
+/// The supplied kit's matching picture, or its original generic blank document.
+///
+/// The original photos and videos are labelled PNG and MOV in the artwork itself;
+/// do not show those on a different format. Numbers and Keynote likewise apply only
+/// to the actual Apple formats. Other file types use the kit's unlabelled text or
+/// unknown document instead of inventing a new drawing or misleading type badge.
+#[must_use]
+pub fn kit_picture(look: &Look, extension: &str) -> Option<&'static str> {
+    let preferred = match (look.art, extension) {
+        (Art::Sheet, "numbers") => "numbers",
+        (Art::Slides, "key") => "keynote",
+        (Art::Photo, "png") => "photo",
+        (Art::Video, "mov") => "video",
+        (Art::Doc | Art::Text | Art::Log | Art::Markdown | Art::Csv | Art::Code
+            | Art::Data | Art::Config | Art::Script | Art::Subtitle, _) => "text",
+        _ => "unknown",
+    };
+    if crate::icon_pack::picture(preferred).is_some() {
+        Some(preferred)
+    } else {
+        crate::icon_pack::picture("unknown").map(|_| "unknown")
+    }
+}
+
 /// `look`'s icon as an SVG, small (lists) or large.
 #[must_use]
 pub fn svg(look: &Look, small: bool) -> String {
-    // Only replace generic file art whose meaning matches the supplied assets.
-    // Keep format-specific badges and unprovided file types on Arke's original art.
-    let imported = match look.art {
-        Art::Text => Some("text"),
-        Art::Video => Some("video"),
-        Art::Photo => Some("photo"),
-        Art::Unknown if look.label.as_str().is_empty() => Some("unknown"),
-        _ => None,
-    };
-    if let Some(svg) = imported.and_then(|name| crate::icon_pack::file_svg(name, small)) {
+    if let Some(svg) = kit_picture(look, "").and_then(|name| crate::icon_pack::file_svg(name, small)) {
         return svg;
     }
     let mut rest = template(look.art, small);
@@ -354,6 +369,38 @@ mod tests {
                     assert!(!svg.contains(['{', '}']), "{art:?}: {svg}");
                 }
             }
+        }
+    }
+
+    /// A local pack's original type labels must not be reused on unrelated files.
+    #[test]
+    fn supplied_file_art_uses_only_matching_type_labels() {
+        if crate::icon_pack::picture("unknown").is_none() {
+            return;
+        }
+        for (art, extension, expected) in [
+            (Art::Sheet, "numbers", "numbers"),
+            (Art::Slides, "key", "keynote"),
+            (Art::Photo, "png", "photo"),
+            (Art::Video, "mov", "video"),
+            (Art::Photo, "jpg", "unknown"),
+            (Art::Video, "mp4", "unknown"),
+            (Art::Sheet, "xlsx", "unknown"),
+            (Art::Slides, "pptx", "unknown"),
+            (Art::Markdown, "md", "text"),
+            (Art::Code, "go", "text"),
+            (Art::Archive, "zip", "unknown"),
+            (Art::Pdf, "pdf", "unknown"),
+        ] {
+            let expected = if crate::icon_pack::picture(expected).is_some() {
+                expected
+            } else {
+                "unknown"
+            };
+            assert_eq!(kit_picture(&look(art, ""), extension), Some(expected));
+        }
+        for &art in ARTS {
+            assert!(kit_picture(&look(art, ""), "").is_some(), "{art:?}");
         }
     }
 

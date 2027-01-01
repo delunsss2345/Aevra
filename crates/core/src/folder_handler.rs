@@ -35,6 +35,7 @@
 //! every value back exactly as it was and deletes only the keys Arke created. All operations are
 //! idempotent and safe to repeat after a partial run.
 
+pub mod aevra;
 pub mod machine;
 
 use std::collections::BTreeMap;

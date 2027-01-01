@@ -10,10 +10,22 @@ file operations and rendering architecture while exploring a calm white and
 silver interface, a translucent sidebar, and a coherent library of original
 icons.
 
-> Development source only. No Aevra installer or production-ready binary has
-> been released. Application identity, updater, shell integration, and profile
-> isolation still need verification before distributing or trying builds on a
-> machine with Arke installed.
+> **Windows preview** (experimental, x64). Download the installer from
+> [GitHub Releases](https://github.com/delunsss2345/Aevra/releases).
+> It is independently branded and has no automatic shell takeover or updater.
+> The optional per-user folder integration is not yet validated on a real Windows
+> test machine; the original Explorer choices can be restored from Settings.
+
+### What's included
+
+- A 1200×660 logical-pixel default window and adjustable light glass.
+- Minimal toolbar and sidebar, with the full controls available in Settings.
+- Native Windows 11 frame/corner preferences; the system controls the shadow.
+- Optional per-user folder/drive default with a reversible journal. Win+E,
+  explicit Explorer commands and third-party Open/Save dialogs are not replaced.
+- The public build uses the existing source-licensed icon fallback; no Big Sur
+  UI kit files or extracted assets are distributed.
+
 
 ## Design
 

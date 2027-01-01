@@ -338,7 +338,18 @@ impl RowParts {
 /// share, or everything folded with the path bar squeezed when not even that does. The path
 /// shown isn't an input: the layout is the same in every folder. A step that folds something the
 /// row doesn't have is as wide as the one before it, so it is never the one taken.
+#[cfg(test)]
 pub(super) fn row_layout(room: f32, path_bar: f32, parts: &RowParts) -> RowLayout {
+    row_layout_from(room, path_bar, parts, Tools::All)
+}
+
+/// Keep at least the requested level of toolbar consolidation, then fold by available room.
+pub(super) fn row_layout_from(
+    room: f32,
+    path_bar: f32,
+    parts: &RowParts,
+    minimum: Tools,
+) -> RowLayout {
     let last = parts.at(Tools::TogglesFolded);
     let selection = match &parts.info {
         Info::Folder { .. } => None,
@@ -350,6 +361,7 @@ pub(super) fn row_layout(room: f32, path_bar: f32, parts: &RowParts) -> RowLayou
     });
     Tools::ALL
         .into_iter()
+        .filter(|tools| *tools >= minimum)
         .map(|tools| parts.at(tools))
         .chain(selection)
         .find(|layout| parts.fits(layout, path_bar, room))
@@ -486,6 +498,33 @@ mod tests {
         assert_eq!(at(200. + 117.), icons);
         let one = at(200. + 116.);
         assert_eq!((one.hidden, one.more()), (1, true), "Move to goes first");
+    }
+
+    #[test]
+    fn minimal_toolbar_is_compact_even_with_room_and_preserves_overflow() {
+        let parts = RowParts {
+            switcher: 156.,
+            view: 42.,
+            sort: 46.,
+            toggles: 56.,
+            more: 30.,
+            info: Info::Selection(measured()),
+        };
+        let ordinary = row_layout(2000., SHARE, &parts);
+        assert!(ordinary.switcher());
+        let minimal = row_layout_from(2000., SHARE, &parts, Tools::ViewButton);
+        assert!(!minimal.switcher());
+        assert!(!minimal.sort_folded());
+        assert_eq!(minimal.selection, ordinary.selection);
+        assert_eq!(parts.widths(&ordinary).1 - parts.widths(&minimal).1, 114.);
+        for room in [0., 480., 620., 800., 1100.] {
+            let compact = row_layout_from(room, SHARE, &parts, Tools::ViewButton);
+            assert!(!compact.switcher());
+            if !compact.squeezed {
+                assert!(parts.fits(&compact, SHARE, room));
+            }
+            assert!(compact.selection.is_some());
+        }
     }
 
     /// #474: the measured selection in a row with the view switcher (114 px, the view options

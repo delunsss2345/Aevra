@@ -199,6 +199,9 @@ pub(crate) fn pick(json: &str, channel: Channel, current: &Version) -> Option<Re
 
 /// Whether the installer put the running exe where it is (its uninstaller sits next to it).
 pub(crate) fn installed_by_setup() -> bool {
+    if crate::platform::paths::PREVIEW_ONLY {
+        return false;
+    }
     static FOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *FOUND.get_or_init(|| std::env::current_exe().is_ok_and(|exe| setup_install_at(&exe)))
 }

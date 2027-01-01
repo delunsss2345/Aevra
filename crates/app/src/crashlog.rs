@@ -291,7 +291,8 @@ pub(crate) fn init() {
     }
     // Tests check the file path in a child process of their own.
     let release = !cfg!(debug_assertions) || (cfg!(test) && std::env::var_os(TEST_CHILD).is_some());
-    let to_file = release && std::env::var_os("ARKE_LOG_STDERR").is_none();
+    let to_file = (release || crate::paths::PREVIEW_ONLY)
+        && std::env::var_os("ARKE_LOG_STDERR").is_none();
     let path = crate::paths::log_file();
     if to_file && let Some(path) = path {
         let dir = path

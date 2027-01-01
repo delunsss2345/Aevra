@@ -369,7 +369,14 @@ scaled!(s_32, 32.);
 line_box!(h_row, 32.);
 // List row height in compact density: File Explorer's compact view (21 px at 100%, #438). The
 // row is the pointer target, as in Explorer; the rename box shrinks to fit it (`LH_TIGHT`).
-line_box!(h_row_compact, 21.);
+line_box!(
+    h_row_compact,
+    if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        22.
+    } else {
+        21.
+    }
+);
 // Rows a little tighter than standard: split panes (half width), pinned tabs and the column
 // view's parent column, outside compact density.
 line_box!(h_row_tight, 28.);
@@ -379,7 +386,12 @@ line_box!(h_row_comfortable, 40.);
 /// Sidebar rows (folders, places, tabs, the Shelf, Home and Settings): compact rows in compact
 /// density (#438), the standard height otherwise. Section headings keep [`h_row`].
 pub fn h_row_side() -> Pixels {
-    height_for_text(for_room(24., 32., 32.), 1., 14.)
+    let compact = if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        28.
+    } else {
+        24.
+    };
+    height_for_text(for_room(compact, 32., 32.), 1., 14.)
 }
 
 /// The strip between two sidebar sections, a hairline across its middle: a little more room
@@ -396,14 +408,25 @@ line_box!(h_ctl_xs, 24.);
 // Controls inside popovers: segments, filter buttons, menu rows.
 line_box!(h_ctl_md, 30.);
 // Frame top bar.
-line_box!(h_bar, 48.);
+line_box!(
+    h_bar,
+    if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        52.
+    } else {
+        48.
+    }
+);
 // Context bar.
 line_box!(h_ctx, 44.);
 // Column header row.
 line_box!(h_header, 30.);
 
 // Sidebar width, including the left margin.
-pub(crate) const SIDEBAR_W_BASE: f32 = 248.;
+pub(crate) const SIDEBAR_W_BASE: f32 = if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+    200.
+} else {
+    248.
+};
 pub(crate) const SIDEBAR_MIN: f32 = 180.;
 pub(crate) const SIDEBAR_MAX: f32 = 420.;
 
@@ -505,7 +528,12 @@ pub fn paper_gap() -> Pixels {
 /// The paper's corner radius. It shrinks with [`paper_gap`] so the paper's corner keeps close to
 /// the window's own (8 px) corner; a large radius in a thin gap looks loose.
 pub fn r_paper() -> Pixels {
-    by_room(6., 8., 12.)
+    if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        // A nearly flush paper meets the sidebar instead of looking like a floating card.
+        by_room(2., 4., 6.)
+    } else {
+        by_room(6., 8., 12.)
+    }
 }
 
 // --- The file list's insets (#448) ---
@@ -892,7 +920,11 @@ const fn hex(v: u32) -> Rgba {
 
 /// Aevra light: silver chrome, white document surfaces and a restrained blue signal.
 pub(crate) const LIGHT: Palette = Palette {
-    ground: hex(0xeff0f2),
+    ground: hex(if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        0xf5f5f5
+    } else {
+        0xeff0f2
+    }),
     surface: hex(0xffffff),
     overlay: hex(0xffffff),
     ink: hex(0x1b1b1b),
@@ -1292,6 +1324,124 @@ pub fn acrylic() -> bool {
     mica() && ACRYLIC.load(Ordering::Relaxed)
 }
 
+/// White Acrylic's adjustable light-tint strength, from partly translucent to opaque.
+pub const GLASS_MIN_OPACITY: u8 = 50;
+/// Default white-tint strength.
+pub const GLASS_DEFAULT_OPACITY: u8 = 55;
+/// Fully opaque white tint.
+pub const GLASS_MAX_OPACITY: u8 = 100;
+/// Default extra white tint over the file pane when glass is enabled.
+pub const GLASS_PANE_DEFAULT_OPACITY: u8 = 16;
+/// Clamp the frame tint to the legibility-tested range.
+pub const fn clamp_glass_opacity(value: u8) -> u8 {
+    if value < GLASS_MIN_OPACITY {
+        GLASS_MIN_OPACITY
+    } else if value > GLASS_MAX_OPACITY {
+        GLASS_MAX_OPACITY
+    } else {
+        value
+    }
+}
+
+static GLASS_OPACITY: AtomicU8 = AtomicU8::new(GLASS_DEFAULT_OPACITY);
+static GLASS_PAPER: AtomicBool = AtomicBool::new(false);
+static GLASS_CLEAR: AtomicBool = AtomicBool::new(false);
+static GLASS_PAPER_OPACITY: AtomicU8 = AtomicU8::new(GLASS_PANE_DEFAULT_OPACITY);
+// Cache the accent adapted to the darkest possible composited glass, not on every draw.
+static GLASS_ACCENT_INPUT: AtomicU32 = AtomicU32::new(0);
+static GLASS_ACCENT: [AtomicU32; 2] = [AtomicU32::new(NO_ACCENT), AtomicU32::new(NO_ACCENT)];
+
+/// The preview's neutral white glass only applies to light Acrylic. The user can still pick
+/// a colored tint, Mica, a dark theme, or Solid, and those retain their previous behavior.
+fn white_glass() -> bool {
+    option_env!("AEVRA_PORTABLE_PREVIEW").is_some()
+        && acrylic()
+        && !is_dark()
+        && !tinted()
+        && !frame_is_paper()
+}
+
+/// An opt-in clear native glass backdrop, instead of the frosted Acrylic variant.
+pub fn clear_glass() -> bool {
+    white_glass() && GLASS_CLEAR.load(Ordering::Relaxed)
+}
+
+/// A subtle highlight on glass controls; this is only used while Clear is selected.
+pub fn clear_glass_control() -> Rgba {
+    alpha(hex(WHITE), 0.20)
+}
+
+/// Highlight around the edge of a clear glass control.
+pub fn clear_glass_edge() -> Rgba {
+    alpha(hex(WHITE), 0.72)
+}
+
+fn glass_frame_cover(opacity: u8) -> f32 {
+    acrylic_alpha(
+        f32::from(clamp_glass_opacity(opacity)) / 100.,
+        ACRYLIC_FRAME_COVER,
+    )
+}
+
+// The file panel is drawn over the frame. This additional white layer keeps files readable
+// without painting the entire window opaque. Off by default; never applied in Solid or dark.
+const GLASS_MUTED_ALPHA: f32 = 0.94;
+const GLASS_SUBTLE_ALPHA: f32 = 0.91;
+
+/// The additional white pane tint, independent of the frame tint. Zero reveals the
+/// underlying glass; 100 paints opaque white. The frame still protects text contrast.
+pub const fn clamp_glass_pane_opacity(value: u8) -> u8 {
+    if value > 100 { 100 } else { value }
+}
+
+fn glass_paper_cover(opacity: u8) -> f32 {
+    f32::from(clamp_glass_pane_opacity(opacity)) / 100.
+}
+
+fn glass_accent(color: Rgba, opacity: u8) -> (Rgba, Rgba) {
+    let worst_frame = mix(hex(0), LIGHT.ground, glass_frame_cover(opacity));
+    accent_for(
+        color,
+        &Palette {
+            ground: worst_frame,
+            ..LIGHT
+        },
+    )
+}
+
+/// Applies the user-facing white-glass preferences. Call after theme, tint, material, and accent
+/// have been set so the adapted signal color uses the current choice.
+pub fn set_white_glass(opacity: u8, paper: bool, paper_opacity: u8, clear: bool) {
+    let opacity = clamp_glass_opacity(opacity);
+    let mut changed = GLASS_OPACITY.swap(opacity, Ordering::Relaxed) != opacity;
+    changed |= GLASS_PAPER.swap(paper, Ordering::Relaxed) != paper;
+    changed |= GLASS_CLEAR.swap(clear, Ordering::Relaxed) != clear;
+    let paper_opacity = clamp_glass_pane_opacity(paper_opacity);
+    changed |= GLASS_PAPER_OPACITY.swap(paper_opacity, Ordering::Relaxed) != paper_opacity;
+    if white_glass() {
+        let wanted = accent(0).unwrap_or(LIGHT.signal);
+        let input = (u32::from(opacity) << 24) | pack(wanted);
+        if GLASS_ACCENT_INPUT.swap(input, Ordering::Relaxed) != input {
+            let (signal, on) = glass_accent(wanted, opacity);
+            GLASS_ACCENT[0].store(pack(signal), Ordering::Relaxed);
+            GLASS_ACCENT[1].store(pack(on), Ordering::Relaxed);
+            changed = true;
+        }
+    }
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// The adapted accent is cached by `set_white_glass`; nothing changes in other materials/themes.
+fn glass_signal(which: usize) -> Option<Rgba> {
+    if !white_glass() {
+        return None;
+    }
+    let color = GLASS_ACCENT[which].load(Ordering::Relaxed);
+    (color != NO_ACCENT).then(|| hex(color))
+}
+
 /// How much of what Mica's layers leave showing Acrylic's layers cover too. Acrylic is lighter
 /// and busier than Mica (other windows' text and edges show through, blurred), so the layers need
 /// more of their own color for text to stay legible over it. The frame (sidebar and top bar) shows
@@ -1342,7 +1492,12 @@ const WHITE: u32 = 0x00ff_ffff;
 /// Opacity of the paper over Mica: light, dark.
 const PAPER_OVER_MICA: [f32; 2] = [0.7, 0.45];
 /// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
-const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
+const FRAME_OVER_MICA_LIGHT: f32 = if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+    // The kit's light Finder frame has 80% opacity; leave native material underneath.
+    0.8
+} else {
+    0.35
+};
 /// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
 /// color.
 const TINTED_FRAME_OVER_MICA: f32 = 0.78;
@@ -1585,6 +1740,35 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 
 // --- Semantic: surfaces ---
 
+/// Presentation colors read from the original Big Sur kit's 12px Lights symbol.
+/// The actual controls retain native Windows hit targets and operation semantics.
+pub const fn aevra_caption_close() -> Rgba {
+    hex(0xf96057)
+}
+
+pub const fn aevra_caption_minimize() -> Rgba {
+    hex(0xf8ce52)
+}
+
+pub const fn aevra_caption_zoom() -> Rgba {
+    hex(0x5fcf65)
+}
+
+/// The kit's resting inactive light is black at 5% opacity. On dark frames use the neutral
+/// strong edge tone instead; the inactive controls also have a hairline for visibility.
+pub fn aevra_caption_inactive() -> Rgba {
+    if is_dark() {
+        line_strong()
+    } else {
+        alpha(hex(0), 0.05)
+    }
+}
+
+/// Dark hover glyphs remain readable on the kit's three bright caption lights.
+pub const fn aevra_caption_glyph() -> Rgba {
+    hex(0x1b1b1b)
+}
+
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
 /// so text stays readable on bright wallpapers.
 pub fn frame() -> Rgba {
@@ -1594,6 +1778,12 @@ pub fn frame() -> Rgba {
     let base = mix(ground(), signal(), p().frame_tint);
     if !mica() {
         return base;
+    }
+    if white_glass() {
+        return alpha(
+            base,
+            glass_frame_cover(GLASS_OPACITY.load(Ordering::Relaxed)),
+        );
     }
     // Use a heavier layer when tinted, otherwise the material washes out the color.
     alpha(
@@ -1655,7 +1845,14 @@ pub fn here_line() -> Rgba {
 /// Paper (list, preview): a translucent layer over the material under Mica (like WinUI's Layer), solid surface otherwise.
 pub fn paper() -> Rgba {
     if white_paper() {
-        return hex(WHITE);
+        return if white_glass() && GLASS_PAPER.load(Ordering::Relaxed) {
+            alpha(
+                hex(WHITE),
+                glass_paper_cover(GLASS_PAPER_OPACITY.load(Ordering::Relaxed)),
+            )
+        } else {
+            hex(WHITE)
+        };
     }
     if !mica() {
         return surface();
@@ -1845,11 +2042,25 @@ pub fn dark_text() -> Rgba {
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub fn text_muted() -> Rgba {
-    alpha(p().ink, p().a_muted)
+    alpha(
+        p().ink,
+        if white_glass() {
+            GLASS_MUTED_ALPHA
+        } else {
+            p().a_muted
+        },
+    )
 }
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
-    alpha(p().ink, p().a_subtle)
+    alpha(
+        p().ink,
+        if white_glass() {
+            GLASS_SUBTLE_ALPHA
+        } else {
+            p().a_subtle
+        },
+    )
 }
 /// Tertiary text on floating surfaces (Quick Look's details line and key hints): the dark
 /// overlay is lighter than the paper, so the subtle ink is lifted a little to keep 4.5:1.
@@ -1898,7 +2109,9 @@ pub fn wash_strong() -> Rgba {
 
 /// Accent (Aevra blue by default): selection, focus, primary buttons, progress.
 pub fn signal() -> Rgba {
-    accent(0).unwrap_or_else(|| p().signal)
+    glass_signal(0)
+        .or_else(|| accent(0))
+        .unwrap_or_else(|| p().signal)
 }
 /// What is chosen or marked outside lists: a place a drag is over, a filter that is set, the
 /// active pane's tab.
@@ -1989,7 +2202,9 @@ pub fn over_lights() -> OverLights {
 }
 /// Text on the signal color.
 pub fn on_signal() -> Rgba {
-    accent(1).unwrap_or_else(|| p().on_signal)
+    glass_signal(1)
+        .or_else(|| accent(1))
+        .unwrap_or_else(|| p().on_signal)
 }
 /// Only for destructive actions and errors, always paired with an icon.
 pub fn danger() -> Rgba {
@@ -2237,6 +2452,11 @@ pub fn elev_1() -> Vec<BoxShadow> {
 /// of the sheet (#1147): under the translucent paper only part of the shadow shows, so it
 /// was darker just outside the sheet's edge than under it.
 pub fn elev_2() -> Vec<BoxShadow> {
+    if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+        // File content is a cohesive sheet alongside the sidebar, not a raised container.
+        // Keep a neutral hairline for separation and keyboard/drag target outlines.
+        return vec![hairline(line())];
+    }
     let drop = drop_shadow(
         alpha(p().veil, if is_dark() { 0.18 } else { 0.06 }),
         4.,
@@ -2716,10 +2936,62 @@ mod tests {
         }
     }
 
+    #[test]
+    fn white_glass_keeps_text_and_accent_legible_over_the_darkest_backdrop() {
+        assert_eq!(clamp_glass_opacity(0), GLASS_MIN_OPACITY);
+        assert_eq!(clamp_glass_opacity(255), GLASS_MAX_OPACITY);
+        assert!(glass_frame_cover(GLASS_DEFAULT_OPACITY) < 0.75);
+        assert_eq!(glass_frame_cover(GLASS_MAX_OPACITY), 1.);
+        let backdrop = hex(0x000000);
+        for opacity in [GLASS_MIN_OPACITY, GLASS_DEFAULT_OPACITY, GLASS_MAX_OPACITY] {
+            let frame = mix(backdrop, LIGHT.ground, glass_frame_cover(opacity));
+            let clear_pane = mix(frame, hex(WHITE), glass_paper_cover(0));
+            let pane = mix(
+                frame,
+                hex(WHITE),
+                glass_paper_cover(GLASS_PANE_DEFAULT_OPACITY),
+            );
+            let solid_pane = mix(frame, hex(WHITE), glass_paper_cover(100));
+            assert_eq!(glass_paper_cover(0), 0.);
+            assert_eq!(glass_paper_cover(255), 1.);
+            for under in [frame, clear_pane, pane, solid_pane] {
+                for ink in [
+                    LIGHT.ink,
+                    alpha(LIGHT.ink, GLASS_MUTED_ALPHA),
+                    alpha(LIGHT.ink, GLASS_SUBTLE_ALPHA),
+                ] {
+                    assert!(
+                        contrast(ink, under) >= 4.5,
+                        "{opacity}%: {:.2}",
+                        contrast(ink, under)
+                    );
+                }
+                for color in
+                    std::iter::once(LIGHT.signal).chain(ACCENT_PRESETS.iter().map(|&(_, c)| hex(c)))
+                {
+                    let (signal, on) = glass_accent(color, opacity);
+                    assert!(
+                        contrast(signal, under) >= 4.5,
+                        "{opacity}%: signal {:.2}",
+                        contrast(signal, under)
+                    );
+                    assert!(contrast(on, signal) >= 4.5);
+                }
+            }
+        }
+    }
+
     /// Aevra's default light chrome stays silver while the content pane is white.
     #[test]
     fn aevra_light_has_a_white_paper_and_blue_accent() {
-        assert_eq!(pack(LIGHT.ground), 0xeff0f2);
+        assert_eq!(
+            pack(LIGHT.ground),
+            if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() {
+                0xf5f5f5
+            } else {
+                0xeff0f2
+            }
+        );
         assert_eq!(pack(LIGHT.surface), 0xffffff);
         assert_eq!(pack(LIGHT.signal), ARKE_ACCENT);
         assert!(contrast(LIGHT.signal, LIGHT.ground) >= 4.5);

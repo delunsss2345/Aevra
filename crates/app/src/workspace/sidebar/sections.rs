@@ -56,6 +56,7 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let (id, title) = section_id(section);
+        let minimal = minimal_sidebar(cx);
         let (cued, cue) = &self.section_cue;
         let glyph = heading_chevron(id, collapsed, (*cued == Some(section)).then_some(cue));
         let header = div()
@@ -74,23 +75,28 @@ impl Sidebar {
             .items_center()
             .rounded(theme::r_8())
             .cursor_pointer()
-            // The chevron follows the title, so the heading's buttons keep the right edge and
-            // line up across sections whether or not the chevron shows.
+            // In the Finder-like style, the disclosure sits at the right of the heading,
+            // with space for any existing action buttons. The full style remains unchanged.
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .items_center()
-                    .child(section_label(id, section_icon(section), title))
+                    .child(
+                        section_label(id, section_icon(section), title, minimal)
+                            .when(minimal, |d| d.flex_1().min_w_0()),
+                    )
                     .child(
                         div()
+                            .debug_selector(move || format!("{id}-disclosure"))
                             .h(theme::h_row_side())
-                            .ml(-theme::s_4())
+                            .when(minimal, |d| d.pr(theme::s_8()))
+                            .when(!minimal, |d| d.ml(-theme::s_4()))
                             .flex()
                             .flex_none()
                             .items_center()
-                            .when(!collapsed, |d| {
+                            .when(!collapsed && !minimal, |d| {
                                 d.invisible().group_hover(id, gpui::Styled::visible)
                             })
                             .child(glyph),
@@ -175,14 +181,24 @@ pub(super) fn heading_chevron(
     }
 }
 
+/// Hide only section-heading icons in the preview; entry icons, keyboard navigation,
+/// and the full layout editor remain unchanged.
+pub(super) fn minimal_sidebar(cx: &App) -> bool {
+    crate::paths::PREVIEW_ONLY
+        && !crate::layout::marks::on()
+        && SettingsStore::try_global(cx).is_some_and(|s| s.read(cx).settings.minimal_sidebar)
+}
+
 /// Section heading: its icon, then its title, a row as tall as the sidebar's rows in every
 /// density. `id` names the icon's debug selector (`{id}-icon`).
 pub(in crate::workspace) fn section_label(
     id: &'static str,
     icon: Icon,
     text: impl Into<SharedString>,
-) -> impl IntoElement {
+    minimal: bool,
+) -> Div {
     let text: SharedString = text.into();
+    let preview = crate::paths::PREVIEW_ONLY;
     div()
         .flex_none()
         .h(theme::h_row_side())
@@ -194,18 +210,33 @@ pub(in crate::workspace) fn section_label(
         // headings rather than captions; the weight alone sets them apart from the items. The
         // icon is plain and muted, so it marks the group without competing with the colored
         // place icons of the rows.
-        .text_size(theme::fs_14())
+        .text_size(if preview {
+            theme::fs_12()
+        } else {
+            theme::fs_14()
+        })
         .font_weight(theme::FW_STRONG)
-        .text_color(theme::text())
-        .child(
-            svg()
-                .debug_selector(move || format!("{id}-icon"))
-                .path(icon.path())
-                .flex_none()
-                .size(theme::icon())
-                .text_color(theme::text_muted()),
-        )
-        .child(text)
+        .text_color(if preview {
+            theme::text_muted()
+        } else {
+            theme::text()
+        })
+        .when(!minimal, |d| {
+            d.child(
+                svg()
+                    .debug_selector(move || format!("{id}-icon"))
+                    .path(icon.path())
+                    .flex_none()
+                    .size(if preview {
+                        theme::icon_sm()
+                    } else {
+                        theme::icon()
+                    })
+                    .text_color(theme::text_muted()),
+            )
+        })
+        .when(minimal, |d| d.flex_shrink(1.).min_w_0())
+        .child(div().min_w_0().truncate().child(text))
 }
 
 /// The hairline between the tabs and the first section under them; the sections themselves have

@@ -35,8 +35,8 @@ const KEPT: usize = 128;
 enum Picture {
     /// A type of file, in its small or its large form.
     File { look: Look, small: bool },
-    /// The original folder picture from an optional local pack.
-    KitFolder,
+    /// A picture from the locally supplied kit. Identical file types share this cache key.
+    Kit { name: &'static str },
     /// A place, in the dark theme's colors or the light one's.
     Place { icon: Icon, dark: bool },
 }
@@ -45,7 +45,7 @@ impl Picture {
     fn svg(self) -> Option<String> {
         match self {
             Self::File { look, small } => Some(crate::file_art::svg(&look, small)),
-            Self::KitFolder => arke_ui::icon_pack::picture("folder").map(str::to_owned),
+            Self::Kit { name } => arke_ui::icon_pack::picture(name).map(str::to_owned),
             Self::Place { icon, .. } => place_art::svg(icon, place_art::colors(icon)?),
         }
     }
@@ -66,15 +66,32 @@ impl Global for Drawn {}
 
 /// The icon of `look`, `side` wide.
 pub(crate) fn icon(look: Look, side: Pixels) -> AnyElement {
+    typed(look, "", side)
+}
+
+/// The supplied kit retains its original image label only for the matching format.
+pub(crate) fn typed(look: Look, extension: &str, side: Pixels) -> AnyElement {
+    with_kit(look, arke_ui::file_art::kit_picture(&look, extension), side)
+}
+
+/// Allows lazy system-icon fallbacks to capture only the matching static art name.
+pub(crate) fn with_kit(look: Look, kit: Option<&'static str>, side: Pixels) -> AnyElement {
     let small = side <= theme::scaled_px(SMALL_UP_TO);
-    picture(Picture::File { look, small }, side)
+    picture(file_picture(look, kit, small), side)
+}
+
+fn file_picture(look: Look, kit: Option<&'static str>, small: bool) -> Picture {
+    kit.map_or(
+        Picture::File { look, small },
+        |name| Picture::Kit { name },
+    )
 }
 
 /// The large icon of `entry`'s type as `side` pixels each way, for a picture put together in the
 /// background.
 pub(crate) fn drawn_type(entry: &Entry, side: u32, renderer: &SvgRenderer) -> Option<Thumbnail> {
     let look = Look::of(arke_core::filetype::file_kind(entry), entry.extension());
-    let picture = Picture::File { look, small: false };
+    let picture = file_picture(look, arke_ui::file_art::kit_picture(&look, entry.extension()), false);
     let image = render(picture, i32::try_from(side).ok()?, renderer)?;
     let mut rgba = image.as_bytes(0)?.to_vec();
     for pixel in rgba.as_chunks_mut::<4>().0 {
@@ -90,7 +107,7 @@ pub(crate) fn drawn_type(entry: &Entry, side: u32, renderer: &SvgRenderer) -> Op
 /// A matching folder image from the supplied local kit, if loaded.
 pub(crate) fn kit_folder(side: Pixels) -> Option<AnyElement> {
     arke_ui::icon_pack::picture("folder")?;
-    Some(picture(Picture::KitFolder, side))
+    Some(picture(Picture::Kit { name: "folder" }, side))
 }
 
 /// The icon of a place, `side` wide; `None` for an icon that isn't one, a line in the text color.
@@ -107,7 +124,7 @@ fn picture(picture: Picture, side: Pixels) -> AnyElement {
     });
     let shown = shown.size(side).flex_none();
     match picture {
-        Picture::File { .. } | Picture::KitFolder => shown.into_any_element(),
+        Picture::File { .. } | Picture::Kit { .. } => shown.into_any_element(),
         Picture::Place { icon, .. } => shown
             .debug_selector(move || format!("place-icon {icon:?}"))
             .into_any_element(),

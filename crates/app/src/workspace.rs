@@ -683,6 +683,15 @@ impl Workspace {
         let settings = cx.observe_in(&store, window, |this: &mut Self, store, window, cx| {
             this.sync_look(window, cx);
             this.start_from_settings(&store, window, cx);
+            // A first places read can finish before settings load. Give the preview's untouched
+            // default Favorites another chance to become list rows once both are available.
+            if crate::paths::PREVIEW_ONLY
+                && store.read(cx).is_loaded()
+                && store.read(cx).settings.favorites.is_none()
+            {
+                let places = this.active_view().read(cx).places.to_vec();
+                crate::quick_access::refresh(&this.services.shell, places, cx);
+            }
             this.sync_nav_buttons(cx);
             this.tree_rehide(cx);
             this.check_pinned_leaves(cx);

@@ -95,7 +95,7 @@ pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
 
 pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 2] {
     [
-        (FileIcons::Arke, Cow::Borrowed("Arke")),
+        (FileIcons::Arke, Cow::Borrowed("Aevra")),
         (FileIcons::System, t!("settings.file_icons_system")),
     ]
 }
@@ -167,6 +167,177 @@ pub(super) fn tint(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
             Some(t!("settings.tint_desc")),
             control,
         )
+    }
+}
+
+/// The opacity control is applicable only to the light neutral Acrylic frame.
+pub(super) fn glass_shown(p: &Page<'_>) -> bool {
+    crate::paths::PREVIEW_ONLY
+        && theme::mica_available()
+        && !theme::is_dark()
+        && p.s.material == Material::Acrylic
+        && matches!(p.s.tint, Tint::White | Tint::None)
+}
+
+pub(super) fn glass_file_pane_shown(p: &Page<'_>) -> bool {
+    glass_shown(p) && p.s.tint == Tint::White
+}
+
+/// Clear uses the native transparent backdrop; Tinted retains Desktop Acrylic blur.
+pub(super) fn glass_style_options() -> [(bool, Cow<'static, str>); 2] {
+    [
+        (true, t!("glass_style.clear")),
+        (false, t!("glass_style.tinted")),
+    ]
+}
+
+pub(super) fn glass_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_style"),
+        Some(t!("settings.glass_style_desc")),
+        choice(
+            "glass-style",
+            &glass_style_options(),
+            p.s.glass_clear,
+            |st, value| st.glass_clear = value,
+            p.ui,
+        ),
+    )
+}
+
+pub(super) fn glass_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let value = theme::clamp_glass_opacity(p.s.glass_opacity);
+    sub_row_with(
+        t!("settings.glass_opacity"),
+        Some(t!("settings.glass_opacity_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .child(glass_slider(
+                value,
+                Rc::clone(&p.panel.glass_slider_drag),
+                false,
+            ))
+            .child(
+                div()
+                    .text_color(theme::text_muted())
+                    .child(format!("{value}%")),
+            )
+            .into_any_element(),
+    )
+}
+
+pub(super) fn glass_file_pane(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.glass_file_pane"),
+        Some(t!("settings.glass_file_pane_desc")),
+        super::rows::switch("glass-file-pane", p.s.glass_file_pane, |st| {
+            st.glass_file_pane = !st.glass_file_pane;
+        }),
+    )
+}
+
+/// The additional white tint is meaningful only when the translucent file pane is enabled.
+pub(super) fn glass_pane_opacity_shown(p: &Page<'_>) -> bool {
+    glass_file_pane_shown(p) && p.s.glass_file_pane
+}
+
+pub(super) fn glass_pane_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let value = theme::clamp_glass_pane_opacity(p.s.glass_pane_opacity);
+    sub_row_with(
+        t!("settings.glass_pane_opacity"),
+        Some(t!("settings.glass_pane_opacity_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .child(glass_slider(
+                value,
+                Rc::clone(&p.panel.glass_pane_slider_drag),
+                true,
+            ))
+            .child(
+                div()
+                    .text_color(theme::text_muted())
+                    .child(format!("{value}%")),
+            )
+            .into_any_element(),
+    )
+}
+
+/// Uses the same accessible keyboard and mouse semantics as the image opacity slider.
+/// The drag state is separate so neither slider can alter the other while dragging.
+fn glass_slider(value: u8, dragging: Rc<std::cell::Cell<bool>>, pane: bool) -> AnyElement {
+    let min = if pane { 0 } else { theme::GLASS_MIN_OPACITY };
+    let max = theme::GLASS_MAX_OPACITY;
+    let value = value.clamp(min, max);
+    let label = if pane {
+        "settings.glass_pane_opacity"
+    } else {
+        "settings.glass_opacity"
+    };
+    let id = if pane {
+        "glass-pane-opacity"
+    } else {
+        "glass-opacity"
+    };
+    let track = crate::slider::slider(
+        f32::from(value - min) / f32::from(max - min),
+        dragging,
+        Rc::new(move |fraction: f32, _: &mut Window, cx: &mut App| {
+            let to = min + (fraction.clamp(0., 1.) * f32::from(max - min)).round() as u8;
+            set_glass_opacity(to, pane, cx);
+        }),
+    )
+    .w(theme::scaled_px(176.));
+    div()
+        .id(id)
+        .a11y(gpui::Role::Slider, t!(label).into_owned())
+        .a11y_node(move |node| {
+            node.set_numeric_value(f64::from(value));
+            node.set_min_numeric_value(f64::from(min));
+            node.set_max_numeric_value(f64::from(max));
+            node.set_numeric_value_step(5.);
+        })
+        .key_stop()
+        .rounded(theme::r_8())
+        .on_key_down(move |event: &gpui::KeyDownEvent, _, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            let to = match event.keystroke.key.as_str() {
+                "left" | "down" => value.saturating_sub(5),
+                "right" | "up" => value.saturating_add(5),
+                "pagedown" => value.saturating_sub(20),
+                "pageup" => value.saturating_add(20),
+                "home" => min,
+                "end" => max,
+                _ => return,
+            };
+            cx.stop_propagation();
+            set_glass_opacity(to, pane, cx);
+        })
+        .child(track)
+        .into_any_element()
+}
+
+fn set_glass_opacity(value: u8, pane: bool, cx: &mut App) {
+    if pane {
+        let value = theme::clamp_glass_pane_opacity(value);
+        if SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .glass_pane_opacity
+            != value
+        {
+            set(cx, |st| st.glass_pane_opacity = value);
+        }
+    } else {
+        let value = theme::clamp_glass_opacity(value);
+        if SettingsStore::global(cx).read(cx).settings.glass_opacity != value {
+            set(cx, |st| st.glass_opacity = value);
+        }
     }
 }
 
@@ -325,6 +496,28 @@ pub(super) fn density(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElemen
             |st, v| st.density = v,
             p.ui,
         ),
+    )
+}
+
+/// Compact mode keeps all view modes in a single dropdown.
+pub(super) fn minimal_toolbar(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.minimal_toolbar"),
+        Some(t!("settings.minimal_toolbar_desc")),
+        super::rows::switch("minimal-toolbar", p.s.minimal_toolbar, |st| {
+            st.minimal_toolbar = !st.minimal_toolbar;
+        }),
+    )
+}
+
+/// Finder-style section captions, independent of the toolbar.
+pub(super) fn minimal_sidebar(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_with(
+        t!("settings.minimal_sidebar"),
+        Some(t!("settings.minimal_sidebar_desc")),
+        super::rows::switch("minimal-sidebar", p.s.minimal_sidebar, |st| {
+            st.minimal_sidebar = !st.minimal_sidebar;
+        }),
     )
 }
 

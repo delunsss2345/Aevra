@@ -193,6 +193,9 @@ impl Explorer {
                             .text_color(theme::text_subtle()),
                     )
             })
+            .when(!in_switcher && theme::clear_glass(), |d| {
+                d.rounded(theme::R_FULL).bg(theme::clear_glass_control())
+            })
             .when(open, |d| d.bg(theme::wash_strong()))
             .when(!open, |d| d.hover(|s| s.bg(theme::wash())))
             .child(chevron)

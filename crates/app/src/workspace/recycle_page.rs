@@ -279,7 +279,7 @@ impl Workspace {
             )
         });
         let top_bar = (!in_title).then(|| {
-            let middle = Self::page_title_middle(
+            let middle = Self::page_filter_title_middle(
                 t!("recycle.title").into_owned(),
                 Icon::Trash,
                 search.map(IntoElement::into_any_element),

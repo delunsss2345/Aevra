@@ -13,6 +13,8 @@
 //!   sideways into the row's empty space, never over the buttons.
 //! - While it has focus, the pane it searches is outlined.
 //! - It holds the conditions as tokens before the text, and the scope on its right.
+//! - The local Finder-like preview shows one magnifier at rest and the active folder name
+//!   in the drag span left of search; entering or typing expands the field.
 //! - Every empty part of the row (between controls, above and below them) drags the window; a
 //!   double click there maximizes it.
 //!
@@ -141,7 +143,13 @@ impl TitlePlace {
         let row = (self.row + grown).max(px(0.));
         let at_rest = (self.width - rest(self.row)).abs() < px(0.5);
         let width = if at_rest { rest(row) } else { self.width };
-        let inset = self.inset + (grown - (width - self.width)) / 2.;
+        let shift = grown - (width - self.width);
+        let inset = self.inset
+            + if crate::paths::PREVIEW_ONLY {
+                shift
+            } else {
+                shift / 2.
+            };
         (inset.max(px(0.)), width)
     }
 }
@@ -177,6 +185,18 @@ pub(crate) fn page_search_row(
     end: impl IntoIterator<Item = AnyElement>,
     cx: &gpui::App,
 ) -> gpui::Div {
+    if crate::paths::PREVIEW_ONLY {
+        return div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(theme::s_4())
+            .h(theme::h_ctx())
+            .px(theme::s_12())
+            .child(div().flex_1().min_w_0())
+            .child(search)
+            .children(end);
+    }
     let (inset, width) = page_search_slot(cx);
     div()
         .flex()
@@ -199,13 +219,26 @@ pub(crate) fn page_search_row(
 }
 
 /// Share of the title row the search box takes at rest.
-const SEARCH_SHARE: f32 = 0.45;
-/// Narrowest and widest the search box rests at.
+const SEARCH_SHARE: f32 = if crate::paths::PREVIEW_ONLY {
+    0.24
+} else {
+    0.45
+};
+/// Narrowest and widest the search box rests at. The Finder-like preview has a small search
+/// field at the right, but the field still grows to fit text while typing.
 fn search_rest_min() -> gpui::Pixels {
-    crate::theme::scaled_px(280.)
+    crate::theme::scaled_px(if crate::paths::PREVIEW_ONLY {
+        200.
+    } else {
+        280.
+    })
 }
 fn search_rest_max() -> gpui::Pixels {
-    crate::theme::scaled_px(600.)
+    crate::theme::scaled_px(if crate::paths::PREVIEW_ONLY {
+        320.
+    } else {
+        600.
+    })
 }
 /// A path bar narrower than this shows only "… › current folder" (no trailing ›, little blank
 /// end), so the current folder's name keeps some room. The selection's buttons fold into "⋯"
@@ -297,11 +330,18 @@ impl Explorer {
             .focus_handle(cx)
             .contains_focused(window, cx);
         // The search panel below counts as part of the box.
-        if in_box || self.panel.focus.contains_focused(window, cx) {
+        if in_box
+            || self.panel.focus.contains_focused(window, cx)
+            || (crate::paths::PREVIEW_ONLY && self.filter_input.read(cx).menu_open())
+        {
             return SearchBox::Typing;
         }
         SearchBox::Idle {
-            text: !self.query.is_empty() || self.searching() || self.search.waiting.is_some(),
+            text: !self.query.is_empty()
+                || self.searching()
+                || self.search.waiting.is_some()
+                || (crate::paths::PREVIEW_ONLY
+                    && (self.search_held() || !self.filter_input.read(cx).text().is_empty())),
         }
     }
 
@@ -351,7 +391,18 @@ impl Explorer {
     ) -> Pixels {
         let row = title.row.get().size.width;
         let rest = (row * SEARCH_SHARE).clamp(search_rest_min(), search_rest_max());
-        let target = layout::search_width(title.middle.get().size.width, state, rest, content);
+        let target = if crate::paths::PREVIEW_ONLY && state == (SearchBox::Idle { text: false }) {
+            theme::h_ctl()
+        } else {
+            layout::search_width(title.middle.get().size.width, state, rest, content)
+        };
+        // Opening/collapsing the preview's icon switches elements. Size it on the
+        // same frame as focus changes so even immediate typing reaches the field.
+        if crate::paths::PREVIEW_ONLY {
+            self.top_row.slide = None;
+            self.top_row.last = Some((state, target));
+            return target;
+        }
         let now = Instant::now();
         if let Some((last, drawn)) = self.top_row.last
             && last != state
@@ -443,7 +494,12 @@ impl Explorer {
         let lead = (row.size.width > px(0.) && middle.size.width > px(0.)).then(|| {
             let centered = row.left() + (row.size.width - width) / 2.;
             let last = (middle.right() - width).max(middle.left());
-            centered.clamp(middle.left(), last) - middle.left()
+            let start = if crate::paths::PREVIEW_ONLY {
+                last
+            } else {
+                centered.clamp(middle.left(), last)
+            };
+            start - middle.left()
         });
         // Where the pages put their search box in their own title row (`title_search_place`).
         if let Some(lead) = lead {
@@ -455,6 +511,38 @@ impl Explorer {
             };
             cx.default_global::<PathBoxSlot>().title.set(Some(place));
         }
+        // A Finder-style folder heading, in room already allocated to the drag span.
+        // It is not a separate toolbar control: the existing drag hit area remains
+        // intact, and a long name cannot push the search or caption controls aside.
+        let lead_drag = match lead {
+            Some(lead) => Self::title_drag("search-lead", cx).w(lead),
+            None => Self::title_drag("search-lead", cx).flex_1(),
+        };
+        let lead_drag = lead_drag.when(
+            crate::paths::PREVIEW_ONLY && lead.is_some_and(|room| room >= theme::scaled_px(80.)),
+            |drag| {
+                let name = self.folder_title();
+                drag.min_w_0()
+                    .overflow_hidden()
+                    .flex()
+                    .items_center()
+                    .child(
+                        div()
+                            .id("finder-folder-title")
+                            .debug_selector(|| "finder-folder-title".to_owned())
+                            .a11y(gpui::Role::Heading, name.to_string())
+                            .flex_1()
+                            .min_w_0()
+                            .pl(theme::s_12())
+                            .pr(theme::s_8())
+                            .truncate()
+                            .text_size(theme::fs_14())
+                            .font_weight(theme::FW_STRONG)
+                            .text_color(theme::text())
+                            .child(name),
+                    )
+            },
+        );
         let mut controls: Vec<AnyElement> = Vec::new();
         controls.push(
             div()
@@ -466,12 +554,13 @@ impl Explorer {
                 .h_full()
                 .items_center()
                 .child(measure(&title.middle))
-                .child(match lead {
-                    Some(lead) => Self::title_drag("search-lead", cx).w(lead),
-                    None => Self::title_drag("search-lead", cx).flex_1(),
-                })
+                .child(lead_drag)
                 .child(self.render_search(state, width, window, cx))
-                .child(Self::title_drag("search-trail", cx).flex_1())
+                .child(if crate::paths::PREVIEW_ONLY {
+                    Self::title_drag("search-trail", cx).w(px(0.))
+                } else {
+                    Self::title_drag("search-trail", cx).flex_1()
+                })
                 .into_any_element(),
         );
         controls.extend(
@@ -532,12 +621,36 @@ impl Explorer {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let content = if crate::paths::PREVIEW_ONLY && state == (SearchBox::Idle { text: false }) {
+            let tip = crate::commands::with_key(t!("filter.placeholder"), "focus_filter", cx);
+            let key = crate::commands::key_now("focus_filter", cx);
+            crate::components::IconButton::new("finder-search", Icon::Search, tip.clone())
+                .key_stop()
+                .expanded(false)
+                .into_div()
+                .when(theme::clear_glass(), |d| {
+                    d.rounded(theme::R_FULL)
+                        .bg(theme::clear_glass_control())
+                        .border_1()
+                        .border_color(theme::clear_glass_edge())
+                })
+                .when_some(key, gpui::StatefulInteractiveElement::aria_keyshortcuts)
+                .tooltip_below(tip)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.focus_filter(&FocusFilter, window, cx);
+                }))
+                .into_any_element()
+        } else {
+            self.render_filter_box(state, width, false, window, cx)
+                .into_any_element()
+        };
         div()
             .id("title-search")
             .key_context("Explorer")
             .map(|d| Self::root_actions(d, cx))
             .flex_none()
-            .child(self.render_filter_box(state, width, false, window, cx))
+            .child(content)
             .into_any_element()
     }
 
@@ -697,7 +810,16 @@ impl Explorer {
                     .child(path),
             )
             .child(info)
-            .child(super::view::buttons::vertical_divider())
+            .child(
+                if self.display.bar.minimal_toolbar && !crate::layout::marks::on() {
+                    div()
+                        .w(theme::s_4() * 2. + px(1.))
+                        .flex_none()
+                        .into_any_element()
+                } else {
+                    super::view::buttons::vertical_divider().into_any_element()
+                },
+            )
             .child(view)
             .into_any_element()
     }
@@ -746,7 +868,13 @@ impl Explorer {
             .pr(theme::s_12())
             .child(up)
             .child(div().flex().flex_1().min_w(path_min()).h_full().child(path))
-            .children(search.map(crate::page_filter::title_slot))
+            .children(search.map(|search| {
+                if crate::paths::PREVIEW_ONLY {
+                    search
+                } else {
+                    crate::page_filter::title_slot(search)
+                }
+            }))
             .children(overlays);
         match nav {
             // Laid out as the pane bar lays out the group and its row, so the path box is where

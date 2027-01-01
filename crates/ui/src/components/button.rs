@@ -120,6 +120,11 @@ impl Button {
         self
     }
 
+    /// For dialog rows to measure a localized label before choosing their layout.
+    pub(super) fn label(&self) -> &str {
+        &self.label
+    }
+
     /// How big it is (small by default).
     pub fn size(mut self, size: ButtonSize) -> Self {
         self.size = size;

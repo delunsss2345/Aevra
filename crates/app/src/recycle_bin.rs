@@ -1944,6 +1944,9 @@ impl RecycleBin {
         };
         let dialog = Dialog::new("recycle-ask", title)
             .alert(true)
+            .when(crate::paths::PREVIEW_ONLY && danger, |d| {
+                d.header_icon(Icon::Trash, theme::danger()).kit_alert()
+            })
             .focus_scope(&keys.scope)
             .message(body)
             .leaving(leaving);
@@ -1971,6 +1974,10 @@ impl RecycleBin {
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.confirm(window, cx);
                                 })),
+                        )
+                        .when(
+                            crate::paths::PREVIEW_ONLY && danger,
+                            DialogButtons::kit_alert,
                         )
                         .danger(danger),
                     ),

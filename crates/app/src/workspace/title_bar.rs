@@ -88,6 +88,36 @@ impl Workspace {
         window: &Window,
         cx: &App,
     ) -> Vec<AnyElement> {
+        Self::page_title_middle_layout(
+            name, icon, search.map(|s| (s, false)), drag, ws, window, cx,
+        )
+    }
+
+    /// Home and Recycle use the common SearchBox, whose preview can change its
+    /// own width between an icon and a field. Settings is an independent filter.
+    pub(super) fn page_filter_title_middle(
+        name: String,
+        icon: Icon,
+        search: Option<AnyElement>,
+        drag: [&'static str; 2],
+        ws: &gpui::WeakEntity<Self>,
+        window: &Window,
+        cx: &App,
+    ) -> Vec<AnyElement> {
+        Self::page_title_middle_layout(
+            name, icon, search.map(|s| (s, true)), drag, ws, window, cx,
+        )
+    }
+
+    fn page_title_middle_layout(
+        name: String,
+        icon: Icon,
+        search: Option<(AnyElement, bool)>,
+        drag: [&'static str; 2],
+        ws: &gpui::WeakEntity<Self>,
+        window: &Window,
+        cx: &App,
+    ) -> Vec<AnyElement> {
         let place = crate::explorer::title_search_place(window, cx);
         // The name's room: its padding, the icon, the gap and the text.
         let name_w =
@@ -104,13 +134,32 @@ impl Workspace {
                     .size(theme::icon())
                     .text_color(theme::text_muted()),
             )
-            .child(div().font_weight(theme::FW_STRONG).child(name))
+            .when(crate::paths::PREVIEW_ONLY, |d| d.flex_shrink(1.).min_w_0())
+            .child(
+                div().min_w_0().truncate().font_weight(theme::FW_STRONG).child(name),
+            )
             .into_any_element();
         let lead = super::drag_area_of(drag[0], ws.clone()).h_full();
         let trail = super::drag_area_of(drag[1], ws.clone()).flex_1().h_full();
-        let Some(search) = search else {
+        let Some((search, adaptive)) = search else {
             return vec![label, lead.flex_1().into_any_element()];
         };
+        if crate::paths::PREVIEW_ONLY {
+            let search = if adaptive {
+                // The page SearchBox has its own natural width (one control or an
+                // expanded field), so a previously collapsed folder slot can't
+                // stop it expanding on focus.
+                search
+            } else {
+                div()
+                    .w(theme::scaled_px(300.))
+                    .min_w(theme::h_ctl())
+                    .flex_shrink(1.)
+                    .child(search)
+                    .into_any_element()
+            };
+            return vec![label, lead.flex_1().min_w_0().into_any_element(), search];
+        }
         let gaps = if theme::sidebar_gone() { 3. } else { 2. };
         match place {
             Some((inset, width)) => vec![

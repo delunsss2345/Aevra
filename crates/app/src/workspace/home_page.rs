@@ -113,11 +113,13 @@ impl super::sidebar::Sidebar {
                 "open-home",
                 Icon::KfHome,
                 t!("home.title").into_owned(),
+                false,
             ))
             .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
                 // Home while it is shown stays: closing it would close the tab that was
                 // opened for it (#581), and File Explorer's Home doesn't toggle either.
-                if !this.ctrl_clicked_page(super::pages::PageKind::Home, e.modifiers(), window, cx) {
+                if !this.ctrl_clicked_page(super::pages::PageKind::Home, e.modifiers(), window, cx)
+                {
                     this.open_home(false, window, cx);
                 }
             }))
@@ -125,7 +127,12 @@ impl super::sidebar::Sidebar {
             .on_mouse_down(
                 gpui::MouseButton::Middle,
                 self.on_window(|this, e: &gpui::MouseDownEvent, window, cx| {
-                    this.open_page_in_background(super::pages::PageKind::Home, e.modifiers.control, window, cx);
+                    this.open_page_in_background(
+                        super::pages::PageKind::Home,
+                        e.modifiers.control,
+                        window,
+                        cx,
+                    );
                 }),
             )
             .on_mouse_down(
@@ -849,7 +856,7 @@ impl Workspace {
             return None;
         }
         let search = self.home_here()?.view.read(cx).search_box();
-        let middle = Self::page_title_middle(
+        let middle = Self::page_filter_title_middle(
             t!("home.title").into_owned(),
             Icon::KfHome,
             search.map(IntoElement::into_any_element),

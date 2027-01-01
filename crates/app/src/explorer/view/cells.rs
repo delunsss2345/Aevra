@@ -451,10 +451,13 @@ pub(crate) fn known_folder_icon(kind: KnownFolder, size: Pixels) -> Option<gpui:
             .text_color(color)
     };
     let base = div().relative().size(size).flex_none();
+    if let Some(imported) = crate::file_icons::kit_folder(size) {
+        // The supplied artwork is a complete bitmap rather than a layered folder.
+        // Don't paint the original project's folder glyph over that exact art.
+        return Some(base.child(imported));
+    }
     let (back, front) = theme::folder_colors();
-    let folder = if let Some(imported) = crate::file_icons::kit_folder(size) {
-        base.child(imported)
-    } else if is_small(size) {
+    let folder = if is_small(size) {
         base.child(layer(Icon::FolderBack, back))
             .child(layer(Icon::FolderFront, front))
     } else {
@@ -633,6 +636,25 @@ pub(super) fn own_visual(
 ///
 /// With the system's icons folders show none (`MediaKey::shows_pictures`).
 pub(crate) fn folder_with_pictures(pictures: Arc<RenderImage>, size: Pixels) -> AnyElement {
+    if let Some(imported) = crate::file_icons::kit_folder(size) {
+        // A flattened original folder has no front/back layers. Retain its bitmap and
+        // lay the actual folder photos over it, without reviving the old folder artwork.
+        return div()
+            .debug_selector(|| "folder-pictures".to_owned())
+            .relative()
+            .size(size)
+            .flex_none()
+            .child(imported)
+            .child(
+                img(pictures)
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size(size)
+                    .object_fit(ObjectFit::Contain),
+            )
+            .into_any_element();
+    }
     let layer = |icon: Icon, color: gpui::Rgba| {
         svg()
             .absolute()
@@ -720,10 +742,12 @@ pub(crate) fn typed_icon(kind: FileKind, ext: &str, size: Pixels) -> AnyElement 
         return kind_icon(kind, size);
     }
     let look = Look::of(kind, ext);
+    // The rendered kit picture captures only its static name, never the path or extension.
+    let kit = arke_ui::file_art::kit_picture(&look, ext);
     system_look::icon(
         || SystemIcon::Type(ext.to_owned()),
         size,
-        move || crate::file_icons::icon(look, size),
+        move || crate::file_icons::with_kit(look, kit, size),
     )
 }
 
@@ -732,7 +756,7 @@ pub(crate) fn arke_icon(kind: FileKind, ext: &str, size: Pixels) -> AnyElement {
     if kind == FileKind::Folder {
         own_kind_icon(kind, size)
     } else {
-        crate::file_icons::icon(Look::of(kind, ext), size)
+        crate::file_icons::typed(Look::of(kind, ext), ext, size)
     }
 }
 

@@ -217,6 +217,10 @@ pub(crate) struct SettingsPanel {
     /// Keyboard shortcuts: search and the key being recorded.
     shortcuts: shortcuts::Page,
     backup: Option<backup::BackupNote>,
+    #[cfg(windows)]
+    aevra_folders_busy: bool,
+    #[cfg(windows)]
+    aevra_folders_note: Option<String>,
     /// Open dropdown.
     dropdown: Option<rows::Dropdown>,
     /// Scroll position of a long dropdown list (fonts), so the open list can show the selection.
@@ -236,6 +240,8 @@ pub(crate) struct SettingsPanel {
     backdrop: Option<appearance::BackdropThumb>,
     /// Whether a slider (the background's opacity, the default icon size) is being dragged.
     slider_drag: Rc<Cell<bool>>,
+    glass_slider_drag: Rc<Cell<bool>>,
+    glass_pane_slider_drag: Rc<Cell<bool>>,
     /// The details columns' labels while one is dragged or moved by key (#2229).
     column_moves: sorting::ColumnMoves,
     /// "Remove Arke from this PC" confirmation, when open.
@@ -927,6 +933,10 @@ impl SettingsPanel {
             boxes_language: settings.language,
             shortcuts,
             backup: None,
+            #[cfg(windows)]
+            aevra_folders_busy: false,
+            #[cfg(windows)]
+            aevra_folders_note: None,
             dropdown: None,
             list_scroll: UniformListScrollHandle::new(),
             list_scrollbar: ScrollbarDrag::default(),
@@ -936,6 +946,8 @@ impl SettingsPanel {
             dropdown_window,
             backdrop: None,
             slider_drag: Rc::default(),
+            glass_slider_drag: Rc::default(),
+            glass_pane_slider_drag: Rc::default(),
             column_moves: sorting::ColumnMoves::default(),
             #[cfg(windows)]
             uninstall: None,

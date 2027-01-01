@@ -663,6 +663,55 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["sidebar color"])
     .holds(plain!(tint, |s| Cow::Owned(appearance::tint_label(s.tint)))),
     Row::new(
+        (P::Appearance, G::Colors, 51),
+        "glass-style",
+        "settings.glass_style",
+        appearance::glass_style,
+    )
+    .sub()
+    .when(appearance::glass_shown)
+    .words(&["glass", "clear", "tinted", "liquid glass"])
+    .holds(plain!(glass_clear, |s| label_of(
+        &appearance::glass_style_options(),
+        &s.glass_clear
+    ))),
+    Row::new(
+        (P::Appearance, G::Colors, 52),
+        "glass-opacity",
+        "settings.glass_opacity",
+        appearance::glass_opacity,
+    )
+    .sub()
+    .when(appearance::glass_shown)
+    .words(&["glass", "opacity", "transparency", "acrylic"])
+    .holds(plain!(glass_opacity, |s| Cow::Owned(format!(
+        "{}%",
+        s.glass_opacity
+    )))),
+    Row::new(
+        (P::Appearance, G::Colors, 54),
+        "glass-file-pane",
+        "settings.glass_file_pane",
+        appearance::glass_file_pane,
+    )
+    .sub()
+    .when(appearance::glass_file_pane_shown)
+    .words(&["glass", "transparent", "white files"])
+    .holds(on_off!(glass_file_pane)),
+    Row::new(
+        (P::Appearance, G::Colors, 56),
+        "glass-pane-opacity",
+        "settings.glass_pane_opacity",
+        appearance::glass_pane_opacity,
+    )
+    .sub()
+    .when(appearance::glass_pane_opacity_shown)
+    .words(&["glass", "file", "opacity", "transparency"])
+    .holds(plain!(glass_pane_opacity, |s| Cow::Owned(format!(
+        "{}%",
+        s.glass_pane_opacity
+    )))),
+    Row::new(
         (P::Appearance, G::Colors, 60),
         "background",
         "settings.background",
@@ -756,6 +805,26 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::density_options(),
         &s.density
     ))),
+    Row::new(
+        (P::Appearance, G::Type, 35),
+        "minimal-toolbar",
+        "settings.minimal_toolbar",
+        appearance::minimal_toolbar,
+    )
+    .sub()
+    .when(|_| crate::paths::PREVIEW_ONLY)
+    .words(&["compact", "toolbar", "view", "finder"])
+    .holds(on_off!(minimal_toolbar)),
+    Row::new(
+        (P::Appearance, G::Type, 36),
+        "minimal-sidebar",
+        "settings.minimal_sidebar",
+        appearance::minimal_sidebar,
+    )
+    .sub()
+    .when(|_| crate::paths::PREVIEW_ONLY)
+    .words(&["compact", "sidebar", "favorites", "finder"])
+    .holds(on_off!(minimal_sidebar)),
     // Where the layout editor and the way back to the built-in arrangement can always be found,
     // whatever was hidden; the arrangement itself isn't a setting of any row (`layout.rs`).
     Row::new(
@@ -1448,7 +1517,12 @@ pub(super) static ROWS: &[Row] = &[
         "settings.expand_more_options",
         context_menu::expand_more,
     )
-    .words(&["more options", "show more options", "windows menu", "third party"])
+    .words(&[
+        "more options",
+        "show more options",
+        "windows menu",
+        "third party",
+    ])
     // Nothing to show in the menu while "More options" is hidden from it.
     .when(|p| !p.s.menu_hidden.iter().any(|k| k == "more_options"))
     .holds(on_off!(expand_more_options)),
@@ -1502,7 +1576,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.portable",
         general::portable_note,
     )
-    .when(|_| crate::paths::is_portable()),
+    .when(|_| crate::paths::is_portable() && !crate::paths::PREVIEW_ONLY),
     Row::new(
         (P::Integration, G::WindowsShell, 10),
         "takeover",
@@ -1521,7 +1595,7 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .windows()
     // A key and an icon only Windows has.
-    .when(|_| cfg!(windows))
+    .when(|_| cfg!(windows) && !crate::paths::PREVIEW_ONLY)
     .holds(on_off!(win_e_opens_arke)),
     Row::new(
         (P::Integration, G::WindowsShell, 30),
@@ -1574,14 +1648,16 @@ pub(super) static ROWS: &[Row] = &[
         "update",
         "update.title",
         about::update,
-    ),
+    )
+    .when(|_| !crate::paths::PREVIEW_ONLY),
     Row::new(
         (P::About, G::AboutRows, 20),
         "whats-new",
         "whats_new.link",
         about::whats_new,
     )
-    .sub(),
+    .sub()
+    .when(|_| !crate::paths::PREVIEW_ONLY),
     Row::new(
         (P::About, G::AboutRows, 30),
         "whats-new-auto",
@@ -1589,6 +1665,7 @@ pub(super) static ROWS: &[Row] = &[
         about::whats_new_auto,
     )
     .sub()
+    .when(|_| !crate::paths::PREVIEW_ONLY)
     .holds(on_off!(whats_new_auto)),
     Row::new(
         (P::About, G::AboutRows, 40),
@@ -1609,7 +1686,7 @@ pub(super) static ROWS: &[Row] = &[
         about::update_route,
     )
     // A package manager owns the update (and its route) when the exe lives in its folder.
-    .when(|_| crate::update::package_manager().is_none()),
+    .when(|_| !crate::paths::PREVIEW_ONLY && crate::update::package_manager().is_none()),
     Row::new(
         (P::About, G::AboutAdvanced, 20),
         "settings-file",
@@ -2012,6 +2089,34 @@ mod tests {
             into_cards([(false, Some(1)), (true, None), (true, Some(2))]),
             [vec![1, 2]]
         );
+    }
+
+    #[test]
+    fn reset_appearance_restores_white_glass_preferences() {
+        let defaults = Settings::default();
+        let mut settings = Settings {
+            glass_opacity: 92,
+            glass_file_pane: !defaults.glass_file_pane,
+            glass_pane_opacity: 82,
+            glass_clear: !defaults.glass_clear,
+            minimal_toolbar: !defaults.minimal_toolbar,
+            minimal_sidebar: !defaults.minimal_sidebar,
+            ..defaults.clone()
+        };
+        let rows = changed(&settings, Some(PageId::Appearance));
+        assert!(rows.iter().any(|r| r.key == "glass-opacity"));
+        assert!(rows.iter().any(|r| r.key == "glass-file-pane"));
+        assert!(rows.iter().any(|r| r.key == "glass-pane-opacity"));
+        assert!(rows.iter().any(|r| r.key == "glass-style"));
+        assert!(rows.iter().any(|r| r.key == "minimal-toolbar"));
+        assert!(rows.iter().any(|r| r.key == "minimal-sidebar"));
+        copy_rows(&rows, &mut settings, &defaults);
+        assert_eq!(settings.glass_opacity, defaults.glass_opacity);
+        assert_eq!(settings.glass_file_pane, defaults.glass_file_pane);
+        assert_eq!(settings.glass_pane_opacity, defaults.glass_pane_opacity);
+        assert_eq!(settings.glass_clear, defaults.glass_clear);
+        assert_eq!(settings.minimal_toolbar, defaults.minimal_toolbar);
+        assert_eq!(settings.minimal_sidebar, defaults.minimal_sidebar);
     }
 
     /// "Reset all" leaves what changes Windows (opening folders in Arke, Win+E, the Start menu,

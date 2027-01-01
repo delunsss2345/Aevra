@@ -139,3 +139,45 @@ fn y_confirms_and_n_cancels_the_permanent_delete(cx: &mut TestAppContext) {
     wait_until(cx, &view, "purged", |v| names(v) == ["b.txt"]);
     assert_eq!(shell.ops(), purged_a());
 }
+
+/// A confirmation before normal Delete must never silently turn a recoverable move into a
+/// permanent delete, and dismissing the confirmation must touch no file.
+#[gpui::test]
+fn recycling_confirmation_is_cancelable_and_preserves_recycle_operation(cx: &mut TestAppContext) {
+    let (view, shell, cx) = folder(cx);
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.confirm_recycle = true, cx));
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("down delete");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| v.confirm_title()).as_deref(),
+        Some(&*t!("confirm.recycle_title")),
+    );
+    assert!(
+        view.update(cx, |v, _| v.confirm_body())
+            .is_some_and(|body| body.contains("a.txt"))
+    );
+    assert!(
+        shell.ops().is_empty(),
+        "the question doesn't delete anything"
+    );
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(!asking(&view, cx));
+    assert!(shell.ops().is_empty());
+    cx.simulate_keystrokes("delete");
+    assert!(asking(&view, cx));
+    cx.simulate_keystrokes("enter");
+    wait_until(cx, &view, "recycled", |v| names(v) == ["b.txt"]);
+    assert_eq!(
+        shell.ops(),
+        [FileOp::Delete {
+            paths: vec![Path::new(r"C:\d").join("a.txt")],
+            recycle: true,
+        }],
+    );
+    assert!(!asking(&view, cx));
+}

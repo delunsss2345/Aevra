@@ -92,7 +92,7 @@ pub(crate) fn edge_hit(area: WindowControlArea, last: bool, gap: Pixels) -> impl
                 crate::redraw::after_this_frame(window);
             }
             if lit {
-                let color = if last {
+                let color = if last && !crate::paths::PREVIEW_ONLY {
                     crate::theme::danger()
                 } else {
                     crate::theme::wash_strong()

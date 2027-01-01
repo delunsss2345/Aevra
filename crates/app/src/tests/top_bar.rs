@@ -168,6 +168,128 @@ fn the_search_box_sits_centered_in_the_title_row(cx: &mut TestAppContext) {
     );
 }
 
+/// The preview uses its already-empty caption span for a Finder-like folder heading:
+/// it follows navigation and never crowds the search field or introduces a focus stop.
+#[gpui::test]
+fn preview_folder_title_follows_navigation_without_crowding_search(cx: &mut TestAppContext) {
+    if !crate::paths::PREVIEW_ONLY {
+        return;
+    }
+    let (_ws, view, cx) = open_deep(cx, 1600.);
+    screen::connect(cx);
+    let title = bounds(cx, "finder-folder-title");
+    let search = bounds(cx, "finder-search");
+    assert!(
+        title.right() <= search.left() + px(0.5),
+        "{title:?}, {search:?}"
+    );
+    assert!(
+        screen::Screen::read(cx)
+            .labels("Heading")
+            .contains(&"reports".to_owned())
+    );
+
+    go(cx, &view, OTHER);
+    assert!(
+        screen::Screen::read(cx)
+            .labels("Heading")
+            .contains(&"other".to_owned())
+    );
+    cx.simulate_resize(size(px(600.), px(650.)));
+    settle(cx);
+    if let Some(title) = cx.debug_bounds("finder-folder-title") {
+        assert!(title.right() <= bounds(cx, "finder-search").left() + px(0.5));
+    }
+    cx.dispatch_action(FocusFilter);
+    cx.simulate_input(LONG_QUERY);
+    settle(cx);
+    if let Some(title) = cx.debug_bounds("finder-folder-title") {
+        assert!(title.right() <= bounds(cx, "filter-box").left() + px(0.5));
+    }
+}
+
+/// The Aevra preview has no idle textbox: click and Ctrl+F open the actual
+/// search input, active search survives losing focus, and empty Esc collapses.
+#[gpui::test]
+fn preview_search_magnifier_opens_and_collapses_without_losing_active_query(
+    cx: &mut TestAppContext,
+) {
+    if !crate::paths::PREVIEW_ONLY {
+        return;
+    }
+    let (_ws, view, cx) = open_deep(cx, 1600.);
+    let icon = bounds(cx, "finder-search");
+    assert!(near(icon.size.width, theme::h_ctl(), 0.5));
+    assert!(cx.debug_bounds("filter-box").is_none());
+
+    cx.simulate_click(icon.center(), Modifiers::none());
+    settle(cx);
+    assert!(cx.debug_bounds("finder-search").is_none());
+    let expanded = bounds(cx, "filter-box");
+    assert!(expanded.size.width > icon.size.width);
+    assert!(expanded.right() <= bounds(cx, "caption-lead").left() + px(0.5));
+    cx.simulate_input("report");
+    settle(cx);
+    assert_eq!(view.update(cx, |v, _| v.query.clone()), "report");
+    // Down leaves the input for the list, but does not clear its query.
+    cx.simulate_keystrokes("down");
+    settle(cx);
+    assert!(cx.debug_bounds("filter-box").is_some());
+    assert!(cx.debug_bounds("finder-search").is_none());
+
+    cx.dispatch_action(FocusFilter);
+    settle(cx);
+    cx.simulate_keystrokes("escape");
+    settle(cx);
+    assert!(view.update(cx, |v, _| v.query.is_empty()));
+    assert!(cx.debug_bounds("filter-box").is_some());
+    cx.simulate_keystrokes("escape");
+    settle(cx);
+    assert!(cx.debug_bounds("finder-search").is_some());
+    assert!(cx.debug_bounds("filter-box").is_none());
+    cx.dispatch_action(FocusFilter);
+    settle(cx);
+    assert!(cx.debug_bounds("filter-box").is_some());
+}
+
+/// The dropdown keeps every mode available, and the optional full strip returns
+/// without changing the selected view or deleting toolbar commands.
+#[gpui::test]
+fn preview_minimal_toolbar_can_switch_modes_and_restore_full_strip(cx: &mut TestAppContext) {
+    use crate::explorer::ViewMode;
+    if !crate::paths::PREVIEW_ONLY {
+        return;
+    }
+    let (_ws, view, cx) = open_deep(cx, 1600.);
+    super::kit::change_and_settle(cx, |s| s.minimal_toolbar = true);
+    assert!(cx.debug_bounds("view-switcher").is_none());
+    let compact = bounds(cx, "path-bar").size.width;
+    let button = bounds(cx, "view-options");
+    cx.simulate_click(button.center(), Modifiers::none());
+    settle(cx);
+    for id in [
+        "vo-details",
+        "vo-list",
+        "vo-icons",
+        "vo-columns",
+        "vo-photos",
+    ] {
+        assert!(cx.debug_bounds(id).is_some(), "{id} remains available");
+    }
+    let icons = bounds(cx, "vo-icons");
+    cx.simulate_click(icons.center(), Modifiers::none());
+    settle(cx);
+    assert_eq!(view.update(cx, |v, _| v.view_mode), ViewMode::Icons);
+    cx.simulate_keystrokes("escape");
+    settle(cx);
+    super::kit::change_and_settle(cx, |s| s.minimal_toolbar = false);
+    assert!(cx.debug_bounds("view-switcher").is_some());
+    assert!(bounds(cx, "path-bar").size.width < compact);
+    assert_eq!(view.update(cx, |v, _| v.view_mode), ViewMode::Icons);
+    super::kit::change_and_settle(cx, |s| s.minimal_toolbar = true);
+    assert!(cx.debug_bounds("view-switcher").is_none());
+}
+
 #[gpui::test]
 fn long_text_grows_the_search_box_but_never_over_the_buttons(cx: &mut TestAppContext) {
     let (_ws, view, cx) = open_deep(cx, 1000.);

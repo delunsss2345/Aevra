@@ -120,6 +120,8 @@ type DismissHandler = Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App) + 'stat
 pub struct Dialog {
     title: SharedString,
     alert: bool,
+    header_icon: Option<(Icon, gpui::Rgba)>,
+    kit_alert: bool,
     message: Option<SharedString>,
     width: DialogWidth,
     scope: Option<FocusHandle>,
@@ -139,6 +141,8 @@ impl Dialog {
         Self {
             title: title.into(),
             alert: false,
+            header_icon: None,
+            kit_alert: false,
             message: None,
             width: DialogWidth::default(),
             scope: None,
@@ -156,6 +160,20 @@ impl Dialog {
     /// It asks before something that can't be undone: read as an alert dialog.
     pub fn alert(mut self, alert: bool) -> Self {
         self.alert = alert;
+        self
+    }
+
+    /// An optional, centered heading glyph for a compact alert. The named title is
+    /// still rendered and read by assistive technology, rather than replaced by the icon.
+    pub fn header_icon(mut self, icon: Icon, color: gpui::Rgba) -> Self {
+        self.header_icon = Some((icon, color));
+        self
+    }
+
+    /// Aevra's compact two-action delete alert, using the supplied kit's
+    /// 260px panel, 16px insets, 11px corners and 55px heading glyph.
+    pub fn kit_alert(mut self) -> Self {
+        self.kit_alert = true;
         self
     }
 
@@ -256,6 +274,8 @@ impl RenderOnce for Dialog {
         let Self {
             title,
             alert,
+            header_icon,
+            kit_alert,
             message,
             width,
             scope,
@@ -303,6 +323,30 @@ impl RenderOnce for Dialog {
             .ui_font()
             .text_size(theme::fs_14())
             .text_color(theme::text())
+            .when(kit_alert, |d| {
+                d.w(theme::width_for_text(260.))
+                    .p(theme::s_16())
+                    .gap(theme::s_8())
+                    .rounded(theme::scaled_px(11.))
+                    .text_center()
+                    .text_size(theme::fs_13())
+                    .when(!theme::is_dark(), |d| d.bg(gpui::rgba(0xf5f5f5cc)))
+            })
+            .children(header_icon.map(|(icon, color)| {
+                let icon_size = theme::scaled_px(if kit_alert { 55. } else { 36. });
+                div()
+                    .debug_selector(|| "dialog-header-icon".to_owned())
+                    .flex_none()
+                    .flex()
+                    .justify_center()
+                    .items_center()
+                    .h(if kit_alert {
+                        icon_size
+                    } else {
+                        theme::scaled_px(42.)
+                    })
+                    .child(svg().path(icon.path()).size(icon_size).text_color(color))
+            }))
             .child(theme::type_dialog_title(div().flex_none()).child(title))
             .children(message.map(|message| {
                 div()
@@ -458,6 +502,81 @@ mod tests {
         let aria = aria(cx, "Delete permanently?");
         assert!(aria.contains("\"role\": \"AlertDialog\""), "{aria}");
         assert!(aria.contains("can't be undone"), "{aria}");
+    }
+
+    #[gpui::test]
+    fn compact_alert_keeps_icon_name_description_and_both_actions(cx: &mut TestAppContext) {
+        let (cancels, oks) = (Count::default(), Count::default());
+        let view = open(cx, {
+            let (cancels, oks) = (cancels.clone(), oks.clone());
+            move || {
+                let (cancel, ok) = (cancels.clone(), oks.clone());
+                Dialog::new("ask-compact", "Move to the Recycle Bin?")
+                    .alert(true)
+                    .header_icon(Icon::Trash, theme::text_muted())
+                    .kit_alert()
+                    .message("a.txt will be moved to the Recycle Bin.")
+                    .buttons(
+                        DialogButtons::new(
+                            Button::new("ask-cancel", "Cancel")
+                                .on_click(move |_, _, _| cancel.hit()),
+                            Button::new("ask-ok", "Move to Recycle Bin")
+                                .on_click(move |_, _, _| ok.hit()),
+                        )
+                        .kit_alert(),
+                    )
+                    .into_any_element()
+            }
+        });
+        let glyph = view
+            .debug_bounds("dialog-header-icon")
+            .expect("heading glyph");
+        let cancel = view.debug_bounds("ask-cancel").expect("Cancel");
+        let ok = view.debug_bounds("ask-ok").expect("Move to Recycle Bin");
+        assert!(glyph.center().y < cancel.center().y);
+        // The longer move label may need a full-width stack, while a short
+        // translation can fit the kit's horizontal button pair.
+        assert!(cancel.center().y <= ok.center().y);
+        assert_eq!(cancel.size.width, ok.size.width);
+        let spoken = aria(view, "Move to the Recycle Bin?");
+        assert!(spoken.contains("\"role\": \"AlertDialog\""), "{spoken}");
+        assert!(spoken.contains("a.txt"), "{spoken}");
+        click(view, "ask-cancel");
+        click(view, "ask-ok");
+        assert_eq!((cancels.get(), oks.get()), (1, 1));
+    }
+
+    #[gpui::test]
+    fn compact_alert_short_labels_use_the_kit_geometry(cx: &mut TestAppContext) {
+        let view = open(cx, || {
+            Dialog::new("ask-compact", "Delete permanently?")
+                .alert(true)
+                .header_icon(Icon::Trash, theme::danger())
+                .kit_alert()
+                .message("This cannot be undone.")
+                .buttons(
+                    DialogButtons::new(
+                        Button::new("ask-cancel", "Cancel"),
+                        Button::new("ask-ok", "Delete"),
+                    )
+                    .danger(true)
+                    .kit_alert(),
+                )
+                .into_any_element()
+        });
+        let glyph = view
+            .debug_bounds("dialog-header-icon")
+            .expect("heading glyph");
+        let cancel = view.debug_bounds("ask-cancel").expect("Cancel");
+        let ok = view.debug_bounds("ask-ok").expect("Delete");
+        assert_eq!(glyph.size.height, theme::scaled_px(55.));
+        assert_eq!(cancel.size.width, theme::width_for_text(110.));
+        assert_eq!(cancel.size.height, theme::height_for_text(28., 1., 13.));
+        assert_eq!(cancel.center().y, ok.center().y);
+        assert_eq!(
+            ok.origin.x - cancel.origin.x - cancel.size.width,
+            theme::s_8(),
+        );
     }
 
     /// Tab goes from button to button and round, and Space presses the one it is on.

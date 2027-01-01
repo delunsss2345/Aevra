@@ -439,6 +439,47 @@ pub fn set_dark_frame(window: WindowRef, dark: bool) {
     }
 }
 
+/// Ask Windows 11 to compose the native outer frame (including its system shadow) and
+/// round the window corners. These are presentation preferences, not a shape/mask:
+/// snap, maximize, resize, accessibility, and DWM's own decisions remain in charge.
+pub fn set_preview_window_frame(window: WindowRef) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{
+        DWMNCRP_ENABLED, DWMWA_NCRENDERING_POLICY, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+        DwmSetWindowAttribute,
+    };
+    if !supports_mica() {
+        return;
+    }
+    let hwnd = HWND(window.raw() as *mut _);
+    let policy = DWMNCRP_ENABLED;
+    let corners = DWMWCP_ROUND;
+    // SAFETY: the main workspace just supplied its own live HWND. Each value matches
+    // the attribute's documented type and is only borrowed for the duration of the call.
+    let frame = unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_NCRENDERING_POLICY,
+            (&raw const policy).cast(),
+            size_of_val(&policy) as u32,
+        )
+    };
+    let rounding = unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            (&raw const corners).cast(),
+            size_of_val(&corners) as u32,
+        )
+    };
+    if let Err(err) = frame {
+        log::debug!("preview native frame preference unavailable: {err}");
+    }
+    if let Err(err) = rounding {
+        log::debug!("preview corner preference unavailable: {err}");
+    }
+}
+
 /// Windows version (major, minor, build). RtlGetVersion ignores the compatibility manifest.
 pub fn windows_version() -> Option<(u32, u32, u32)> {
     use windows::Wdk::System::SystemServices::RtlGetVersion;

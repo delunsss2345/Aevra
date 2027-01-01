@@ -72,6 +72,7 @@ impl Step {
         match self {
             Self::Habits => t!("onboarding.welcome"),
             Self::Look => t!("onboarding.look_title"),
+            Self::Connect if crate::paths::PREVIEW_ONLY => t!("onboarding.takeover_off_desc"),
             Self::Connect => t!("onboarding.connect_title"),
             Self::Know => t!("welcome.step_know"),
         }
@@ -81,6 +82,7 @@ impl Step {
         match self {
             Self::Habits => t!("welcome.lead"),
             Self::Look => t!("onboarding.look_desc"),
+            Self::Connect if crate::paths::PREVIEW_ONLY => t!("settings.portable"),
             Self::Connect => t!("welcome.connect_lead"),
             Self::Know => t!("welcome.know_lead"),
         }
@@ -327,6 +329,14 @@ impl WelcomePage {
 
     /// The folder handling as it stands.
     fn connect_now(&self, s: &Settings) -> Connect {
+        if crate::paths::PREVIEW_ONLY {
+            return Connect {
+                takeover: Takeover::Off,
+                keep_running: false,
+                start_menu: Some(false),
+                autostart: false,
+            };
+        }
         self.connect
             .unwrap_or_else(|| Connect::from_settings(s, offers_start_menu()))
     }
@@ -505,7 +515,7 @@ impl WelcomePage {
         let icons = self.cards(
             ("welcome-icons", Group::Icons, t!("settings.file_icons")),
             // The app's name, the same in every language.
-            [Cow::Borrowed("Arke"), t!("settings.file_icons_system")],
+            [Cow::Borrowed("Aevra"), t!("settings.file_icons_system")],
             FILE_ICONS.iter().position(|i| *i == s.file_icons),
             icon_picks,
             FILE_ICONS.map(icon_samples),
@@ -684,6 +694,9 @@ impl WelcomePage {
         window: &Window,
         cx: &Context<Self>,
     ) -> AnyElement {
+        if crate::paths::PREVIEW_ONLY {
+            return div().into_any_element();
+        }
         let connect = self.connect_now(s);
         let (focus, held) = self.held(Group::Takeover, window);
         let page = cx.weak_entity();
@@ -912,7 +925,7 @@ impl WelcomePage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.step == Step::Know {
+        if self.step == Step::Know && !crate::paths::PREVIEW_ONLY {
             if self.player.is_none()
                 && let Some(clip) = crate::whats_new::tour_clip(TOPICS[self.topic].clip)
             {

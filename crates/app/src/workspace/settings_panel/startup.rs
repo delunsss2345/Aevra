@@ -191,6 +191,10 @@ pub(super) fn single_window(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
 /// Explorer (the approval to register Arke for them was declined, or the setting was on before
 /// Arke asked), a line under it says so, with "Fix" to ask again (#451, #629).
 pub(super) fn takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    #[cfg(windows)]
+    if crate::paths::PREVIEW_ONLY {
+        return aevra_takeover(p, cx);
+    }
     // Off, with its choice kept, while Arke doesn't stay in the background (#2233): it can't
     // answer then, so nothing is registered, and the lines below have nothing to say. Turned on
     // there it keeps Arke running too, and says so first (#2542).
@@ -215,6 +219,81 @@ pub(super) fn takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
         admin_line(row, active, cx),
         active && p.panel.direct_launch,
     ))
+}
+
+/// Separate Aevra integration. No COM classes or stock Arke registration are used.
+#[cfg(windows)]
+fn aevra_takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    use crate::platform::windows::aevra_folders as handler;
+    use arke_core::folder_handler::aevra::Status;
+    let status = handler::status();
+    let enable = matches!(status, Ok(Status::Off));
+    let allowed = if enable {
+        handler::installed()
+    } else {
+        matches!(
+            status,
+            Ok(Status::Active | Status::Partial | Status::OtherOwner)
+        )
+    };
+    let description = match &status {
+        Ok(Status::Off) if handler::installed() => t!("aevra.folders.off"),
+        Ok(Status::Off) => t!("aevra.folders.install"),
+        Ok(Status::Active) => t!("aevra.folders.active"),
+        Ok(Status::Partial | Status::OtherOwner) => t!("aevra.folders.restore_first"),
+        Ok(Status::Untracked) => t!("aevra.folders.untracked"),
+        Err(e) => Cow::Owned(e.to_string()),
+    };
+    let label = if enable {
+        t!("aevra.folders.enable")
+    } else {
+        t!("aevra.folders.restore")
+    };
+    let button = crate::components::Button::new("aevra-default-folders", label.to_string())
+        .in_row()
+        .key_stop()
+        .disabled(!allowed || p.panel.aevra_folders_busy)
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            if this.aevra_folders_busy {
+                return;
+            }
+            this.aevra_folders_busy = true;
+            this.aevra_folders_note = None;
+            cx.notify();
+            let work = crate::ask::on_thread("aevra-folder-default", move || {
+                handler::change(enable, false)
+            });
+            cx.spawn(async move |this, cx| {
+                let result = work.await;
+                let _ = this.update(cx, |this, cx| {
+                    this.aevra_folders_busy = false;
+                    this.aevra_folders_note = match result {
+                        Some(Ok(())) => None,
+                        Some(Err(e)) => Some(e.to_string()),
+                        None => Some("Aevra integration worker stopped.".into()),
+                    };
+                    cx.notify();
+                });
+            })
+            .detach();
+        }))
+        .into_any_element();
+    div()
+        .flex()
+        .flex_col()
+        .child(card(
+            Icon::Folder,
+            t!("settings.takeover"),
+            Some(description),
+            button,
+        ))
+        .children(
+            p.panel
+                .aevra_folders_note
+                .as_ref()
+                .map(|note| sub_row(Cow::Owned(note.clone()), div().into_any_element())),
+        )
+        .into_any_element()
 }
 
 /// `row` with the line about the taskbar's File Explorer icon under it, where Windows sends that

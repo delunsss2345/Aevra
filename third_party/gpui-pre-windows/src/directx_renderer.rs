@@ -2511,10 +2511,10 @@ pub(crate) mod shader_resources {
     #[cfg(debug_assertions)]
     use windows::{
         Win32::Graphics::Direct3D::{
-            Fxc::{D3DCOMPILE_DEBUG, D3DCOMPILE_SKIP_OPTIMIZATION, D3DCompileFromFile},
-            ID3DBlob,
+            Fxc::{D3DCOMPILE_DEBUG, D3DCOMPILE_SKIP_OPTIMIZATION, D3DCompile},
+            ID3DBlob, ID3DInclude,
         },
-        core::{HSTRING, PCSTR},
+        core::PCSTR,
     };
 
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -2605,13 +2605,20 @@ pub(crate) mod shader_resources {
         }
     }
 
+    // The portable debug preview must not depend on the build machine's source
+    // directory. Flatten the only local include and compile from embedded HLSL.
+    #[cfg(debug_assertions)]
+    fn embedded_shader_source() -> String {
+        include_str!("shaders.hlsl").replacen(
+            "#include \"alpha_correction.hlsl\"",
+            include_str!("alpha_correction.hlsl"),
+            1,
+        )
+    }
+
     #[cfg(debug_assertions)]
     pub(super) fn build_shader_blob(entry: ShaderModule, target: ShaderTarget) -> Result<ID3DBlob> {
         unsafe {
-            use windows::Win32::Graphics::{
-                Direct3D::ID3DInclude, Hlsl::D3D_COMPILE_STANDARD_FILE_INCLUDE,
-            };
-
             let entry = format!(
                 "{}_{}\0",
                 entry.as_str(),
@@ -2627,22 +2634,16 @@ pub(crate) mod shader_resources {
 
             let mut compile_blob = None;
             let mut error_blob = None;
-            let shader_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("src/shaders.hlsl")
-                .canonicalize()?;
-
+            let source = embedded_shader_source();
             let entry_point = PCSTR::from_raw(entry.as_ptr());
             let target_cstr = PCSTR::from_raw(target.as_ptr());
 
-            // really dirty trick because winapi bindings are unhappy otherwise
-            let include_handler = &std::mem::transmute::<usize, ID3DInclude>(
-                D3D_COMPILE_STANDARD_FILE_INCLUDE as usize,
-            );
-
-            let ret = D3DCompileFromFile(
-                &HSTRING::from(shader_path.to_str().unwrap()),
+            let ret = D3DCompile(
+                source.as_ptr().cast(),
+                source.len(),
+                windows::core::s!("shaders.hlsl"),
                 None,
-                include_handler,
+                None::<&ID3DInclude>,
                 entry_point,
                 target_cstr,
                 D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION,
@@ -2661,7 +2662,25 @@ pub(crate) mod shader_resources {
                 log::error!("Shader compile error: {}", error_string);
                 return Err(anyhow::anyhow!("Compile error: {}", error_string));
             }
-            Ok(compile_blob.unwrap())
+            compile_blob.ok_or_else(|| anyhow::anyhow!("D3DCompile returned no shader bytes"))
+        }
+    }
+
+    #[cfg(all(test, debug_assertions))]
+    #[test]
+    fn portable_shader_source_contains_all_entries_without_file_includes() {
+        let source = embedded_shader_source();
+        assert!(!source.lines().any(|line| line.trim_start().starts_with("#include")));
+        assert!(source.contains("float color_brightness("));
+        for entry in [
+            ShaderModule::Quad, ShaderModule::OpaqueQuad, ShaderModule::Shadow,
+            ShaderModule::Underline, ShaderModule::PathTile, ShaderModule::MonochromeSprite,
+            ShaderModule::SubpixelSprite, ShaderModule::PolychromeSprite,
+        ] {
+            for suffix in ["vertex", "fragment"] {
+                let function = format!("{}_{}(", entry.as_str(), suffix);
+                assert!(source.contains(&function), "missing {function}");
+            }
         }
     }
 

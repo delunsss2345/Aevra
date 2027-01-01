@@ -110,6 +110,16 @@ pub(crate) fn sync(settings: &mut Settings, windows_pinned: &[PathBuf], places: 
     changed
 }
 
+/// Aevra's fresh sidebar uses the familiar Finder-style list, rather than a grid of tiles.
+/// Once the actual known folders have arrived, move the untouched default tiles into the existing
+/// list model. Never replace a user's explicit tile/list arrangement or turn an empty places
+/// result into a saved choice. Run after importing Quick Access on the first sync.
+fn compact_default_favorites(settings: &mut Settings, places: &[Place]) {
+    if settings.favorites.is_none() && !settings.tiles(places).is_empty() {
+        settings.set_favorites_in_list(true, places);
+    }
+}
+
 /// When the last read ended, and whether one is running.
 #[derive(Default)]
 struct State {
@@ -147,15 +157,20 @@ pub(crate) fn refresh(shell: &Arc<dyn Shell>, places: Vec<Place>, cx: &mut App) 
             let state = cx.default_global::<State>();
             state.running = false;
             state.finished = Some(Instant::now());
-            let Some(pinned) = pinned else {
+            if pinned.is_none() && !crate::paths::PREVIEW_ONLY {
                 return;
-            };
+            }
             let store = SettingsStore::global(cx);
             store.update(cx, |store, cx| {
                 store.update(
                     |settings| {
-                        if sync(settings, &pinned, &places) {
+                        if let Some(pinned) = pinned.as_ref()
+                            && sync(settings, pinned, &places)
+                        {
                             log::info!("synced {} Quick Access pins", pinned.len());
+                        }
+                        if crate::paths::PREVIEW_ONLY {
+                            compact_default_favorites(settings, &places);
                         }
                     },
                     cx,
@@ -201,6 +216,35 @@ mod tests {
             kind: PlaceKind::Folder(kind),
         })
         .collect()
+    }
+
+    #[test]
+    fn aevra_compact_defaults_preserve_known_folders_and_existing_pins() {
+        let places = places();
+        let mut st = Settings::default();
+        assert!(sync(&mut st, &[p("mine")], &places));
+        compact_default_favorites(&mut st, &places);
+        let expected: Vec<_> = places
+            .iter()
+            .map(|p| p.path.clone())
+            .chain([p("mine")])
+            .collect();
+        assert_eq!(st.pinned, expected);
+        assert_eq!(st.favorites, Some(Vec::new()));
+        assert!(st.favorites_in_list());
+        // If the user makes tiles again, do not override their choice on a later read.
+        st.set_favorites_in_list(false, &places);
+        let chosen = st.clone();
+        compact_default_favorites(&mut st, &places);
+        assert_eq!(st, chosen);
+    }
+
+    #[test]
+    fn aevra_compact_defaults_wait_for_real_places() {
+        let mut st = Settings::default();
+        compact_default_favorites(&mut st, &[]);
+        assert_eq!(st.favorites, None);
+        assert!(st.pinned.is_empty());
     }
 
     /// What Arke lacks comes in, into the list under the tiles, which stay as they were (#486).

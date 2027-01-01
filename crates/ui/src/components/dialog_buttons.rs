@@ -23,6 +23,7 @@ pub struct DialogButtons {
     ok: Button,
     danger: bool,
     default_cancel: bool,
+    kit_alert: bool,
     leading: Vec<AnyElement>,
     refine: StyleRefinement,
 }
@@ -37,6 +38,7 @@ impl DialogButtons {
             ok,
             danger: false,
             default_cancel: false,
+            kit_alert: false,
             leading: Vec::new(),
             refine: StyleRefinement::default(),
         }
@@ -62,6 +64,13 @@ impl DialogButtons {
         self.default_cancel = default_cancel;
         self
     }
+
+    /// Use the supplied kit's two 110×28px actions, with a stacked fallback when
+    /// the translated labels or the available window are too narrow.
+    pub fn kit_alert(mut self) -> Self {
+        self.kit_alert = true;
+        self
+    }
 }
 
 impl Styled for DialogButtons {
@@ -77,21 +86,64 @@ impl ParentElement for DialogButtons {
 }
 
 impl RenderOnce for DialogButtons {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let Self {
             cancel,
             between,
             ok,
             danger,
             default_cancel,
+            kit_alert,
             leading,
             refine,
         } = self;
+        let kit_alert = kit_alert && between.is_none() && leading.is_empty();
+        let width = theme::width_for_text(110.);
+        let pad = theme::s_8();
+        let available = (window.viewport_size().width - theme::s_16() * 2.)
+            .min(theme::width_for_text(260.))
+            - theme::s_16() * 2.;
+        let label_fits = |button: &Button| {
+            let text = button.label();
+            if text.contains('\n') {
+                return false;
+            }
+            let run = gpui::TextRun {
+                len: text.len(),
+                font: theme::ui_font_at(gpui::FontWeight::NORMAL),
+                color: gpui::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let line = window.text_system().shape_line(
+                gpui::SharedString::from(text.to_owned()),
+                theme::fs_13(),
+                &[run],
+                None,
+            );
+            line.width + pad * 2. <= width
+        };
+        let side_by_side = kit_alert
+            && available >= width * 2. + theme::s_8()
+            && label_fits(&cancel)
+            && label_fits(&ok);
+        let kit_button = |button: Button| {
+            button.when(kit_alert, |b| {
+                b.h(theme::height_for_text(28., 1., 13.))
+                    .px(pad)
+                    .text_size(theme::fs_13())
+                    .rounded(theme::scaled_px(6.))
+                    .when(side_by_side, |b| b.w(width))
+            })
+        };
         let outlined = |button: Button| {
-            button
-                .variant(ButtonVariant::Standard)
-                .size(ButtonSize::Regular)
-                .key_stop()
+            kit_button(
+                button
+                    .variant(ButtonVariant::Standard)
+                    .size(ButtonSize::Regular)
+                    .key_stop(),
+            )
         };
         let three = between.is_some();
         let ok_variant = if danger {
@@ -117,17 +169,25 @@ impl RenderOnce for DialogButtons {
                     cx.set_global(super::dialog::DefaultButton(button));
                 }
             })
-            .pt(theme::s_8())
+            .pt(if kit_alert {
+                gpui::px(0.)
+            } else {
+                theme::s_8()
+            })
             .flex()
             .when(three, gpui::Styled::flex_wrap)
             .items_center()
             .justify_end()
             .gap(theme::s_8())
+            .when(kit_alert && side_by_side, |d| d.justify_center())
+            .when(kit_alert && !side_by_side, |d| d.flex_col().items_stretch())
             .children(leading)
             .children(spacer)
             .child(outlined(cancel))
             .children(between.map(outlined))
-            .child(ok.variant(ok_variant).size(ButtonSize::Regular).key_stop());
+            .child(kit_button(
+                ok.variant(ok_variant).size(ButtonSize::Regular).key_stop(),
+            ));
         el.style().refine(&refine);
         el
     }

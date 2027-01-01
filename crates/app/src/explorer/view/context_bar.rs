@@ -68,8 +68,13 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let focused = state == layout::SearchBox::Typing;
-        let active = !self.query.is_empty() || self.searching() || self.search.waiting.is_some();
-        let collapsed = !in_path && width <= theme::h_ctl();
+        let active = !self.query.is_empty()
+            || self.searching()
+            || self.search.waiting.is_some()
+            || (crate::paths::PREVIEW_ONLY && self.search_held());
+        let collapsed = !in_path
+            && width <= theme::h_ctl()
+            && !(crate::paths::PREVIEW_ONLY && (focused || active));
         // Not in use but holding text: it shows from its start and ends in "…"; the tooltip has
         // all of it.
         let summary = !focused && !collapsed && !self.query.is_empty();
@@ -127,7 +132,9 @@ impl Explorer {
             .items_center()
             .gap(theme::s_6())
             .when(collapsed, gpui::Styled::justify_center)
-            .when(!collapsed && !in_path, |d| d.pl(theme::s_12()).pr(theme::s_4()))
+            .when(!collapsed && !in_path, |d| {
+                d.pl(theme::s_12()).pr(theme::s_4())
+            })
             // The path bar's padding, so the chip sits where the breadcrumbs start.
             .when(in_path, |d| d.px(theme::s_4()))
             .rounded(theme::r_8())
@@ -797,6 +804,11 @@ impl Explorer {
             more: f32::from(theme::h_ctl_sm() + theme::s_4()),
             info,
         };
+        let minimum = if bar.minimal_toolbar && !crate::layout::marks::on() {
+            fold::Tools::ViewButton
+        } else {
+            fold::Tools::All
+        };
         let path = self.path_bar.slot.get();
         if path <= px(0.) {
             self.path_bar.set_ahead(None);
@@ -807,7 +819,7 @@ impl Explorer {
             } else {
                 f32::INFINITY
             };
-            return fold::row_layout(room, 0., &parts);
+            return fold::row_layout_from(room, 0., &parts, minimum);
         }
         let (info, tools) = (self.row_slots.info.get(), self.row_slots.tools.get());
         // Added up in the screen's pixels, whole numbers: at 125 % the widths have fractions that
@@ -819,7 +831,7 @@ impl Explorer {
         let on_screen = [path, info, tools].map(|width| (width * scale).round());
         let room = on_screen.iter().sum::<f32>() / scale;
         let share = self.path_bar_share();
-        let layout = fold::row_layout(room, share, &parts);
+        let layout = fold::row_layout_from(room, share, &parts, minimum);
         // What the path bar gets in this frame: the measured slot moved by what the info and the
         // tools take now against what they took when it was measured. The measured width alone
         // is a frame late whenever the info changes (going up selects the folder left), and
@@ -1347,7 +1359,11 @@ fn split_button(
     crate::components::Toggle::new(
         // Different ids per state so the old tooltip ("Split into two panes") doesn't linger
         // after the click.
-        if split { "toggle-split-off" } else { "toggle-split" },
+        if split {
+            "toggle-split-off"
+        } else {
+            "toggle-split"
+        },
         Icon::Split,
         label,
         split,

@@ -22,6 +22,9 @@ pub(crate) fn quit(cx: &mut App) {
 /// "Open folders in Arke" of the icon's menu and of the palette: turns it on or off, and says
 /// which it is now. On needs Arke in the background to answer.
 pub(crate) fn toggle_takeover(cx: &mut App) -> bool {
+    if crate::platform::paths::PREVIEW_ONLY {
+        return false;
+    }
     settings::SettingsStore::global(cx).update(cx, |store, cx| {
         let on = !store.settings.folders_open_in_arke();
         store.update(|st| st.open_folders(on), cx);

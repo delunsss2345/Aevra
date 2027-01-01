@@ -523,7 +523,9 @@ impl WindowsWindowInner {
     pub(crate) fn client_corner(&self) -> POINT {
         let mut corner = POINT::default();
         // SAFETY: `corner` is a valid `POINT` that the call converts in place.
-        unsafe { ClientToScreen(self.hwnd, &mut corner) }.ok().log_err();
+        unsafe { ClientToScreen(self.hwnd, &mut corner) }
+            .ok()
+            .log_err();
         corner
     }
 
@@ -583,7 +585,8 @@ pub(crate) struct Callbacks {
     pub(crate) display_changed: Cell<Option<Box<dyn FnMut()>>>,
     pub(crate) should_close: Cell<Option<Box<dyn FnMut() -> bool>>>,
     pub(crate) close: Cell<Option<Box<dyn FnOnce()>>>,
-    pub(crate) hit_test_window_control: Cell<Option<Box<dyn FnMut(Point<Pixels>) -> Option<WindowControlArea>>>>,
+    pub(crate) hit_test_window_control:
+        Cell<Option<Box<dyn FnMut(Point<Pixels>) -> Option<WindowControlArea>>>>,
     pub(crate) appearance_changed: Cell<Option<Box<dyn FnMut()>>>,
 }
 
@@ -1226,8 +1229,22 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
-        self.state.background_appearance.set(background_appearance);
+        let previous = self
+            .state
+            .background_appearance
+            .replace(background_appearance);
         let hwnd = self.0.hwnd;
+        // Aevra switches between Desktop Acrylic (DWM) and the existing transparent
+        // composition mode. Clear the previous mechanism when changing modes, not
+        // on every draw, so the old backdrop cannot mask the new one.
+        if option_env!("AEVRA_PORTABLE_PREVIEW").is_some() && previous != background_appearance {
+            if background_appearance == WindowBackgroundAppearance::Transparent {
+                // DWMSBT_NONE; let the native transparent composition show through.
+                dwm_set_window_composition_attribute(hwnd, 1);
+            } else if previous == WindowBackgroundAppearance::Transparent {
+                set_window_composition_attribute(hwnd, None, 0);
+            }
+        }
 
         // using Dwm APIs for Mica and MicaAlt backdrops.
         // others follow the set_window_composition_attribute approach
@@ -1384,9 +1401,13 @@ impl PlatformWindow for WindowsWindow {
         self.state.callbacks.close.set(Some(callback));
     }
 
-    fn on_hit_test_window_control(&self, _callback: Box<dyn FnMut() -> Option<WindowControlArea>>) {}
+    fn on_hit_test_window_control(&self, _callback: Box<dyn FnMut() -> Option<WindowControlArea>>) {
+    }
 
-    fn on_hit_test_window_control_at(&self, callback: Box<dyn FnMut(Point<Pixels>) -> Option<WindowControlArea>>) {
+    fn on_hit_test_window_control_at(
+        &self,
+        callback: Box<dyn FnMut(Point<Pixels>) -> Option<WindowControlArea>>,
+    ) {
         self.0
             .state
             .callbacks
@@ -2302,12 +2323,14 @@ pub fn set_popup_hit_area(hwnd: isize, area: Option<(i32, i32, i32, i32)>) {
     if let Some(window) = window_from_hwnd(HWND(hwnd as _))
         && window.popup
     {
-        window.hit_area.set(area.map(|(left, top, right, bottom)| RECT {
-            left,
-            top,
-            right,
-            bottom,
-        }));
+        window
+            .hit_area
+            .set(area.map(|(left, top, right, bottom)| RECT {
+                left,
+                top,
+                right,
+                bottom,
+            }));
     }
 }
 
@@ -2333,7 +2356,9 @@ pub fn release_minimized_surface(hwnd: isize) -> bool {
     };
     if let Err(error) = renderer.release_surface() {
         // As a failed resize before a frame (`draw`): the devices are made again, at this size.
-        log::error!("Failed to shrink a minimized window's swap chain, invalidating devices: {error}");
+        log::error!(
+            "Failed to shrink a minimized window's swap chain, invalidating devices: {error}"
+        );
         window
             .state
             .invalidate_devices
@@ -2795,7 +2820,10 @@ mod tests {
     fn a_minimized_window_gives_its_swap_chain_back_once_until_restored() {
         let release = SurfaceRelease::default();
         assert!(!release.may_release(false), "a window on screen keeps it");
-        assert!(!release.take_on_restore(), "a plain restore resizes nothing");
+        assert!(
+            !release.take_on_restore(),
+            "a plain restore resizes nothing"
+        );
 
         assert!(release.may_release(true));
         release.released();

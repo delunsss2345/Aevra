@@ -63,18 +63,45 @@ pub(crate) fn min_window_size(
     screen.map_or_else(min_size, |d| min_size().min(&d.visible_bounds().size))
 }
 
-/// New window size: 75% of the usable screen (so large screens don't get a tiny window), clamped to
-/// 1180×760 .. 2200×1400.
+/// Fresh preview windows use the compact Finder-like size, bounded by the usable display.
+/// Standard builds keep the original proportional policy; explicit saved bounds still restore.
 pub(crate) fn default_window_size(cx: &App) -> gpui::Size<gpui::Pixels> {
     let screen = main_display(cx).map(|d| d.visible_bounds().size);
-    screen.map_or(MIN_DEFAULT_SIZE, default_size_on)
+    screen.map_or_else(
+        || {
+            if crate::paths::PREVIEW_ONLY {
+                PREVIEW_DEFAULT_SIZE.max(&min_size())
+            } else {
+                MIN_DEFAULT_SIZE
+            }
+        },
+        default_size_on,
+    )
 }
 
 /// The smallest default size of a window, unless the screen is smaller.
 const MIN_DEFAULT_SIZE: gpui::Size<gpui::Pixels> = size(px(1180.), px(760.));
 
+/// Preferred fresh preview size in logical pixels, independent of display resolution.
+const PREVIEW_DEFAULT_SIZE: gpui::Size<gpui::Pixels> = size(px(1200.), px(660.));
+
+/// Keep the compact size on normal displays, preserve minimums at large UI scales,
+/// and leave margin on smaller displays unless their available size forbids it.
+fn preview_size_on(
+    screen: gpui::Size<gpui::Pixels>,
+    minimum: gpui::Size<gpui::Pixels>,
+) -> gpui::Size<gpui::Pixels> {
+    let room = size(screen.width * 0.95, screen.height * 0.95)
+        .max(&minimum)
+        .min(&screen);
+    PREVIEW_DEFAULT_SIZE.max(&minimum).min(&room)
+}
+
 /// [`default_window_size`] for a usable screen of `screen`.
 fn default_size_on(screen: gpui::Size<gpui::Pixels>) -> gpui::Size<gpui::Pixels> {
+    if crate::paths::PREVIEW_ONLY {
+        return preview_size_on(screen, min_size());
+    }
     let (min, max) = (MIN_DEFAULT_SIZE, size(px(2200.), px(1400.)));
     let fit = |want: gpui::Pixels, lo: gpui::Pixels, hi: gpui::Pixels, room: gpui::Pixels| {
         // Screens smaller than the minimum get 95% of the screen.
@@ -608,6 +635,35 @@ mod tests {
 
     /// Later windows open at the remembered size, never larger than the usable screen and never
     /// below the window minimum.
+    #[test]
+    fn preview_compact_window_size_fits_display_and_scale() {
+        let min = size(px(500.), px(480.));
+        assert_eq!(
+            preview_size_on(size(px(1920.), px(1040.)), min),
+            PREVIEW_DEFAULT_SIZE
+        );
+        assert_eq!(
+            preview_size_on(size(px(3840.), px(2120.)), min),
+            PREVIEW_DEFAULT_SIZE
+        );
+        // 1280×720 logical desktop: still wide enough for the welcome preview.
+        assert_eq!(
+            preview_size_on(size(px(1280.), px(720.)), min),
+            PREVIEW_DEFAULT_SIZE
+        );
+        let small = size(px(800.), px(600.));
+        let compact = preview_size_on(small, min);
+        assert!(compact.width <= small.width && compact.height <= small.height);
+        assert_eq!(compact, size(px(760.), px(570.)));
+        let scale_min = size(px(1000.), px(960.));
+        assert_eq!(
+            preview_size_on(size(px(1920.), px(1080.)), scale_min),
+            size(px(1200.), px(960.))
+        );
+        let tiny = size(px(400.), px(320.));
+        assert_eq!(preview_size_on(tiny, min), tiny);
+    }
+
     #[test]
     fn a_later_window_uses_the_remembered_size() {
         let usable = size(px(1920.), px(1040.));

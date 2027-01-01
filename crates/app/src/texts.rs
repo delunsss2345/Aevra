@@ -164,15 +164,19 @@ impl rust_i18n::Backend for Packed {
 }
 
 #[cfg(test)]
+#[path = "../product_brand.rs"]
+mod product_brand;
+
+#[cfg(test)]
 mod tests {
     use rust_i18n::Backend as _;
 
     use super::*;
 
-    /// Every text of `locales/*.yml` comes out as written there, in every language; on Linux a
-    /// text that has a Linux wording comes out as that.
+    /// Every text of `locales/*.yml` comes out with the display name rebranded, in every
+    /// language; on Linux a text that has a Linux wording comes out as that.
     #[test]
-    fn every_text_comes_out_as_written() {
+    fn every_text_comes_out_with_product_branding() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/locales");
         let written = rust_i18n_support::load_locales(dir, |_| false);
         // The files have the languages of the list, no more and no fewer (`arke_lang::LANGS`).
@@ -191,14 +195,21 @@ mod tests {
             for (key, text) in &texts {
                 let linux = texts.get(&format!("{key}{LINUX_SUFFIX}"));
                 linux_wordings += usize::from(linux.is_some());
-                let expected = if cfg!(target_os = "linux") {
-                    linux.unwrap_or(text)
+                let (expected_key, expected) = if cfg!(target_os = "linux")
+                    && let Some(linux) = linux
+                {
+                    (format!("{key}{LINUX_SUFFIX}"), linux)
                 } else {
-                    text
+                    (key.to_string(), text)
                 };
+                let expected = product_brand::interface_text(
+                    &expected_key,
+                    expected,
+                    crate::paths::PREVIEW_ONLY,
+                );
                 assert_eq!(
                     Packed.translate(&locale, key).as_deref(),
-                    Some(expected.as_str()),
+                    Some(expected.as_ref()),
                     "{locale} {key}"
                 );
             }

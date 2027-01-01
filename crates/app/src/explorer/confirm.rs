@@ -954,9 +954,29 @@ impl Explorer {
         viewport: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
+        use crate::assets::Icon;
         use crate::components::{Button, Dialog, DialogButtons};
+        // The Aevra preview uses a compact, centered alert for simple deletes. Complex
+        // questions with a partial-fit choice or an item list keep their roomier layout.
+        let portable_delete = crate::paths::PREVIEW_ONLY
+            && matches!(
+                &confirm.action,
+                ConfirmAction::Op(FileOp::Delete { .. }, _)
+                    | ConfirmAction::NoBin { .. }
+                    | ConfirmAction::Bin(_)
+            );
+        let compact_delete = portable_delete
+            && matches!(&confirm.action, ConfirmAction::Op(FileOp::Delete { .. }, _));
+        let recoverable = portable_delete
+            && matches!(
+                &confirm.action,
+                ConfirmAction::Op(FileOp::Delete { recycle: true, .. }, _)
+            );
+        // Moving to the Recycle Bin can be undone; keep the danger accent for irreversible
+        // deletion (and for all existing authorizations other than this preview alert).
+        let danger = confirm.danger && !recoverable;
         // Space is held on a button: it shows pressed, as under the mouse.
-        let pressed = if confirm.danger {
+        let pressed = if danger {
             theme::danger_pressed()
         } else {
             theme::accent_pressed()
@@ -981,6 +1001,17 @@ impl Explorer {
         let some_fit = bin.is_some_and(|ask| ask.question.fitting() > 0);
         let dialog = Dialog::new("confirm", confirm.title.clone())
             .alert(true)
+            .when(portable_delete, |d| {
+                d.header_icon(
+                    Icon::Trash,
+                    if danger {
+                        theme::danger()
+                    } else {
+                        theme::text_muted()
+                    },
+                )
+            })
+            .when(compact_delete, Dialog::kit_alert)
             .when(admin.is_none() && !some_fit, |d| {
                 d.message(confirm.body.clone())
             })
@@ -1043,7 +1074,10 @@ impl Explorer {
                                 })),
                         )
                     })
-                    .danger(confirm.danger)
+                    // Match the kit's two-action row when it is wide enough, or stack the
+                    // actions so translated labels stay readable at narrow window sizes.
+                    .when(compact_delete, DialogButtons::kit_alert)
+                    .danger(danger)
                     .default_cancel(confirm.keys.default == ConfirmButton::Cancel),
                 ),
             ),

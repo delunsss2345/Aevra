@@ -322,6 +322,28 @@ fn the_topics_are_chosen_with_the_arrow_keys(cx: &mut TestAppContext) {
     );
 }
 
+/// Preview's fresh compact-wide size keeps the sample window visible beside the choices,
+/// rather than below the scroll region, without requiring the user to resize first.
+#[gpui::test]
+fn preview_wide_default_keeps_onboarding_picture_beside_choices(cx: &mut TestAppContext) {
+    if !crate::paths::PREVIEW_ONLY {
+        return;
+    }
+    let (_ws, cx) = start(cx);
+    first_run(cx);
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(660.)));
+    cx.run_until_parked();
+    let stage = cx
+        .debug_bounds("welcome-stage")
+        .expect("right-side preview");
+    let choice = cx
+        .debug_bounds("welcome-source-0")
+        .expect("left-side choices");
+    assert!(stage.left() > choice.right());
+    assert!(stage.size.width > gpui::px(400.));
+    assert!(stage.right() <= gpui::px(1200.));
+}
+
 /// In a narrow window the step names have no room: Back is there from the second step on, and the
 /// picture is under the choices.
 #[gpui::test]

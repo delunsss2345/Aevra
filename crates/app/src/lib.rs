@@ -249,6 +249,14 @@ pub(crate) const INDEXD_ARG: &str = "--indexd";
 pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
     let args = text_args();
+    if crate::platform::paths::PREVIEW_ONLY
+        && args.get(1).is_some_and(|arg| matches!(arg.as_str(),
+            "--indexd" | "--uninstall" | "--register-elevated" |
+            "--unregister-elevated" | "--restore-explorer" | "--com-check" |
+            "-Embedding" | "--from-setup" | "--after-update"))
+    {
+        return std::process::ExitCode::FAILURE;
+    }
     // Started by the system's permission prompt (Linux's `pkexec`), the program is only the
     // helper that runs an operation as administrator, before anything else is read or started.
     #[cfg(not(windows))]
@@ -297,6 +305,13 @@ pub fn run() -> std::process::ExitCode {
         return code;
     }
     let mut args = parse_args();
+    if crate::platform::paths::PREVIEW_ONLY {
+        if args.embedding || args.from_setup || args.restore_explorer || args.background {
+            return std::process::ExitCode::FAILURE;
+        }
+        // Never hand off a test launch to an invisible or stale resident preview.
+        args.resident = false;
+    }
     // As the folder handler the shell hands over every folder, virtual ones included: what Arke
     // can't show goes to Explorer right away, before anything is initialized.
     // Not a place Arke wrote itself for a new window of its own (`instance::PLACE_ARG`).
@@ -341,6 +356,9 @@ pub fn run() -> std::process::ExitCode {
     }
     // Nothing else starts: no log file, tray, window or resident process.
     if args.restore_explorer {
+        if crate::platform::paths::PREVIEW_ONLY {
+            return std::process::ExitCode::FAILURE;
+        }
         return if platform::takeover::restore_cli() {
             std::process::ExitCode::SUCCESS
         } else {
@@ -587,7 +605,9 @@ fn app_main(mut args: Args) {
         .filter(|_| !background && bench.is_none())
         .and_then(explorer::ahead::ColdStart::begin);
     // The folder verbs may call the resident Arke over COM (#340).
-    if resident && bench.is_none() && platform::takeover::registration_allowed() {
+    if resident && bench.is_none() && !crate::platform::paths::PREVIEW_ONLY
+        && platform::takeover::registration_allowed()
+    {
         let _ = platform::takeover::serve();
     }
     log::info!(
@@ -609,6 +629,8 @@ fn app_main(mut args: Args) {
     let app = application()
         .with_assets(Assets)
         .with_quit_mode(QuitMode::Explicit);
+    let startup_failed = std::rc::Rc::new(std::cell::Cell::new(false));
+    let startup_failure_in_app = startup_failed.clone();
     app.run(move |cx: &mut App| {
         #[cfg(target_family = "wasm")]
         web::load_fonts(cx);
@@ -704,7 +726,9 @@ fn app_main(mut args: Args) {
             install_tray(cx, &services, &store);
             follow_autostart_setting(&store, &services, cx);
             follow_takeover_setting(&store, &services, cx);
-            follow_win_e_hook(&store, &services, cx);
+            if !crate::platform::paths::PREVIEW_ONLY {
+                follow_win_e_hook(&store, &services, cx);
+            }
         }
         // The key that brings Arke forward from any program (#293); none is set by default.
         if bench.is_none() {
@@ -718,14 +742,16 @@ fn app_main(mut args: Args) {
         }
         // The shell registration follows the setting in every process that is running, resident
         // or not; only the resident Arke decides whether the folder verbs call it.
-        if bench.is_none() {
+        if bench.is_none() && !crate::platform::paths::PREVIEW_ONLY {
             platform::takeover::follow_registration(&store, resident, cx);
         }
         if bench.is_none() {
             follow_jump_list(&store, cx);
             follow_menu_learning(&store, cx);
             follow_start_menu_setting(&store, &services, cx);
-            follow_pin_identity(&store, &services, cx);
+            if !crate::platform::paths::PREVIEW_ONLY {
+                follow_pin_identity(&store, &services, cx);
+            }
         }
         // Global search: index only when enabled; not during benchmarks.
         if bench.is_none() {
@@ -744,7 +770,11 @@ fn app_main(mut args: Args) {
         // automatic updates on it goes in when Arke quits (`update_quiet.rs`).
         if bench.is_none() {
             let cleaned = ask::on_thread("update-cleanup", move || {
-                let pending = update::clean_up_old();
+                let pending = if crate::platform::paths::PREVIEW_ONLY {
+                    None
+                } else {
+                    update::clean_up_old()
+                };
                 if pending.is_some() {
                     update_quiet::probe_install_folder();
                 }
@@ -752,13 +782,17 @@ fn app_main(mut args: Args) {
             });
             update_quiet::mark_resident(resident, background);
             // After `follow_registration`, which watches where the program goes.
-            if resident {
+            if resident && !crate::platform::paths::PREVIEW_ONLY {
                 platform::takeover::take_name_back();
             }
             cx.on_app_quit(|cx| {
                 // Before the update goes in, which uses up why Arke quits.
-                platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
-                update_quiet::on_quit(cx);
+                if !crate::platform::paths::PREVIEW_ONLY {
+                    platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
+                }
+                if !crate::platform::paths::PREVIEW_ONLY {
+                    update_quiet::on_quit(cx);
+                }
                 platform::sys::before_quit();
                 // The process ends right after: the last lines (why it quit) go in the file first.
                 crashlog::flush(Duration::from_millis(200));
@@ -800,7 +834,14 @@ fn app_main(mut args: Args) {
             open_explorer(cx, &services, start_path, bench, started_at)
         };
         explorer::ahead::end(cx);
-        if !first_window_opened && !resident {
+        if !first_window_opened && (!resident || crate::paths::PREVIEW_ONLY) {
+            if crate::paths::PREVIEW_ONLY {
+                log::error!("Aevra preview failed to open its first window");
+                crashlog::flush(Duration::from_millis(500));
+                // A Windows modal dialog pumps messages; don't open one while
+                // GPUI's AppCell is mutably borrowed by the startup callback.
+                startup_failure_in_app.set(true);
+            }
             cx.quit();
             return;
         }
@@ -837,4 +878,12 @@ fn app_main(mut args: Args) {
             cx.activate(true);
         }
     });
+    #[cfg(windows)]
+    if startup_failed.get() {
+        uninstall::message_box(
+            "Aevra could not open its first window. Please check aevra-data\\arke.log for details.",
+            false,
+            true,
+        );
+    }
 }

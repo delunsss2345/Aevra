@@ -584,7 +584,7 @@ fn open_workspace_window(
             // The title bar is drawn by us (the frame's top bar); the system keeps only the border
             // and snap layouts.
             titlebar: Some(TitlebarOptions {
-                title: Some("Arke".into()),
+                title: Some("Aevra".into()),
                 appears_transparent: true,
                 ..Default::default()
             }),
@@ -605,6 +605,10 @@ fn open_workspace_window(
         move |window, cx| {
             if let Some(hwnd) = crate::shell::window_ref(window) {
                 platform::sys::label_app_window(hwnd);
+                #[cfg(windows)]
+                if crate::paths::PREVIEW_ONLY && !cfg!(test) {
+                    arke_platform::windows::set_preview_window_frame(hwnd);
+                }
             }
             cx.new(|cx| {
                 let mut workspace = Workspace::new(

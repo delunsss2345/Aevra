@@ -30,6 +30,7 @@ use crate::explorer::FILTER_PACE;
 use crate::explorer::scope::Scope;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
+use crate::workspace::TooltipBelowExt as _;
 
 actions!(page_filter, [SearchBoxDown]);
 
@@ -106,6 +107,8 @@ pub(crate) struct SearchBox {
     /// (another language).
     placeholder: SharedString,
     _input: Subscription,
+    /// Repaint the compact preview button once an empty field loses focus.
+    _blur: Subscription,
     /// The box draws what its page says (the scope, the placeholder), so it redraws when the
     /// page does. Set once the page exists: the page makes its box while it is being made.
     _page: Option<Subscription>,
@@ -126,6 +129,8 @@ impl SearchBox {
     ) -> Self {
         let input = cx.new(|cx| TextInput::new(SharedString::default(), cx));
         let events = cx.subscribe_in(&input, window, Self::on_input);
+        let focus = input.focus_handle(cx);
+        let blur = cx.on_blur(&focus, window, |_, _, cx| cx.notify());
         let watched = page.clone();
         #[expect(
             clippy::used_underscore_binding,
@@ -152,6 +157,7 @@ impl SearchBox {
             labels,
             placeholder: SharedString::default(),
             _input: events,
+            _blur: blur,
             _page: None,
             press: None,
             moved_window: false,
@@ -228,12 +234,17 @@ impl SearchBox {
         match event {
             InputEvent::Changed => cx.emit(SearchBoxEvent::Changed),
             InputEvent::Confirm => cx.emit(SearchBoxEvent::Confirm),
-            // Esc: the box empties and the keyboard goes back to the list, as in a folder.
+            // The preview keeps the open field on the first Esc while populated, so
+            // an empty field can be dismissed with Esc again. Other builds keep the
+            // established clear-and-return behavior.
             InputEvent::Cancel => {
+                let had_text = !self.input.read(cx).text().is_empty();
                 self.clear(cx);
-                cx.emit(SearchBoxEvent::ToList {
-                    select_first: false,
-                });
+                if !crate::paths::PREVIEW_ONLY || !had_text {
+                    cx.emit(SearchBoxEvent::ToList {
+                        select_first: false,
+                    });
+                }
             }
         }
         cx.notify();
@@ -312,6 +323,27 @@ impl Render for SearchBox {
             .focus_handle(cx)
             .contains_focused(window, cx);
         let text = !self.input.read(cx).text().is_empty();
+        if crate::paths::PREVIEW_ONLY && !focused && !text && !self.input.read(cx).menu_open() {
+            let tip = crate::commands::with_key(t!("filter.placeholder"), "focus_filter", cx);
+            let key = crate::commands::key_now("focus_filter", cx);
+            return crate::components::IconButton::new(
+                "page-search-open",
+                Icon::Search,
+                tip.clone(),
+            )
+            .key_stop()
+            .expanded(false)
+            .into_div()
+            .when(theme::clear_glass(), |d| {
+                d.rounded(theme::R_FULL)
+                    .bg(theme::clear_glass_control())
+                    .border_1()
+                    .border_color(theme::clear_glass_edge())
+            })
+            .when_some(key, gpui::StatefulInteractiveElement::aria_keyshortcuts)
+            .tooltip_below(tip)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.focus(window, cx)));
+        }
         let elsewhere = labels
             .as_ref()
             .is_some_and(|l| matches!(l.target, FilterTarget::Search(_)));
@@ -327,6 +359,13 @@ impl Render for SearchBox {
                 cx.emit(SearchBoxEvent::ToList { select_first: true });
             }))
             .w_full()
+            // The preview Home/Recycle search chooses its own size; otherwise its
+            // parent uses the shared folder-search slot.
+            .when(crate::paths::PREVIEW_ONLY, |d| {
+                d.w(theme::scaled_px(300.))
+                    .min_w(theme::h_ctl())
+                    .flex_shrink(1.)
+            })
             .overflow_hidden()
             .cursor_text()
             // Whether the box was being typed in is read before the press reaches the text box,

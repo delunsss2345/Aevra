@@ -190,7 +190,7 @@ fn environment() -> String {
         "Windows"
     };
     format!(
-        "- Arke: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
+        "- Aevra: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
         build_info::describe(),
         system_version(),
         installed_from(crate::update::package_manager()),
@@ -201,7 +201,11 @@ fn environment() -> String {
 /// Where this copy came from, so a report about a package made elsewhere can be told apart: the
 /// package manager that owns it, or Arke's own download, which updates itself.
 fn installed_from(manager: Option<crate::update::PackageManager>) -> &'static str {
-    manager.map_or("Arke's download (updates itself)", |manager| manager.name())
+    if crate::paths::PREVIEW_ONLY {
+        "Aevra private portable preview (manual updates)"
+    } else {
+        manager.map_or("Aevra's download", |manager| manager.name())
+    }
 }
 
 /// The system's version for the report and the issue form's version field: Windows' build, or on
@@ -235,8 +239,11 @@ fn settings_summary(s: &Settings) -> String {
 /// "Open folders in Arke" and Win+E: the settings, and who the registry says handles folders and
 /// Win+E now (read only). `with_registry` is false on the UI thread (the issue URL).
 fn shell_integration(s: &Settings, with_registry: bool) -> String {
+    if crate::paths::PREVIEW_ONLY {
+        return "- Shell integration: disabled in the Aevra portable preview\n".to_owned();
+    }
     let mut out = format!(
-        "- open folders in Arke {}, Win+E too {}, single window {}\n",
+        "- open folders in Aevra {}, Win+E too {}, single window {}\n",
         s.open_folders_in_arke, s.win_e_opens_arke, s.single_window
     );
     if with_registry {
@@ -910,7 +917,7 @@ pub(super) fn report_card(
             Rc::clone(scrollbar),
         ))
         .child(actions)
-        .child(email)
+        .children((!crate::paths::PREVIEW_ONLY).then_some(email))
         .children(note.map(|note| {
             // As the backup's result: a failure interrupts the screen reader.
             let (icon, color, text, role) = match note {
@@ -980,9 +987,13 @@ mod tests {
 
     #[test]
     fn a_report_names_where_arke_was_installed_from() {
-        assert_eq!(installed_from(Some(PackageManager::Aur)), "AUR");
-        assert_eq!(installed_from(Some(PackageManager::Apt)), "APT");
-        assert_eq!(installed_from(None), "Arke's download (updates itself)");
+        if crate::paths::PREVIEW_ONLY {
+            assert_eq!(installed_from(None), "Aevra private portable preview (manual updates)");
+        } else {
+            assert_eq!(installed_from(Some(PackageManager::Aur)), "AUR");
+            assert_eq!(installed_from(Some(PackageManager::Apt)), "APT");
+            assert_eq!(installed_from(None), "Aevra's download");
+        }
     }
 
     #[test]

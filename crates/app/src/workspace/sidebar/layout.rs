@@ -538,8 +538,13 @@ impl Sidebar {
                             .flex()
                             .items_center()
                             .child(self.heading_workspace(cx).unwrap_or_else(|| {
-                                section_label("tabs-header", Icon::TabsSide, t!("sidebar.tabs"))
-                                    .into_any_element()
+                                section_label(
+                                    "tabs-header",
+                                    Icon::TabsSide,
+                                    t!("sidebar.tabs"),
+                                    super::sections::minimal_sidebar(cx),
+                                )
+                                .into_any_element()
                             }))
                             .children(count.map(|n| {
                                 div()
@@ -775,9 +780,7 @@ impl Sidebar {
                             // The line under the tabs dragged: the tabs take up to that height
                             // and the sections below give way first, as the places above the
                             // tabs do (#1866).
-                            (true, Some(height)) => {
-                                frame.flex_shrink(1.).max_h(height).min_h(min)
-                            }
+                            (true, Some(height)) => frame.flex_shrink(1.).max_h(height).min_h(min),
                             // Not dragged: the tabs keep room for a few before the sections below
                             // take theirs.
                             (true, None) => frame

@@ -199,6 +199,8 @@ macro_rules! settings {
                 !HANDLED_KEYS.contains(&key.as_str()) && !OLD_KEYS.contains(&key.as_str())
             });
             *other = keys;
+            settings.glass_opacity = crate::theme::clamp_glass_opacity(settings.glass_opacity);
+            settings.glass_pane_opacity = crate::theme::clamp_glass_pane_opacity(settings.glass_pane_opacity);
             (settings, unread)
         }
     };
@@ -214,6 +216,7 @@ settings! {
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_peek_edge sidebar_follow
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
+        glass_opacity glass_file_pane glass_pane_opacity glass_clear minimal_toolbar minimal_sidebar
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         tags_on tag_names
         sort_descending default_icon_size remember_folder_views keep_running open_folders_in_arke

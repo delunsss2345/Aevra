@@ -22,6 +22,8 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+mod product_brand;
+
 fn env_or(name: &str, default: impl FnOnce() -> String) -> String {
     println!("cargo:rerun-if-env-changed={name}");
     std::env::var(name)
@@ -103,6 +105,7 @@ fn pack_documents(root: &Path) {
 /// language a file with its texts in the same order (U+0001 for one it doesn't have), listed in
 /// `languages.rs`. NUL separates them.
 fn pack_interface_texts(manifest: &Path) {
+    println!("cargo:rerun-if-changed=product_brand.rs");
     let dir = manifest.join("locales");
     println!("cargo:rerun-if-changed={}", dir.display());
     let languages = rust_i18n_support::load_locales(&dir.display().to_string(), |_| false);
@@ -124,10 +127,18 @@ fn pack_interface_texts(manifest: &Path) {
     let mut code = String::from("&[\n");
     for (language, texts) in &languages {
         let name = format!("{language}.z");
-        let mut texts = keys
+        let preview = std::env::var_os("AEVRA_PORTABLE_PREVIEW").is_some();
+        let texts: Vec<_> = keys
             .iter()
-            .map(|key| texts.get(*key).map_or("\u{1}", String::as_str));
-        pack(&name, &joined(&mut texts));
+            .map(|key| {
+                product_brand::interface_text(
+                    key,
+                    texts.get(*key).map_or("\u{1}", String::as_str),
+                    preview,
+                )
+            })
+            .collect();
+        pack(&name, &joined(&mut texts.iter().map(|text| text.as_ref())));
         let _ = writeln!(
             code,
             "    ({language:?}, include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{name}\")) as &[u8]),"
@@ -334,7 +345,12 @@ fn main() {
     });
     let channel = env_or("ARKE_CHANNEL", || "dev".into());
     let commit = env_or("ARKE_COMMIT", git_commit);
-    let repo = env_or("ARKE_RELEASES_REPO", String::new);
+    println!("cargo:rerun-if-env-changed=AEVRA_PORTABLE_PREVIEW");
+    let repo = if std::env::var_os("AEVRA_PORTABLE_PREVIEW").is_some() {
+        String::new()
+    } else {
+        env_or("ARKE_RELEASES_REPO", String::new)
+    };
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
     println!("cargo:rustc-env=ARKE_COMMIT={commit}");

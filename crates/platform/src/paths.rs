@@ -33,10 +33,10 @@ use std::sync::OnceLock;
 
 /// The folder name under each root.
 #[cfg(windows)]
-pub const APP_DIR: &str = "Arke";
+pub const APP_DIR: &str = "Aevra";
 /// The folder name under each root.
 #[cfg(not(windows))]
-pub const APP_DIR: &str = "arke";
+pub const APP_DIR: &str = "aevra";
 
 /// The roaming root itself (`%APPDATA%`, `$XDG_CONFIG_HOME`), for what lives outside Arke's
 /// folder, like the Start menu shortcuts.
@@ -125,6 +125,10 @@ pub fn own_exe() -> std::io::Result<PathBuf> {
     }
 }
 
+/// The preview is isolated from Arke and always uses its own local data directory.
+/// Aevra has a separate explicit folder-default feature; normal Arke takeover remains off.
+pub const PREVIEW_ONLY: bool = option_env!("AEVRA_PORTABLE_PREVIEW").is_some();
+
 /// The folder next to `arke.exe` that holds everything in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "data";
 
@@ -139,9 +143,19 @@ pub fn portable_dir() -> Option<&'static Path> {
     PORTABLE
         .get_or_init(|| {
             let exe = std::env::current_exe().ok()?;
-            detect_portable(exe.parent()?)
+            portable_data_dir(exe.parent()?, PREVIEW_ONLY)
         })
         .as_deref()
+}
+
+/// The preview never shares the normal portable directory, even when the
+/// executable is placed next to the original application.
+fn portable_data_dir(exe_dir: &Path, preview: bool) -> Option<PathBuf> {
+    if preview {
+        Some(exe_dir.join("aevra-data"))
+    } else {
+        detect_portable(exe_dir)
+    }
 }
 
 /// Whether this copy of Arke keeps its files next to its exe.
@@ -291,6 +305,17 @@ mod tests {
     /// The files sit under the right root, with the names other code and the uninstaller know.
     /// Nothing is written, and the assertions hold for any value of the variables, so no test
     /// changes the process's environment.
+    #[test]
+    fn preview_has_its_own_data_without_a_marker() {
+        let folder = tempfile::tempdir().unwrap();
+        let dir = folder.path();
+        assert_eq!(portable_data_dir(dir, true), Some(dir.join("aevra-data")));
+        assert_eq!(portable_data_dir(dir, false), None);
+        std::fs::create_dir(dir.join("data")).unwrap();
+        assert_eq!(portable_data_dir(dir, true), Some(dir.join("aevra-data")));
+        assert_eq!(portable_data_dir(dir, false), Some(dir.join("data")));
+    }
+
     #[test]
     fn files_sit_under_their_roots() {
         if let Some(dir) = roaming_dir() {

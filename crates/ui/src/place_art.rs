@@ -65,6 +65,22 @@ pub fn svg(icon: Icon, colors: PlaceColors) -> Option<String> {
             part(color.b)
         )
     };
+    // Finder uses the supplied one-color glyphs for common folders. For the places
+    // also drawn as large Home/Favorites tiles, keep the glyph's shape and tint it
+    // the same way the UI tints other monochrome symbols. Devices, network kinds
+    // and their status badges retain their distinct representation.
+    if matches!(icon, Icon::KfUser | Icon::KfDesktop | Icon::KfDownload
+        | Icon::KfDocuments | Icon::KfPictures | Icon::KfMusic | Icon::KfVideos)
+        && let Some(name) = icon.path().strip_prefix("icons/").and_then(|p| p.strip_suffix(".svg"))
+        && let Some(bytes) = crate::icon_pack::glyph(name)
+        && let Ok(glyph) = std::str::from_utf8(bytes)
+    {
+        let tint = hex(theme::accent_default());
+        let glyph = glyph.replace("#000000", &tint);
+        return Some(format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(1.5)">{glyph}</g></svg>"#
+        ));
+    }
     Some(
         template(icon)?
             .replace("{light}", &hex(colors.light))

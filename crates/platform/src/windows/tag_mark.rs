@@ -40,7 +40,7 @@ use crate::tag_mark::Whereabouts;
 use crate::windows::cloud::in_sync_root;
 
 /// The stream the tags are in.
-const STREAM: &str = ":arke.tags";
+const STREAM: &str = ":aevra.tags";
 /// Longest text read from it: more than any number of tags takes, less than what another program
 /// could put under the same name.
 const LONGEST: u64 = 64 * 1024;
