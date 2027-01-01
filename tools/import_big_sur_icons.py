@@ -176,6 +176,22 @@ def run(source: pathlib.Path, out: pathlib.Path) -> None:
             if found != set(FILES.values()):
                 raise ValueError("file icon inventory did not match expected symbols")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Local-only compact cache: one disk read instead of one per glyph at app startup.
+    entries = [(f"icons/{name}", out / "icons" / f"{name}.svg") for name in manifest["glyphs"]]
+    entries += [(f"files/{name}", out / "files" / f"{name}.svg") for name in manifest["files"]]
+    cache = bytearray(b"AEVRAICON1\0")
+    cache += len(entries).to_bytes(2, "little")
+    for key, path in sorted(entries):
+        name = key.encode("ascii")
+        svg = path.read_bytes()
+        if len(name) > 80 or len(svg) > 1024 * 1024:
+            raise ValueError(f"oversized local icon: {key}")
+        cache += len(name).to_bytes(1, "little") + len(svg).to_bytes(4, "little") + name + svg
+    if len(cache) > 8 * 1024 * 1024:
+        raise ValueError("local icon cache exceeds 8 MiB")
+    temp = out / "pack.bin.tmp"
+    temp.write_bytes(cache)
+    temp.replace(out / "pack.bin")
     print(f"Imported {len(manifest['glyphs'])} cached glyphs and {len(found)} original file images.")
 
 if __name__ == "__main__":
