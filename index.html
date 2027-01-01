@@ -7,7 +7,7 @@
     <title>Aevra — A lighter file manager for Windows</title>
     <meta
       name="description"
-      content="Aevra is a native, Finder-inspired file manager for Windows. Download Preview 13."
+      content="Aevra is a native, Finder-inspired file manager for Windows. Download Preview 14."
     />
     <meta property="og:title" content="Aevra — A lighter file manager for Windows" />
     <meta property="og:description" content="Rust, GPUI and a quieter file manager for Windows." />
@@ -191,7 +191,7 @@
         >
         <div class="links">
           <a href="#experience">Try it</a><a href="#performance">Performance</a><a href="#faq">FAQ</a
-          ><a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13"
+          ><a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.14"
             >Release notes <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
           ></a>
         </div>
@@ -245,11 +245,11 @@
         <p>A lighter file manager for Windows.</p>
         <a
           class="cta"
-          href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"
+          href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.14"
           ><svg class="ico" aria-hidden="true"><use href="#i-windows" /></svg>Download for Windows</a
         >
         <a class="version" href="#download"
-          >Preview 13 · x64 · 26.3 MiB
+          >Preview 14 · x64 · 19 MiB
           <svg class="ico" aria-hidden="true"><use href="#i-chevron-down" /></svg
         ></a>
       </section>
@@ -381,30 +381,30 @@
       <section class="performance" id="performance">
         <div class="shell metrics">
           <div>
-            <h2>First frame in<br />156 ms.</h2>
+            <h2>First frame in<br />145 ms.</h2>
             <p>
-              Preview 13 with the default icons. Aevra renders natively with Rust and GPUI, without a
+              Preview 14 with default icons, measured on Windows CI. Aevra renders natively with Rust and GPUI, without a
               browser engine.
             </p>
             <div class="sources">
-              <a href="https://github.com/delunsss2345/Aevra/actions/runs/53106349388"
+              <a href="https://github.com/delunsss2345/Aevra/actions/runs/53155153293"
                 >Benchmark <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right" /></svg></a
-              ><a href="https://github.com/delunsss2345/Aevra/actions/runs/53100506916"
+              ><a href="https://github.com/delunsss2345/Aevra/actions/runs/53106349388"
                 >Earlier results <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
               ></a>
             </div>
           </div>
           <div class="chart">
             <h3>Time to first frame</h3>
-            <div>Preview 12 <b>144 ms</b></div>
-            <meter max="200" value="144">144 ms</meter>
-            <div>Preview 13 · Default icons <b>156 ms</b></div>
-            <meter max="200" value="156">156 ms</meter>
-            <div>Preview 13 · Synthetic cache <b>147 ms</b></div>
-            <meter max="200" value="147">147 ms</meter>
+            <div>Arke 0.15.2 <b>147.9 ms</b></div>
+            <meter max="200" value="147.9">147.9 ms</meter>
+            <div>Aevra · Indexed icons <b>150.8 ms</b></div>
+            <meter max="200" value="150.8">150.8 ms</meter>
+            <div>Preview 14 · Icon + sort <b>144.9 ms</b></div>
+            <meter max="200" value="144.9">144.9 ms</meter>
             <p>
-              Median of five warm-cache launches per build on the same Windows CI runner, with 1,000 files.
-              The test cache used 76 synthetic icons. Results vary by PC.
+              Median of seven fresh-process launches per build on the same Windows CI runner, with 1,000 files and a warm filesystem cache.
+              Benchmarks used default icons, not personal artwork. Results vary by PC.
             </p>
           </div>
         </div>
@@ -416,32 +416,32 @@
           <p>Try Aevra alongside your existing file manager.</p>
           <a
             class="cta"
-            href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"
+            href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.14"
             ><svg class="ico" aria-hidden="true"><use href="#i-download" /></svg> Download for Windows</a
           >
-          <div class="version">Preview 13 · Windows x64 · 26.3 MiB</div>
+          <div class="version">Preview 14 · Windows x64 · 19 MiB</div>
         </div>
         <div class="install-info">
           <div>
             <h3>Before installing</h3>
             <p>
-              Unsigned, experimental prerelease. Choose a new installation folder. Folder integration is
-              optional in Settings; restore previous defaults before uninstalling. Win+E, explicit Explorer
+              Unsigned, experimental prerelease. Choose a new installation folder. Preview 14 installs a
+              portable test build and does not change the default file manager. Win+E, explicit Explorer
               commands and other applications' Open/Save dialogs are not replaced.
             </p>
-            <a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13"
+            <a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.14"
               >Read release notes</a
             >
           </div>
           <div>
             <h3>Verify the download</h3>
-            <p>Compare the SHA-256 of your installer with the release.</p>
-            <code id="checksum">67908d28caf136468316cc3fb60089944898fc8b77bbc65ddbb9041ad94a7a9d</code>
+            <p>Compare your installer’s SHA-256 with the digest shown on the Preview 14 release.</p>
+            <code id="checksum">eac1324442888fe16ef2133983c388a69a838f73efcc216a74940bec99ae9519</code>
             <div class="verify-actions">
               <button class="secondary" id="copy-hash" type="button">Copy SHA-256</button
               ><a
-                href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe.sha256"
-                >Checksum file</a
+                href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.14#assets"
+                >Release assets</a
               >
             </div>
             <span id="copy-status" role="status"></span>
@@ -454,17 +454,16 @@
           <details>
             <summary>Does Aevra replace File Explorer?</summary>
             <p>
-              Not automatically. The preview includes optional per-user folder and drive handling with a
-              reversible journal. Win+E, explicit Explorer commands and other applications' Open/Save
+              Not automatically. Aevra supports optional per-user folder and drive handling in supported builds, with a
+              reversible journal. The portable Preview 14 installer does not change your defaults. Win+E, explicit Explorer commands and other applications' Open/Save
               dialogs are not replaced.
             </p>
           </details>
           <details>
             <summary>Which icons come with it?</summary>
             <p>
-              The public build includes artwork licensed with the source. Private design kit assets are not
-              bundled. Preview 13 supports an optional licensed personal icon pack, loaded locally at
-              startup with no rebuild or upload.
+              Aevra supports optional personal icon packs loaded locally at startup with no rebuild or upload.
+              Check each release’s included artwork and applicable licensing. Use icon packs you have permission to use.
               <a href="https://github.com/delunsss2345/Aevra#optional-personal-icon-pack"
                 >See import instructions.</a
               >
