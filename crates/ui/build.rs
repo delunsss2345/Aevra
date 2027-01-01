@@ -118,6 +118,20 @@ fn main() -> std::io::Result<()> {
         .flat_map(|(category, names)| names.iter().map(move |name| format!("{category}/{name}")))
         .collect();
     generated.push_str(&format!("const ALLOWED_KEYS: &[&str] = &{allowed:?};\n"));
+    // Map names straight to the immutable cache slots: no string construction or hashing
+    // during painting. The full key list remains the on-disk format and validation oracle.
+    for (function, names, offset) in [
+        ("glyph_index", GLYPHS, 0),
+        ("picture_index", FILES, GLYPHS.len()),
+    ] {
+        generated.push_str(&format!(
+            "fn {function}(name: &str) -> Option<usize> {{ match name {{\n"
+        ));
+        for (index, name) in names.iter().enumerate() {
+            generated.push_str(&format!("{name:?} => Some({}),\n", offset + index));
+        }
+        generated.push_str("_ => None,\n} }\n");
+    }
     generated.push_str(&format!(
         "#[cfg(test)] const IMPORTED_KEYS: &[&str] = &{imported_keys:?};\n"
     ));

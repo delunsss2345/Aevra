@@ -1,0 +1,133 @@
+name: Aevra indexed icon cache Windows verification
+on:
+  push:
+    branches: [perf/indexed-icon-cache-20270101]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.13"
+      ARKE_RELEASES_REPO: ""
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      ARKE_NO_FOLDER_HANDLER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare shader compiler and synthetic icon fixture
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem (Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin') -Filter fxc.exe -Recurse |
+            Where-Object { $_.Directory.Name -eq 'x64' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          $fixture = Join-Path $env:RUNNER_TEMP 'indexed-synthetic-pack'
+          "AEVRA_TEST_ICON_PACK=$fixture" >> $env:GITHUB_ENV
+          $env:AEVRA_TEST_ICON_PACK = $fixture
+          @'
+          import os, re, pathlib, struct
+          text = pathlib.Path("crates/ui/build.rs").read_text()
+          items = []
+          for category, constant, side in [("icons","GLYPHS",16),("files","FILES",48)]:
+              block = re.search(r"const " + constant + r":.*?=\s*&\[(.*?)\];", text, re.S).group(1)
+              for name in re.findall(r'"([^"]+)"', block):
+                  key = (category + "/" + name).encode()
+                  svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}"><path d="M2 2 L{side-2} 2 L{side-2} {side-2} Z"/><!--' + "x"*2900 + "--></svg>").encode()
+                  items.append((key,svg))
+          assert len(items) == 76
+          cache = bytearray(b"AEVRAICON1\0") + struct.pack("<H", len(items))
+          for key,svg in items:
+              cache.extend(struct.pack("<BI", len(key), len(svg))); cache.extend(key); cache.extend(svg)
+          dest = pathlib.Path(os.environ["AEVRA_TEST_ICON_PACK"]); dest.mkdir(parents=True,exist_ok=True)
+          (dest/"pack.bin").write_bytes(cache)
+          print(f"Synthetic pack: {len(items)} entries, {len(cache)} bytes")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build release and run all icon-pack tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -ne 1) { throw 'Expected one compiled shader file' }
+          if (@(Select-String -Path $shaders[0].FullName -Pattern '^const .*_BYTES:').Count -ne 16) { throw 'Expected 16 precompiled shaders' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,THIRD_PARTY_LICENSES.md,THIRD_PARTY_NOTICES.md,TRADEMARK.md out/
+          Get-FileHash out/Aevra.exe -Algorithm SHA256 | Format-List | Out-File out/SHA256.txt
+          cargo test --locked --release -p arke-ui --lib icon_pack::tests:: *>&1 | Tee-Object out/icon-tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/icon-tests.log -Pattern 'test result: ok. 8 passed; 0 failed')) { throw 'Expected eight icon tests, including synthetic rasterization' }
+      - name: Paired startup against Preview 13 with synthetic icons
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'aevra-indexed-startup'
+          $old = Join-Path $root 'old'; $new = Join-Path $root 'new'; $folder = Join-Path $root 'sample'
+          New-Item -ItemType Directory -Path $old,$new,$folder -Force | Out-Null
+          $setup = Join-Path $root 'preview13.exe'
+          Invoke-WebRequest 'https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe' -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() -ne '67908d28caf136468316cc3fb60089944898fc8b77bbc65ddbb9041ad94a7a9d') { throw 'Preview 13 checksum mismatch' }
+          & "$env:ProgramFiles\7-Zip\7z.exe" x $setup "-o$old" -y
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "$old\Aevra.exe")) { throw 'Cannot extract Preview 13' }
+          Copy-Item out/Aevra.exe "$new\Aevra.exe"
+          Remove-Item "$old\aevra-installed.txt" -ErrorAction SilentlyContinue
+          foreach ($dir in @($old,$new)) {
+            New-Item -ItemType File -Path "$dir\portable" -Force | Out-Null
+            New-Item -ItemType Directory -Path "$dir\aevra-icons" -Force | Out-Null
+            Copy-Item "$env:AEVRA_TEST_ICON_PACK\pack.bin" "$dir\aevra-icons\pack.bin"
+          }
+          1..1000 | ForEach-Object { [IO.File]::WriteAllText((Join-Path $folder ("file-{0:0000}.txt" -f $_)), 'benchmark') }
+          $records = @()
+          for ($round=0; $round -le 7; $round++) {
+            $order = if ($round % 2 -eq 0) { @('old','new') } else { @('new','old') }
+            foreach ($side in $order) {
+              $dir = if ($side -eq 'old') { $old } else { $new }
+              $report = Join-Path $env:GITHUB_WORKSPACE "out/$side-$round.txt"
+              $start = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+              $p = Start-Process -FilePath "$dir\Aevra.exe" -ArgumentList @(('"' + $folder + '"'),'--bench','startup','--bench-out',('"' + $report + '"'),'--no-resident') -PassThru
+              $timedOut = !$p.WaitForExit(60000)
+              if ($timedOut) { $p.Kill(); $p.WaitForExit() }
+              $v = @{}
+              if (Test-Path $report) {
+                foreach ($line in Get-Content $report) {
+                  if ($line -match '^([a-z_]+): (-?[0-9.]+)$') { $v[$Matches[1]] = [double]$Matches[2] }
+                }
+              }
+              $ok = (!$timedOut -and $p.ExitCode -eq 0 -and $v['entries'] -eq 1000 -and $v['first_frame_unix_ms'] -gt 0 -and $v['first_listing_unix_ms'] -gt 0)
+              $first = if ($ok) { $v['first_frame_unix_ms'] - $start } else { $null }
+              $full = if ($ok) { $v['first_listing_unix_ms'] - $start } else { $null }
+              $records += [pscustomobject]@{ side=$side; round=$round; ok=$ok; frame_ms=$first; listing_ms=$full }
+              $records[-1] | ConvertTo-Json -Compress | Write-Host
+            }
+          }
+          $records | Export-Csv out/startup.csv -NoTypeInformation
+          function Median($arr) { $a=@($arr | Sort-Object); if ($a.Count -eq 0) { return 'n/a' }; return $a[[int][math]::Floor($a.Count/2)] }
+          $summary = @('Fresh process, warm file cache; seven alternating measured runs after one warm-up per build; synthetic only, no private artwork.')
+          foreach ($side in @('old','new')) {
+            $valid = @($records | Where-Object { $_.side -eq $side -and $_.round -gt 0 -and $_.ok })
+            $summary += "$side : $($valid.Count)/7 valid; first frame median $(Median ($valid.frame_ms)) ms; full listing median $(Median ($valid.listing_ms)) ms"
+            if ($valid.Count -ne 7) { $summary += 'Incomplete window benchmark; no performance assertion.' }
+          }
+          foreach ($dir in @($old,$new)) {
+            $logs = @(Get-ChildItem "$dir\aevra-data" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*.log' })
+            if (!($logs | Select-String -Pattern 'Aevra local icon pack loaded: 76 assets')) { throw 'Synthetic runtime pack was not loaded' }
+          }
+          $summary | Tee-Object out/startup-summary.txt
+          $summary >> $env:GITHUB_STEP_SUMMARY
+          if (@($records | Where-Object { !$_.ok }).Count -gt 0) { throw 'Invalid startup benchmark sample' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: Aevra-indexed-icon-cache-Windows-x64
+          path: out/
+          if-no-files-found: error
+          retention-days: 7

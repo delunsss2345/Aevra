@@ -4,7 +4,6 @@
 //! The public build has no third-party artwork. A matching user-owned pack beside the executable
 //! overrides the embedded fallback, without uploading or rebuilding it.
 
-use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
@@ -20,7 +19,28 @@ const SVG_NS: &str = "http://www.w3.org/2000/svg";
 const PACK_DIR: &str = "aevra-icons";
 const PACK_MAGIC: &[u8] = b"AEVRAICON1\0";
 const MAX_CACHE_BYTES: usize = MAX_PACK_BYTES + 16 * 1024;
-type Pack = HashMap<&'static str, String>;
+// The generated indices cover precisely the allowlist and stay identical for both
+// cold loading and hot rendering. A missing entry falls through to embedded art.
+struct Pack([Option<String>; ALLOWED_KEYS.len()]);
+
+impl Pack {
+    fn new() -> Self {
+        Self(std::array::from_fn(|_| None))
+    }
+
+    fn len(&self) -> usize {
+        self.0.iter().filter(|asset| asset.is_some()).count()
+    }
+}
+
+fn key_index(key: &str) -> Option<usize> {
+    if let Some(name) = key.strip_prefix("icons/") {
+        glyph_index(name)
+    } else {
+        picture_index(key.strip_prefix("files/")?)
+    }
+}
+
 static LOCAL: OnceLock<Pack> = OnceLock::new();
 
 /// Loads an optional user-owned icon pack once, before rendering begins. No path in a document
@@ -62,7 +82,7 @@ fn load_pack(root: &Path) -> Pack {
     let mut total = 0;
     let icons_dir = plain_dir(&root.join("icons"));
     let files_dir = plain_dir(&root.join("files"));
-    for &key in ALLOWED_KEYS {
+    for (index, &key) in ALLOWED_KEYS.iter().enumerate() {
         let Some((category, name)) = key.split_once('/') else {
             continue;
         };
@@ -97,7 +117,7 @@ fn load_pack(root: &Path) -> Pack {
             continue;
         }
         total += svg.len();
-        pack.insert(key, svg);
+        pack.0[index] = Some(svg);
     }
     pack
 }
@@ -127,7 +147,7 @@ fn parse_cache(bytes: &[u8]) -> Option<Pack> {
         return None;
     }
     rest = next;
-    let mut pack = Pack::with_capacity(count);
+    let mut pack = Pack::new();
     let mut total = 0;
     for _ in 0..count {
         let (&key_len, next) = rest.split_first()?;
@@ -144,14 +164,11 @@ fn parse_cache(bytes: &[u8]) -> Option<Pack> {
         let (svg, next) = next.split_at_checked(length)?;
         let key = std::str::from_utf8(key).ok()?;
         let svg = std::str::from_utf8(svg).ok()?;
-        let key = ALLOWED_KEYS
-            .iter()
-            .copied()
-            .find(|allowed| *allowed == key)?;
-        if pack.contains_key(key) || !valid_svg(svg, key.starts_with("files/")) {
+        let index = key_index(key)?;
+        if pack.0[index].is_some() || !valid_svg(svg, key.starts_with("files/")) {
             return None;
         }
-        pack.insert(key, svg.to_owned());
+        pack.0[index] = Some(svg.to_owned());
         total += length;
         rest = next;
     }
@@ -239,22 +256,21 @@ fn valid_svg(svg: &str, file_picture: bool) -> bool {
     true
 }
 
-fn svg_at(key: &str) -> Option<&'static str> {
+fn svg_at(index: usize) -> Option<&'static str> {
     LOCAL
         .get()
-        .and_then(|pack| pack.get(key))
-        .map(String::as_str)
-        .or_else(|| imported_svg(key))
+        .and_then(|pack| pack.0[index].as_deref())
+        .or_else(|| imported_svg(ALLOWED_KEYS[index]))
 }
 
 /// A navigation glyph from the locally imported pack.
 pub fn glyph(name: &str) -> Option<&'static [u8]> {
-    svg_at(&format!("icons/{name}")).map(str::as_bytes)
+    svg_at(glyph_index(name)?).map(str::as_bytes)
 }
 
 /// A file picture from the locally imported pack.
 pub fn picture(name: &str) -> Option<&'static str> {
-    svg_at(&format!("files/{name}"))
+    svg_at(picture_index(name)?)
 }
 
 /// Preserve the 16-unit grid expected for the compact file-icon view.
@@ -277,6 +293,50 @@ mod tests {
     fn missing_assets_fall_back() {
         assert!(glyph("not-an-icon").is_none());
         assert!(picture("../not-a-file").is_none());
+    }
+
+    #[test]
+    fn generated_icon_indices_match_the_allowlist() {
+        for (index, &key) in ALLOWED_KEYS.iter().enumerate() {
+            assert_eq!(key_index(key), Some(index));
+            let (category, name) = key.split_once('/').unwrap();
+            if category == "icons" {
+                assert_eq!(glyph_index(name), Some(index));
+            } else {
+                assert_eq!(picture_index(name), Some(index));
+            }
+        }
+        for name in ["", "../secret", "☃", &"x".repeat(81)] {
+            assert!(glyph(name).is_none());
+            assert!(picture(name).is_none());
+        }
+        // Same basenames are distinct, and identical art bytes do not alias slots.
+        assert_ne!(glyph_index("folder"), picture_index("folder"));
+    }
+
+    #[test]
+    fn indexed_pack_keeps_namespaces_and_missing_slots_distinct() {
+        let glyph_svg = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M0 0 L16 16"/></svg>"#;
+        let picture_svg = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M1 1 L48 48"/></svg>"#;
+        let mut bytes = PACK_MAGIC.to_vec();
+        bytes.extend_from_slice(&2_u16.to_le_bytes());
+        for (key, svg) in [("icons/folder", glyph_svg), ("files/folder", picture_svg)] {
+            bytes.push(key.len() as u8);
+            bytes.extend_from_slice(&(svg.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(key.as_bytes());
+            bytes.extend_from_slice(svg.as_bytes());
+        }
+        let pack = parse_cache(&bytes).unwrap();
+        assert_eq!(pack.len(), 2);
+        assert_eq!(
+            pack.0[glyph_index("folder").unwrap()].as_deref(),
+            Some(glyph_svg)
+        );
+        assert_eq!(
+            pack.0[picture_index("folder").unwrap()].as_deref(),
+            Some(picture_svg)
+        );
+        assert!(pack.0[picture_index("unknown").unwrap()].is_none());
     }
 
     #[test]
@@ -345,8 +405,11 @@ mod tests {
         fs::write(root.join("icons/kf-download.svg"), "<not-svg/>").unwrap();
         let pack = load_pack(&root);
         assert_eq!(pack.len(), 1);
-        assert_eq!(pack.get("icons/kf-home").map(String::as_str), Some(svg));
-        assert!(!pack.contains_key("icons/kf-download"));
+        assert_eq!(
+            pack.0[key_index("icons/kf-home").unwrap()].as_deref(),
+            Some(svg)
+        );
+        assert!(pack.0[key_index("icons/kf-download").unwrap()].is_none());
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -364,7 +427,11 @@ mod tests {
             "the supplied test pack should contain every mapped asset"
         );
         let renderer = SvgRenderer::new(Arc::new(crate::assets::Assets));
-        for (key, svg) in pack {
+        for (key, svg) in ALLOWED_KEYS
+            .iter()
+            .zip(pack.0)
+            .filter_map(|(key, svg)| svg.map(|svg| (key, svg)))
+        {
             let parsed = renderer.parse_svg(svg.as_bytes()).unwrap();
             let image = renderer
                 .render_parsed(&parsed, SvgSize::ScaleFactor(2.0))
