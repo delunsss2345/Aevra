@@ -438,6 +438,10 @@ fn app_main(mut args: Args) {
     }
     let launched_unix_ms = unix_ms_now();
     crashlog::init();
+    let icon_count = arke_ui::icon_pack::initialize_local_pack();
+    if icon_count != 0 {
+        log::info!("Aevra local icon pack loaded: {icon_count} assets");
+    }
     // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
     // the taskbar starts a plain Arke, not this process's command line (#589).
     platform::sys::take_taskbar_identity();
