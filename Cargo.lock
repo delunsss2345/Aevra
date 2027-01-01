@@ -525,11 +525,13 @@ name = "arke-ui"
 version = "0.0.0"
 dependencies = [
  "arke-core",
+ "base64 0.22.1",
  "gpui-pre",
  "gpui-pre-windows",
  "log",
  "parking_lot",
  "raw-window-handle",
+ "roxmltree 0.21.2",
  "serde",
  "unicode-segmentation",
  "wasm-bindgen",
