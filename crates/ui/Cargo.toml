@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 arke-core.workspace = true
+base64 = "0.22.1"
+roxmltree = "0.21.2"
 gpui.workspace = true
 log.workspace = true
 parking_lot.workspace = true
