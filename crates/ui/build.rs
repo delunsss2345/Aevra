@@ -64,6 +64,14 @@ const GLYPHS: &[&str] = &[
     "tab-new",
     "tab-open",
     "workspaces",
+    "explorer",
+    "grip",
+    "brush",
+    "ft-archive",
+    "preview",
+    "window-start",
+    "sort",
+    "kf-home",
 ];
 const FILES: &[&str] = &[
     "folder", "video", "unknown", "text", "photo", "numbers", "keynote",
@@ -104,6 +112,12 @@ fn main() -> std::io::Result<()> {
         }
     }
     generated.push_str("_ => None,\n} }\n");
+    // The runtime loader reads only the same names this build-time importer accepts.
+    let allowed: Vec<String> = [("icons", GLYPHS), ("files", FILES)]
+        .into_iter()
+        .flat_map(|(category, names)| names.iter().map(move |name| format!("{category}/{name}")))
+        .collect();
+    generated.push_str(&format!("const ALLOWED_KEYS: &[&str] = &{allowed:?};\n"));
     generated.push_str(&format!(
         "#[cfg(test)] const IMPORTED_KEYS: &[&str] = &{imported_keys:?};\n"
     ));
