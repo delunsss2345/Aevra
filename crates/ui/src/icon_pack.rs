@@ -18,6 +18,8 @@ const MAX_SVG_BYTES: u64 = 1024 * 1024;
 const MAX_PACK_BYTES: usize = 8 * 1024 * 1024;
 const SVG_NS: &str = "http://www.w3.org/2000/svg";
 const PACK_DIR: &str = "aevra-icons";
+const PACK_MAGIC: &[u8] = b"AEVRAICON1\0";
+const MAX_CACHE_BYTES: usize = MAX_PACK_BYTES + 16 * 1024;
 type Pack = HashMap<&'static str, String>;
 static LOCAL: OnceLock<Pack> = OnceLock::new();
 
@@ -52,13 +54,24 @@ fn load_pack(root: &Path) -> Pack {
     if !plain_dir(root) {
         return pack;
     }
+    // The importer writes a compact, single-read cache. Fall back to individual SVGs for
+    // hand-authored packs or older exports.
+    if let Some(cached) = read_cache(&root.join("pack.bin")) {
+        return cached;
+    }
     let mut total = 0;
+    let icons_dir = plain_dir(&root.join("icons"));
+    let files_dir = plain_dir(&root.join("files"));
     for &key in ALLOWED_KEYS {
         let Some((category, name)) = key.split_once('/') else {
             continue;
         };
         let dir = root.join(category);
-        if !plain_dir(&dir) {
+        if !(if category == "files" {
+            files_dir
+        } else {
+            icons_dir
+        }) {
             continue;
         }
         let path = dir.join(format!("{name}.svg"));
@@ -87,6 +100,62 @@ fn load_pack(root: &Path) -> Pack {
         pack.insert(key, svg);
     }
     pack
+}
+
+fn read_cache(path: &Path) -> Option<Pack> {
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.file_type().is_symlink() || meta.len() > MAX_CACHE_BYTES as u64 {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    File::open(path)
+        .ok()?
+        .take(MAX_CACHE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    parse_cache(&bytes)
+}
+
+fn parse_cache(bytes: &[u8]) -> Option<Pack> {
+    if bytes.len() > MAX_CACHE_BYTES {
+        return None;
+    }
+    let mut rest = bytes.strip_prefix(PACK_MAGIC)?;
+    let (count, next) = rest.split_at_checked(2)?;
+    let count = u16::from_le_bytes(count.try_into().ok()?) as usize;
+    if count == 0 || count > ALLOWED_KEYS.len() {
+        return None;
+    }
+    rest = next;
+    let mut pack = Pack::with_capacity(count);
+    let mut total = 0;
+    for _ in 0..count {
+        let (&key_len, next) = rest.split_first()?;
+        let (length, next) = next.split_at_checked(4)?;
+        let length = u32::from_le_bytes(length.try_into().ok()?) as usize;
+        if key_len == 0
+            || key_len > 80
+            || length > MAX_SVG_BYTES as usize
+            || total + length > MAX_PACK_BYTES
+        {
+            return None;
+        }
+        let (key, next) = next.split_at_checked(key_len as usize)?;
+        let (svg, next) = next.split_at_checked(length)?;
+        let key = std::str::from_utf8(key).ok()?;
+        let svg = std::str::from_utf8(svg).ok()?;
+        let key = ALLOWED_KEYS
+            .iter()
+            .copied()
+            .find(|allowed| *allowed == key)?;
+        if pack.contains_key(key) || !valid_svg(svg, key.starts_with("files/")) {
+            return None;
+        }
+        pack.insert(key, svg.to_owned());
+        total += length;
+        rest = next;
+    }
+    rest.is_empty().then_some(pack)
 }
 
 /// Bound embedded PNG dimensions before the renderer sees them. The importer emits only local
@@ -231,6 +300,32 @@ mod tests {
             false
         ));
         assert!(!valid_png_url("data:image/png;base64,invalid"));
+    }
+
+    #[test]
+    fn runtime_cache_is_bounded_and_rejects_truncation_traversal_and_duplicates() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M0 0 L16 16"/></svg>"#;
+        let cache = |keys: &[&str]| {
+            let mut bytes = PACK_MAGIC.to_vec();
+            bytes.extend_from_slice(&(keys.len() as u16).to_le_bytes());
+            for key in keys {
+                bytes.push(key.len() as u8);
+                bytes.extend_from_slice(&(svg.len() as u32).to_le_bytes());
+                bytes.extend_from_slice(key.as_bytes());
+                bytes.extend_from_slice(svg.as_bytes());
+            }
+            bytes
+        };
+        let valid = cache(&["icons/kf-home", "icons/kf-download"]);
+        assert_eq!(parse_cache(&valid).unwrap().len(), 2);
+        for end in 0..valid.len() {
+            assert!(parse_cache(&valid[..end]).is_none());
+        }
+        assert!(parse_cache(&cache(&["icons/kf-home", "icons/kf-home"])).is_none());
+        assert!(parse_cache(&cache(&["../secret"])).is_none());
+        let mut trailing = valid;
+        trailing.push(0);
+        assert!(parse_cache(&trailing).is_none());
     }
 
     #[test]
