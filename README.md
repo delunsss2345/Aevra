@@ -68,18 +68,28 @@ The source remains licensed under [AGPL-3.0-only](LICENSE). Original
 
 ## Optional personal icon pack
 
-The default source tree uses Arke's original icon artwork. To privately try
-the user-supplied Big Sur kit, extract the original cached glyph paths and file
-images from your own copy of the Sketch document:
+Aevra's public build ships only source-licensed fallback icons. Starting with
+Preview 13, the app automatically loads a valid personal pack named
+`aevra-icons` beside `Aevra.exe` at startup. No rebuild, account, upload or
+network access is needed. This works independently of the light/glass theme.
+
+If you have your own licensed copy of the LS Graphics Big Sur kit, the optional
+source importer extracts its existing artwork to the required directory layout:
 
 ```powershell
 py -m pip install pymupdf pillow
-py tools/import_big_sur_icons.py "MacOS-11-Big-Sur.zip" aevra-local-icons
-$env:AEVRA_ICON_PACK = (Resolve-Path aevra-local-icons).Path
+py tools/import_big_sur_icons.py "MacOS-11-Big-Sur.zip" "C:\path\to\Aevra\aevra-icons"
 ```
 
-Opt in before compiling. This is a local development configuration, not an
-asset distribution; the kit is not bundled with this repository. The kit's
-publisher and any underlying rights holders' terms apply. Missing artwork
-uses existing Arke icons. The separate Aevra app mark is retained to avoid
-confusion with the original Arke or Apple Finder.
+Restart Aevra. Choose **Aevra** rather than **Windows** under Appearance →
+File icons to use the personal folder/file artwork. Explicitly chosen favorite
+icons remain yours. Device/status glyphs and unsupported kit entries retain
+their original fallback instead of mislabeling a function. To restore all
+fallback icons, close Aevra and rename or remove the personal directory.
+The program loads only bounded, known static SVG names and rejects invalid or
+external references. Your kit and any exported assets stay on your computer;
+they are not part of the executable or public release and should not be
+redistributed. The kit publisher and relevant rights holders' terms apply.
+
+Developers may still opt in using the existing build-time AEVRA_ICON_PACK
+variable, but public releases must leave it unset.
