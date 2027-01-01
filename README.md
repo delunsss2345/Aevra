@@ -24,8 +24,7 @@ icons.
 - Preserve keyboard navigation, screen-reader semantics, file integrity,
   Quick Look, split panes, and native performance.
 
-See [visual target](docs/aevra-preview.svg) (concept, not a native screenshot) and
-[design direction and release gates](docs/aevra-design.md). Upstream
+See [design direction and release gates](docs/aevra-design.md). Upstream
 documentation and historical changelogs describe Arke, not verified Aevra releases.
 
 ## Origin and licensing
@@ -38,3 +37,21 @@ The source remains licensed under [AGPL-3.0-only](LICENSE). Original
 [NOTICE](NOTICE), [trademark terms](TRADEMARK.md),
 [third-party notices](THIRD_PARTY_NOTICES.md), and
 [dependency licenses](THIRD_PARTY_LICENSES.md) are preserved.
+
+## Optional personal icon pack
+
+The default source tree uses Arke's original icon artwork. To privately try
+the user-supplied Big Sur kit, extract the original cached glyph paths and file
+images from your own copy of the Sketch document:
+
+```powershell
+py -m pip install pymupdf pillow
+py tools/import_big_sur_icons.py "MacOS-11-Big-Sur.zip" aevra-local-icons
+$env:AEVRA_ICON_PACK = (Resolve-Path aevra-local-icons).Path
+```
+
+Opt in before compiling. This is a local development configuration, not an
+asset distribution; the kit is not bundled with this repository. The kit's
+publisher and any underlying rights holders' terms apply. Missing artwork
+uses existing Arke icons. The separate Aevra app mark is retained to avoid
+confusion with the original Arke or Apple Finder.

@@ -2,3 +2,6 @@
 *.pdb
 /dist
 /dist-fast
+
+# User-supplied design assets, never commit or distribute.
+/aevra-local-icons/

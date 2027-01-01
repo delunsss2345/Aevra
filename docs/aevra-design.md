@@ -4,7 +4,10 @@ A file manager should be quiet until the user needs a specific action.
 First milestone: the white/silver Finder-inspired appearance, not a new file
 engine. The source of inspiration is macOS Big Sur's organization of chrome,
 paper, sidebar and toolbar. The LS Graphics kit is a visual reference only:
-no third-party design files, typography assets or Apple icons are bundled.
+no third-party design files, typography assets or Apple icons are bundled
+with the public source. A local opt-in import reads the icon pack supplied by
+the user; these assets must not be committed or redistributed without the
+necessary rights.
 
 ## Visual system
 
@@ -24,8 +27,10 @@ locales, and user preferences are consistently handled.
 ## Milestones
 
 1. Foundation (in progress): palette, white paper, original product mark,
-   14 navigation glyphs, monochrome built-in sidebar places, blue folder art,
-   About page attribution and design documentation. See the [visual target](aevra-preview.svg).
+   opt-in local import of the exact user-supplied cached glyphs and bitmap
+   file icons, monochrome sidebar places, About page attribution and design
+   documentation. No assistant-drawn navigation or file icons remain in the
+   default assets; unprovided icons keep Arke's original artwork.
 2. Identity isolation: independent app IDs, settings/cache and temporary
    directories, process IPC, shell registrations, Linux desktop IDs and
    package/installer names. Never reuse Arke's release signing key or updater.

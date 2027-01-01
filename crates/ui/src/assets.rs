@@ -282,7 +282,7 @@ impl AssetSource for Assets {
             ICONS
                 .iter()
                 .find(|(n, _)| *n == name)
-                .map(|(_, bytes)| Cow::Borrowed(*bytes))
+                .map(|(_, bytes)| Cow::Borrowed(crate::icon_pack::glyph(name).unwrap_or(*bytes)))
         }))
     }
 

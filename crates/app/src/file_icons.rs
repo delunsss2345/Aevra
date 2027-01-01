@@ -35,6 +35,8 @@ const KEPT: usize = 128;
 enum Picture {
     /// A type of file, in its small or its large form.
     File { look: Look, small: bool },
+    /// The original folder picture from an optional local pack.
+    KitFolder,
     /// A place, in the dark theme's colors or the light one's.
     Place { icon: Icon, dark: bool },
 }
@@ -43,6 +45,7 @@ impl Picture {
     fn svg(self) -> Option<String> {
         match self {
             Self::File { look, small } => Some(crate::file_art::svg(&look, small)),
+            Self::KitFolder => arke_ui::icon_pack::picture("folder").map(str::to_owned),
             Self::Place { icon, .. } => place_art::svg(icon, place_art::colors(icon)?),
         }
     }
@@ -84,6 +87,12 @@ pub(crate) fn drawn_type(entry: &Entry, side: u32, renderer: &SvgRenderer) -> Op
     })
 }
 
+/// A matching folder image from the supplied local kit, if loaded.
+pub(crate) fn kit_folder(side: Pixels) -> Option<AnyElement> {
+    arke_ui::icon_pack::picture("folder")?;
+    Some(picture(Picture::KitFolder, side))
+}
+
 /// The icon of a place, `side` wide; `None` for an icon that isn't one, a line in the text color.
 pub(crate) fn place(icon: Icon, side: Pixels) -> Option<AnyElement> {
     place_art::colors(icon)?;
@@ -98,7 +107,7 @@ fn picture(picture: Picture, side: Pixels) -> AnyElement {
     });
     let shown = shown.size(side).flex_none();
     match picture {
-        Picture::File { .. } => shown.into_any_element(),
+        Picture::File { .. } | Picture::KitFolder => shown.into_any_element(),
         Picture::Place { icon, .. } => shown
             .debug_selector(move || format!("place-icon {icon:?}"))
             .into_any_element(),

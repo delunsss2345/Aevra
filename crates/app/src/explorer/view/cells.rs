@@ -452,7 +452,9 @@ pub(crate) fn known_folder_icon(kind: KnownFolder, size: Pixels) -> Option<gpui:
     };
     let base = div().relative().size(size).flex_none();
     let (back, front) = theme::folder_colors();
-    let folder = if is_small(size) {
+    let folder = if let Some(imported) = crate::file_icons::kit_folder(size) {
+        base.child(imported)
+    } else if is_small(size) {
         base.child(layer(Icon::FolderBack, back))
             .child(layer(Icon::FolderFront, front))
     } else {
@@ -687,6 +689,9 @@ fn own_kind_icon(kind: FileKind, size: Pixels) -> AnyElement {
             .text_color(color)
     };
     if kind == FileKind::Folder {
+        if let Some(imported) = crate::file_icons::kit_folder(size) {
+            return imported;
+        }
         let base = div().relative().size(size).flex_none();
         let (back, front) = theme::folder_colors();
         if is_small(size) {

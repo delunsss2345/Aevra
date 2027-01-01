@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Optional local icon overrides. The default build ships no third-party kit assets.
+use std::{env, fs, path::PathBuf};
+
+const GLYPHS: &[&str] = &[
+    "arrow-left",
+    "arrow-right",
+    "arrow-up",
+    "refresh",
+    "chevron-right",
+    "plus",
+    "close",
+    "search",
+    "copy",
+    "rename",
+    "trash",
+    "more",
+    "view-grid",
+    "view-list",
+    "view-columns",
+    "view-photos",
+    "sidebar",
+    "tag",
+    "volume-muted",
+    "check",
+    "settings",
+    "clock",
+    "history",
+    "lock",
+    "undo",
+    "redo",
+    "folder",
+    "kf-download",
+    "kf-documents",
+    "kf-user",
+    "file-ext",
+    "feedback",
+];
+const FILES: &[&str] = &[
+    "folder", "video", "unknown", "text", "photo", "numbers", "keynote",
+];
+const MAX_SVG_BYTES: u64 = 1024 * 1024;
+
+fn main() -> std::io::Result<()> {
+    println!("cargo:rerun-if-env-changed=AEVRA_ICON_PACK");
+    let out = PathBuf::from(
+        env::var_os("OUT_DIR")
+            .ok_or_else(|| std::io::Error::other("Cargo did not provide OUT_DIR"))?,
+    );
+    let mut generated =
+        String::from("fn imported_svg(key: &str) -> Option<&'static str> { match key {\n");
+    let mut imported_keys = Vec::new();
+    if let Some(root) = env::var_os("AEVRA_ICON_PACK") {
+        let root = PathBuf::from(root);
+        for (category, names) in [("icons", GLYPHS), ("files", FILES)] {
+            for name in names {
+                let file = root.join(category).join(format!("{name}.svg"));
+                println!("cargo:rerun-if-changed={}", file.display());
+                let meta = match fs::metadata(&file) {
+                    Ok(meta) => meta,
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+                    Err(err) => return Err(err),
+                };
+                if !meta.is_file() || meta.len() > MAX_SVG_BYTES {
+                    return Err(std::io::Error::other("invalid local icon asset"));
+                }
+                let svg = fs::read_to_string(&file)?;
+                if !svg.trim_start().starts_with("<svg") {
+                    return Err(std::io::Error::other("expected a local SVG"));
+                }
+                let key = format!("{category}/{name}");
+                generated.push_str(&format!("{key:?} => Some({svg:?}),\n"));
+                imported_keys.push(key);
+            }
+        }
+    }
+    generated.push_str("_ => None,\n} }\n");
+    generated.push_str(&format!(
+        "#[cfg(test)] const IMPORTED_KEYS: &[&str] = &{imported_keys:?};\n"
+    ));
+    println!(
+        "cargo:warning=Aevra local icon pack: {} assets",
+        imported_keys.len()
+    );
+    fs::write(out.join("aevra_icon_pack.rs"), generated)
+}

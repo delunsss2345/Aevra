@@ -28,6 +28,7 @@ pub mod assets;
 pub mod chrome;
 pub mod components;
 pub mod file_art;
+pub mod icon_pack;
 pub mod keynav;
 #[cfg(target_os = "linux")]
 mod linux_popup;

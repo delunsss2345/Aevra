@@ -90,6 +90,18 @@ art![
 /// `look`'s icon as an SVG, small (lists) or large.
 #[must_use]
 pub fn svg(look: &Look, small: bool) -> String {
+    // Only replace generic file art whose meaning matches the supplied assets.
+    // Keep format-specific badges and unprovided file types on Arke's original art.
+    let imported = match look.art {
+        Art::Text => Some("text"),
+        Art::Video => Some("video"),
+        Art::Photo => Some("photo"),
+        Art::Unknown if look.label.as_str().is_empty() => Some("unknown"),
+        _ => None,
+    };
+    if let Some(svg) = imported.and_then(|name| crate::icon_pack::file_svg(name, small)) {
+        return svg;
+    }
     let mut rest = template(look.art, small);
     let mut out = String::with_capacity(rest.len() + 1024);
     while let Some(at) = rest.find('{') {
