@@ -17,6 +17,16 @@ icons.
 > The optional per-user folder integration is not yet validated on a real Windows
 > test machine; the original Explorer choices can be restored from Settings.
 
+## Screenshots
+
+<p align="center"><img src="docs/screenshots/glass-list.webp" width="100%" alt="Aevra translucent file list with sample folders"></p>
+
+*Translucent file list. The user screenshot has been edited to replace personal names, folder contents and storage details with illustrative sample data. Icon appearance may vary with the optional personal pack.*
+
+<p align="center"><img src="docs/screenshots/appearance.webp" width="85%" alt="Aevra appearance settings for acrylic and file-pane translucency"></p>
+
+*Appearance settings: Acrylic, glass style and independent file-pane tint.*
+
 ### Preview 12 performance
 
 Native Windows x64 release build (MSVC, thin LTO, 16 precompiled shaders).
