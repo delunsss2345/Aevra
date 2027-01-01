@@ -1,0 +1,202 @@
+name: Aevra combined icon and directory sort verification
+on:
+  push:
+    branches: [perf/combined-icon-directory-sort-20270101]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.13"
+      ARKE_RELEASES_REPO: ""
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      ARKE_NO_FOLDER_HANDLER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare shader compiler and synthetic icon fixture
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem (Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin') -Filter fxc.exe -Recurse |
+            Where-Object { $_.Directory.Name -eq 'x64' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          $fixture = Join-Path $env:RUNNER_TEMP 'indexed-synthetic-pack'
+          "AEVRA_TEST_ICON_PACK=$fixture" >> $env:GITHUB_ENV
+          $env:AEVRA_TEST_ICON_PACK = $fixture
+          @'
+          import os, re, pathlib, struct
+          text = pathlib.Path("crates/ui/build.rs").read_text()
+          items = []
+          for category, constant, side in [("icons","GLYPHS",16),("files","FILES",48)]:
+              block = re.search(r"const " + constant + r":.*?=\s*&\[(.*?)\];", text, re.S).group(1)
+              for name in re.findall(r'"([^"]+)"', block):
+                  key = (category + "/" + name).encode()
+                  svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}"><path d="M2 2 L{side-2} 2 L{side-2} {side-2} Z"/><!--' + "x"*2900 + "--></svg>").encode()
+                  items.append((key,svg))
+          assert len(items) == 76
+          cache = bytearray(b"AEVRAICON1\0") + struct.pack("<H", len(items))
+          for key,svg in items:
+              cache.extend(struct.pack("<BI", len(key), len(svg))); cache.extend(key); cache.extend(svg)
+          dest = pathlib.Path(os.environ["AEVRA_TEST_ICON_PACK"]); dest.mkdir(parents=True,exist_ok=True)
+          (dest/"pack.bin").write_bytes(cache)
+          print(f"Synthetic pack: {len(items)} entries, {len(cache)} bytes")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build release and run all icon-pack tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -ne 1) { throw 'Expected one compiled shader file' }
+          if (@(Select-String -Path $shaders[0].FullName -Pattern '^const .*_BYTES:').Count -ne 16) { throw 'Expected 16 precompiled shaders' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,THIRD_PARTY_LICENSES.md,THIRD_PARTY_NOTICES.md,TRADEMARK.md out/
+          Get-FileHash out/Aevra.exe -Algorithm SHA256 | Format-List | Out-File out/SHA256.txt
+          cargo test --locked --release -p arke-ui --lib icon_pack::tests:: *>&1 | Tee-Object out/icon-tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/icon-tests.log -Pattern 'test result: ok. 8 passed; 0 failed')) { throw 'Expected eight icon tests, including synthetic rasterization' }
+      - name: Run Windows core parity regressions
+        shell: pwsh
+        run: |
+          cargo test --locked --release -p arke-core --lib simple_name_sort_matches_the_full_comparator *>&1 | Tee-Object out/sort-parity.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/sort-parity.log -Pattern 'test result: ok. 1 passed; 0 failed')) { throw 'Name-sort parity regression not run' }
+          cargo test --locked --release -p arke-core --lib cached_keys_do_not_need_another_preparation *>&1 | Tee-Object out/collate-parity.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/collate-parity.log -Pattern 'test result: ok. 1 passed; 0 failed')) { throw 'Collation regression not run' }
+      - name: Compare Arke, indexed and combined native builds
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'aevra-arke-benchmark'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'benchmark'
+          $arke = Join-Path $root 'arke'
+          $aevra = Join-Path $root 'combined'
+          $indexed = Join-Path $root 'indexed'
+          $artifact = Join-Path $root 'artifact'
+          New-Item -ItemType Directory -Path $root,$out,$arke,$aevra,$indexed,$artifact -Force | Out-Null
+          $info = gh run view 53152140536 --repo $env:GITHUB_REPOSITORY --json headSha,conclusion | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $info.headSha -ne 'a5dd1c0b5cd9db7e281673b9b21cfa28c2507670' -or $info.conclusion -ne 'success') { throw 'Indexed build not verified green at exact head' }
+          gh run download 53152140536 --repo $env:GITHUB_REPOSITORY --name 'Aevra-indexed-icon-cache-Windows-x64' --dir $artifact
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "$artifact\Aevra.exe")) { throw 'Indexed build artifact unavailable' }
+          $indexedExe = Join-Path $indexed 'Aevra.exe'
+          Copy-Item "$artifact\Aevra.exe" $indexedExe
+          $expected = (Get-Content "$artifact\SHA256.txt" | Select-String 'Hash\s*:\s*([a-fA-F0-9]{64})').Matches.Groups[1].Value
+          if (!$expected -or (Get-FileHash $indexedExe -Algorithm SHA256).Hash -ne $expected) { throw 'Indexed artifact hash mismatch' }
+          $arkeExe = Join-Path $arke 'arke.exe'
+          Invoke-WebRequest 'https://github.com/Koimsurai/Arke/releases/download/v0.15.2/arke-0.15.2.exe' -OutFile $arkeExe
+          if ((Get-FileHash $arkeExe -Algorithm SHA256).Hash.ToLower() -ne '76e37c4e9deba407470cc51fe8dad23609e622340f9c1f2379cfb150fdb2aa03') { throw 'Arke hash mismatch' }
+          $aevraExe = Join-Path $aevra 'Aevra.exe'
+          Copy-Item out/Aevra.exe $aevraExe
+          foreach ($dir in @($arke,$aevra,$indexed)) {
+            New-Item -ItemType File -Path "$dir\portable" -Force | Out-Null
+          }
+          $env:ARKE_NO_FOLDER_HANDLER = '1'
+          $machine = @(
+            'Native Windows x64; official Arke x64 plus exact indexed and combined test builds; no installation, no shell takeover.'
+            'Warm file cache; one warm-up and seven matched fresh-process rounds per size; rotate order; defaults per app, no personal icon pack.'
+            'Startup uses each app built-in --bench startup report. Memory is sampled process peak working set, not idle RAM; CPU time is total process CPU.'
+            "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $((Get-CimInstance Win32_OperatingSystem).Version)"
+            "CPU: $((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)"
+            "RAM bytes: $((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory)"
+            "Arke executable bytes: $((Get-Item $arkeExe).Length)"
+            "Combined Aevra executable bytes: $((Get-Item $aevraExe).Length)"
+            "Aevra indexed executable bytes: $((Get-Item $indexedExe).Length)"
+            "Arke SHA256: $((Get-FileHash $arkeExe).Hash)"
+            "Combined Aevra SHA256: $((Get-FileHash $aevraExe).Hash)"
+            "Aevra indexed SHA256: $((Get-FileHash $indexedExe).Hash)"
+          )
+          $machine | Tee-Object "$out\environment.txt"
+          $records = [System.Collections.Generic.List[object]]::new()
+          $bad = 0
+          foreach ($size in @(1000,20000,100000)) {
+            $folder = Join-Path $root "files-$size"
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            for ($i=0; $i -lt $size; $i++) { [IO.File]::WriteAllText((Join-Path $folder ('file-{0:000000}.txt' -f $i)), 'benchmark') }
+            for ($round=0; $round -le 7; $round++) {
+              $order = switch ($round % 6) {
+                0 { @('arke','combined','indexed') }
+                1 { @('combined','indexed','arke') }
+                2 { @('indexed','arke','combined') }
+                3 { @('indexed','combined','arke') }
+                4 { @('combined','arke','indexed') }
+                5 { @('arke','indexed','combined') }
+              }
+              foreach ($side in $order) {
+                $exe = if ($side -eq 'arke') { $arkeExe } elseif ($side -eq 'combined') { $aevraExe } else { $indexedExe }
+                $report = Join-Path $out "$size-$side-$round.txt"
+                $start = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $p = Start-Process -FilePath $exe -ArgumentList @(('"' + $folder + '"'),'--bench','startup','--bench-out',('"' + $report + '"'),'--no-resident') -PassThru
+                $peak = 0L
+                $cpu = $null
+                try { $null = $p.Handle } catch {}
+                while (!$p.HasExited -and $sw.Elapsed.TotalSeconds -lt 60) {
+                  try { $p.Refresh(); $peak = [Math]::Max($peak,$p.PeakWorkingSet64) } catch {}
+                  Start-Sleep -Milliseconds 15
+                }
+                $timeout = !$p.HasExited
+                if ($timeout) { $p.Kill() }
+                $p.WaitForExit()
+                try { $peak = [Math]::Max($peak,$p.PeakWorkingSet64) } catch {}
+                try { $cpu = $p.TotalProcessorTime.TotalMilliseconds } catch {}
+                $exit = $p.ExitCode
+                $v = @{}
+                if (Test-Path $report) {
+                  foreach ($line in Get-Content $report) {
+                    if ($line -match '^([a-z_]+): (-?[0-9.]+)$') { $v[$Matches[1]] = [double]::Parse($Matches[2],[Globalization.CultureInfo]::InvariantCulture) }
+                  }
+                }
+                $ok = (!$timeout -and $exit -eq 0 -and $v['entries'] -eq $size -and $v['first_frame_unix_ms'] -gt 0 -and $v['first_listing_unix_ms'] -gt 0)
+                if (!$ok) { $bad++ }
+                $frame = if ($ok) { $v['first_frame_unix_ms'] - $start } else { $null }
+                $list = if ($ok) { $v['first_listing_unix_ms'] - $start } else { $null }
+                $mem = if ($peak -gt 0) { [Math]::Round($peak / 1MB,2) } else { $null }
+                $rec = [pscustomobject]@{ files=$size; round=$round; app=$side; ok=$ok; timeout=$timeout; exit=$exit; frame_ms=$frame; listing_ms=$list; enumerate_ms=$v['list_enumerate_ms']; sort_ms=$v['list_sort_ms']; list_total_ms=$v['list_total_ms']; peak_working_set_mib=$mem; cpu_ms=$cpu }
+                $records.Add($rec)
+                $rec | ConvertTo-Json -Compress | Write-Host
+                $records | Export-Csv "$out\startup.csv" -NoTypeInformation
+                $p.Dispose()
+              }
+            }
+          }
+          function Median($values) {
+            $a = @($values | Where-Object { $null -ne $_ } | Sort-Object)
+            if ($a.Count -eq 0) { return 'n/a' }
+            $i = [int][Math]::Floor($a.Count/2)
+            if ($a.Count % 2 -eq 1) { return [Math]::Round($a[$i],2) }
+            return [Math]::Round(($a[$i-1]+$a[$i])/2,2)
+          }
+          $summary = @()
+          foreach ($size in @(1000,20000,100000)) {
+            foreach ($side in @('arke','combined','indexed')) {
+              $r = @($records | Where-Object { $_.files -eq $size -and $_.app -eq $side -and $_.round -gt 0 -and $_.ok })
+              $summary += "$size files $side : $($r.Count)/7 valid; first frame $(Median $r.frame_ms) ms; full listing $(Median $r.listing_ms) ms; enumerate $(Median $r.enumerate_ms) ms; sort $(Median $r.sort_ms) ms; sampled peak working set $(Median $r.peak_working_set_mib) MiB; CPU $(Median $r.cpu_ms) ms"
+            }
+          }
+          $summary | Tee-Object "$out\summary.txt"
+          $summary >> $env:GITHUB_STEP_SUMMARY
+          if ($bad -gt 0) { throw "$bad invalid runs; do not use incomplete comparisons as evidence" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: aevra-combined-optimized-windows-x64
+          path: |
+            out/
+            benchmark/
+          if-no-files-found: error
+          retention-days: 7

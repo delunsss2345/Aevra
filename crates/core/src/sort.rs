@@ -585,6 +585,30 @@ impl SortSpec {
     pub fn sort(&self, entries: &mut [Entry]) {
         // Unstable sort is faster, and the comparator is a total order, so the result is
         // deterministic.
+        // The common view has just one Name key, no groups or date sections. Keep its
+        // comparison out of the general multi-column dispatch: it still uses the same
+        // platform name order and exact-name tie break as `compare_with`.
+        if self.column == SortColumn::Name
+            && self.then == [None; MAX_SORT_KEYS - 1]
+            && self.group.is_none()
+            && self.sections.is_none()
+        {
+            crate::collate::prepare(entries);
+            let apart = self.folders_apart();
+            let lead = self.folders_lead();
+            let ascending = self.ascending;
+            entries.sort_unstable_by(|a, b| {
+                if apart {
+                    let ord = b.is_dir_like().cmp(&a.is_dir_like());
+                    if ord != Ordering::Equal {
+                        return if lead { ord } else { ord.reverse() };
+                    }
+                }
+                let ord = name_cmp(a, b);
+                if ascending { ord } else { ord.reverse() }
+            });
+            return;
+        }
         let types = TypeKeys::for_entries(self, &*entries);
         // By name every entry needs its key: make them up front, on several threads for big lists.
         // Other columns only need them to break ties, made as they come.
@@ -1191,6 +1215,37 @@ mod tests {
     use super::*;
     use crate::entry::EntryKind;
     use crate::time::days_from_civil;
+
+    #[test]
+    fn simple_name_sort_matches_the_full_comparator() {
+        let entries = [
+            Entry::new("file10", EntryKind::File, 12, None, 0),
+            Entry::new("file02", EntryKind::Dir, 0, None, 0),
+            Entry::new("file2", EntryKind::File, 3, None, 0),
+            Entry::new("File2", EntryKind::File, 4, None, 0),
+            Entry::new("資料2", EntryKind::Link { is_dir: true }, 0, None, 0),
+            Entry::new("Ảnh 12", EntryKind::File, 80, None, 0),
+            Entry::new("z-alias", EntryKind::Dir, 0, None, 0).with_shown(Some("A2".into())),
+            Entry::new("a-alias", EntryKind::Dir, 0, None, 0).with_shown(Some("A2".into())),
+        ];
+        for ascending in [false, true] {
+            for mixed in [false, true] {
+                for always_first in [false, true] {
+                    let spec = SortSpec::by(SortColumn::Name, ascending, mixed)
+                        .with_always_first(always_first);
+                    let mut full = entries.to_vec();
+                    let mut fast = entries.to_vec();
+                    full.sort_unstable_by(|a, b| spec.compare(a, b));
+                    spec.sort(&mut fast);
+                    assert!(
+                        fast.iter()
+                            .zip(&full)
+                            .all(|(a, b)| a.name == b.name && a.kind == b.kind)
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn natural_order() {
