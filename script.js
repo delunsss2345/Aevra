@@ -8,7 +8,9 @@
       await navigator.clipboard.writeText(value);
       status.textContent = 'Checksum copied.';
       button.textContent = 'Copied';
-      setTimeout(() => { button.textContent = 'Copy SHA-256'; }, 1800);
+      setTimeout(() => {
+        button.textContent = 'Copy SHA-256';
+      }, 1800);
     } catch {
       const range = document.createRange();
       range.selectNodeContents(hash);
