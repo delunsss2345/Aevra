@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Aevra</title>
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f9fbfe"/><stop offset="1" stop-color="#dce0e7"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#89b4ee"/><stop offset="1" stop-color="#427ac5"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="220" height="220" rx="51" fill="url(#case)" stroke="#c8cdd5" stroke-width="2"/>
+  <path d="M62 174L112 72C119 58 137 58 144 72L194 174H164L151 147H105L92 174Z" fill="#263344"/>
+  <path d="M128 94L111 130H145Z" fill="#f6f8fb"/>
+  <path d="M151 147L164 174H194L164 112C157 129 150 137 151 147Z" fill="url(#leaf)"/>
+  <path d="M52 190H204" stroke="#b1b9c5" stroke-width="2" stroke-linecap="round"/>
+</svg>

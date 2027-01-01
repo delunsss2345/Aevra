@@ -297,7 +297,7 @@ pub(crate) enum ThemeMode {
     Dark,
 }
 
-/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (default orange),
+/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (default Aevra blue),
 /// `"windows"` (system accent) or `"#rrggbb"`. Anything else falls back to the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
@@ -1539,9 +1539,9 @@ impl Default for Settings {
             favorite_icons: std::collections::BTreeMap::new(),
             favorite_files: Vec::new(),
             favorite_groups: Vec::new(),
-            theme: ThemeMode::default(),
+            theme: ThemeMode::Light,
             accent: Accent::default(),
-            tint: Tint::default(),
+            tint: Tint::White,
             material: Material::default(),
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
@@ -2558,6 +2558,22 @@ mod tests {
         )
         .unwrap();
         assert_eq!(slash.copy_path_style, CopyPathStyle::Slash);
+    }
+
+    /// New profiles use the light appearance without locking out existing choices.
+    #[test]
+    fn aevra_light_defaults_preserve_explicit_appearance() {
+        let defaults = parse_settings(b"{}", Path::new("settings.json")).unwrap();
+        assert_eq!(defaults.theme, ThemeMode::Light);
+        assert_eq!(defaults.tint, Tint::White);
+        let custom = parse_settings(
+            br#"{"theme":"dark","tint":"accent","material":"solid"}"#,
+            Path::new("settings.json"),
+        )
+        .unwrap();
+        assert_eq!(custom.theme, ThemeMode::Dark);
+        assert_eq!(custom.tint, Tint::Accent);
+        assert_eq!(custom.material, Material::Solid);
     }
 
     /// Settings from before 0.5 get the new near-black dark theme; the gray one is a choice.

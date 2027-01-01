@@ -120,6 +120,28 @@ pub(crate) fn place_visual(
     own_place_visual(path, icon, size, color)
 }
 
+/// A softer, one-color outline for built-in sidebar locations. Keep custom/system
+/// icons, archive artwork and storage status marks on the existing rendering path.
+pub(crate) fn sidebar_place_visual(
+    path: &Path,
+    icon: Icon,
+    size: Pixels,
+    color: impl Into<Hsla>,
+) -> AnyElement {
+    if !system_look::is_on()
+        && archive_type(path).is_none()
+        && (known_folder_of(icon).is_some() || icon == Icon::KfHome)
+    {
+        return svg()
+            .path(icon.path())
+            .size(size)
+            .flex_none()
+            .text_color(color)
+            .into_any_element();
+    }
+    place_visual(path, icon, size, color)
+}
+
 /// Whether the place `path` shown with `icon` is a drive with an icon of the system's: not a
 /// server or a share.
 fn is_drive(path: &Path, icon: Icon) -> bool {

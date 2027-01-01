@@ -890,15 +890,14 @@ const fn hex(v: u32) -> Rgba {
     }
 }
 
-/// Light. Contrast on surface/ground: muted 8.4/7.8, subtle 5.0/4.8, signal 5.0/4.7.
+/// Aevra light: silver chrome, white document surfaces and a restrained blue signal.
 pub(crate) const LIGHT: Palette = Palette {
-    ground: hex(0xf3f3f3),
-    surface: hex(0xfbfbfb),
+    ground: hex(0xeff0f2),
+    surface: hex(0xffffff),
     overlay: hex(0xffffff),
     ink: hex(0x1b1b1b),
-    // A clean orange (Tailwind orange-700) rather than the old brick #b9491f, which read brown
-    // next to the gray frame.
-    signal: hex(0xc2410c),
+    // Blue is reserved for selection and interaction, not decorative surfaces.
+    signal: hex(0x245dae),
     danger: hex(0xc4314b),
     danger_surface: hex(0xfde7e9),
     synced: hex(0x107c10),
@@ -931,14 +930,14 @@ pub(crate) const DARK: Palette = Palette {
     // Floating layers sit clearly above the paper.
     overlay: hex(0x222326),
     ink: hex(0xcdd0d5),
-    // Tailwind orange-400: saturated orange, not salmon.
-    signal: hex(0xfb923c),
+    // The same blue family, lifted for contrast on dark surfaces.
+    signal: hex(0x78a8eb),
     danger: hex(0xf07a8c),
     danger_surface: hex(0x331e20),
     synced: hex(0x6ccb5f),
     diff_unique: hex(0x60cdff),
     diff_changed: hex(0xf2c661),
-    on_signal: hex(0x1a0f0a),
+    on_signal: hex(0x101728),
     veil: hex(0x000000),
     frame_tint: 0.,
     a_muted: 0.77,
@@ -1073,7 +1072,7 @@ pub fn look() -> u32 {
 
 // --- Accent ---
 
-/// No custom accent; use the theme's Arke orange.
+/// No custom accent; use the theme's Aevra blue.
 const NO_ACCENT: u32 = u32::MAX;
 /// Custom accent: light theme signal and its text color, then dark theme signal and its text color (0xRRGGBB).
 static ACCENT: [AtomicU32; 4] = [
@@ -1095,7 +1094,7 @@ const ACCENT_CONTRAST: f32 = 4.5;
 /// Max OKLCH lightness of the dark theme signal; brighter and text on the wash drops below 10:1.
 const ACCENT_DARK_MAX_L: f32 = 0.75;
 
-/// Settings page swatches (besides Arke orange). Names are locale key suffixes.
+/// Settings page swatches (besides Aevra blue). Names are locale key suffixes.
 pub const ACCENT_PRESETS: [(&str, u32); 9] = [
     ("blue", 0x0078d4),
     ("indigo", 0x5b5fc7),
@@ -1113,7 +1112,7 @@ pub fn accent_from_hue(hue: f32) -> u32 {
     pack(in_gamut(0.62, 0.16, hue))
 }
 
-/// Sets the accent (`None` restores Arke orange). Returns whether it changed; windows must repaint if so.
+/// Sets the accent (`None` restores Aevra blue). Returns whether it changed; windows must repaint if so.
 pub fn set_accent(color: Option<u32>) -> bool {
     let values = match color {
         None => [NO_ACCENT; 4],
@@ -1147,15 +1146,15 @@ pub fn set_accent(color: Option<u32>) -> bool {
     changed
 }
 
-/// Default accent (Arke orange) as it appears in the light theme, for the settings swatches and hex input.
-pub const ARKE_ACCENT: u32 = 0x00c2_410c;
+/// Default accent (Aevra blue) as it appears in the light theme, for the settings swatches and hex input.
+pub const ARKE_ACCENT: u32 = 0x0024_5dae;
 
 /// Signal color actually used for `color` in the current theme. Swatches use it so they match the result.
 pub fn accent_preview(color: u32) -> Rgba {
     accent_for(hex(color & 0x00ff_ffff), p()).0
 }
 
-/// Default accent (Arke orange) in the current theme.
+/// Default accent (Aevra blue) in the current theme.
 pub fn accent_default() -> Rgba {
     p().signal
 }
@@ -1211,7 +1210,7 @@ fn pack(c: Rgba) -> u32 {
 /// How strongly `signal` washes selected rows so they stand out from the paper as much as with Arke
 /// orange: a fixed alpha leaves dark accents (blue, red) fainter than light ones (orange, amber).
 /// Same contrast against the paper also means text on the wash reads the same. `arke` is the
-/// strength Arke orange has there.
+/// strength Aevra blue has there.
 fn wash_strength(signal: Rgba, palette: &Palette, arke: f32) -> f32 {
     let target = contrast(mix(palette.surface, palette.signal, arke), palette.surface);
     let (mut low, mut high) = (arke * 0.5, arke * 2.);
@@ -1897,7 +1896,7 @@ pub fn wash_strong() -> Rgba {
 
 // --- Semantic: signal ---
 
-/// Accent (Arke orange by default): selection, focus, primary buttons, progress.
+/// Accent (Aevra blue by default): selection, focus, primary buttons, progress.
 pub fn signal() -> Rgba {
     accent(0).unwrap_or_else(|| p().signal)
 }
@@ -2394,7 +2393,7 @@ pub fn elev_thumb() -> Vec<BoxShadow> {
 /// Two-tone folder colors (same in both themes).
 pub fn folder_colors() -> (Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba)> = OnceLock::new();
-    *C.get_or_init(|| (oklch(0.74, 0.14, 75.), oklch(0.85, 0.14, 87.)))
+    *C.get_or_init(|| (oklch(0.74, 0.11, 245.), oklch(0.85, 0.095, 240.)))
 }
 
 /// Large folder art (grid, preview), same in both themes: the back panel a little deeper than the
@@ -2404,9 +2403,9 @@ pub fn folder_depth_colors() -> (Rgba, Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba, Rgba)> = OnceLock::new();
     *C.get_or_init(|| {
         (
-            oklch(0.72, 0.14, 72.),
+            oklch(0.72, 0.12, 245.),
             page_colors().0,
-            oklch(0.92, 0.09, 92.),
+            oklch(0.92, 0.045, 240.),
         )
     })
 }
@@ -2445,12 +2444,12 @@ fn place_colors_in(icon: Icon, dark: bool) -> Option<PlaceColors> {
 }
 
 /// Lightness of a known folder's glyph on the folder's front ([`folder_glyph_color`]): darker
-/// than the file types' so it reads as a graphic (3:1) on the light amber.
+/// than the file types' so it reads as a graphic (3:1) on the light blue.
 const FOLDER_GLYPH_L: f32 = 0.5;
 
 /// Color of the glyph a known folder (Desktop, Downloads...) wears on the folder's front in the
 /// file list (#915), by its place icon ([`Icon::KfDesktop`]...): the place's hue from
-/// [`place_colors`], so the list and the sidebar agree. The folder is the same amber in both themes
+/// [`place_colors`], so the list and the sidebar agree. The folder is the same blue in both themes
 /// ([`folder_colors`]), so the glyph is too. `None` for an icon with no glyph.
 pub fn folder_glyph_color(icon: Icon) -> Option<Rgba> {
     icon.folder_glyph()?;
@@ -2717,6 +2716,19 @@ mod tests {
         }
     }
 
+    /// Aevra's default light chrome stays silver while the content pane is white.
+    #[test]
+    fn aevra_light_has_a_white_paper_and_blue_accent() {
+        assert_eq!(pack(LIGHT.ground), 0xeff0f2);
+        assert_eq!(pack(LIGHT.surface), 0xffffff);
+        assert_eq!(pack(LIGHT.signal), ARKE_ACCENT);
+        assert!(contrast(LIGHT.signal, LIGHT.ground) >= 4.5);
+        assert!(contrast(LIGHT.signal, LIGHT.surface) >= 4.5);
+        let (back, front) = folder_colors();
+        assert!(luminance(back) < luminance(front));
+        assert!(front.b > front.r, "folder front is cool blue");
+    }
+
     /// Every text role meets its contrast target in both themes on both backgrounds.
     #[test]
     fn text_roles_meet_contrast_targets() {
@@ -2832,7 +2844,7 @@ mod tests {
         }
     }
 
-    /// Selected rows stand out from the paper the same with any preset accent as with Arke orange.
+    /// Selected rows stand out from the paper the same with any preset accent as with Aevra blue.
     #[test]
     fn accent_washes_stand_out_alike() {
         for palette in [&LIGHT, &DARK, &GRAY, &PURE] {

@@ -734,7 +734,12 @@ impl Sidebar {
                 ))
                 .child(match icon {
                     TreeIcon::Place(icon) => {
-                        crate::assets::place_visual(path, icon, theme::icon(), theme::text_muted())
+                        crate::assets::sidebar_place_visual(
+                            path,
+                            icon,
+                            theme::icon(),
+                            if here { theme::signal() } else { theme::text_muted() },
+                        )
                     }
                     TreeIcon::Folder => self.tree_folder_icon(Rc::clone(&shared), cx),
                     TreeIcon::Custom(image) => file_icon(image, theme::icon()),

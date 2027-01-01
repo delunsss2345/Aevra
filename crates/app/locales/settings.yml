@@ -582,23 +582,23 @@ material.solid:
   sk: Plný
   cs: Plný
 accent.arke:
-  en: Arke orange
-  zh-TW: Arke 橘
-  zh-CN: Arke 橙
-  de: Arke-Orange
-  es: Naranja Arke
-  pt-BR: Laranja Arke
-  ja: Arke オレンジ
-  ru: "Оранжевый Arke"
-  fr: "Orange Arke"
-  ko: "Arke 주황"
-  th: "ส้ม Arke"
-  vi: Cam Arke
-  it: Arancione Arke
-  pl: Pomarańczowy Arke
-  uk: Помаранчевий Arke
-  sk: Oranžová Arke
-  cs: Oranžová Arke
+  en: Aevra
+  zh-TW: Aevra
+  zh-CN: Aevra
+  de: Aevra
+  es: Aevra
+  pt-BR: Aevra
+  ja: Aevra
+  ru: Aevra
+  fr: Aevra
+  ko: Aevra
+  th: Aevra
+  vi: Aevra
+  it: Aevra
+  pl: Aevra
+  uk: Aevra
+  sk: Aevra
+  cs: Aevra
 accent.blue:
   en: Blue
   zh-TW: "藍色"
