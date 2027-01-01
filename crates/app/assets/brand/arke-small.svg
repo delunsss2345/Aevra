@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <title>Aevra</title>
-  <rect x="1" y="1" width="30" height="30" rx="7" fill="#e9edf3" stroke="#bac4d0"/>
-  <path d="M6 24L13.5 8H18.5L26 24H21.5L19.8 20H12.2L10.5 24Z" fill="#263344"/>
-  <path d="M16 12L13.6 17H18.4Z" fill="#e9edf3"/>
-  <path d="M19.8 20L21.5 24H26L21.5 14.4Z" fill="#427ac5"/>
-</svg>
