@@ -2,176 +2,335 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eff0f2">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fa">
 <title>Aevra — A quieter place for your files.</title>
-<meta name="description" content="A white-and-silver native file manager for Windows. Built with Rust and GPUI, based on Arke. Download Aevra Preview 13.">
+<meta name="description" content="Aevra is a native, Finder-inspired file manager for Windows. Download Preview 13.">
 <meta property="og:title" content="Aevra — A quieter place for your files.">
-<meta property="og:description" content="A Finder-inspired file manager for Windows, built with Rust and GPUI.">
+<meta property="og:description" content="Rust, GPUI and a quieter file manager for Windows.">
 <link rel="icon" type="image/svg+xml" href="assets/aevra-mark.svg">
-<link rel="stylesheet" href="styles.css?v=8282334">
-<script src="script.js" defer></script>
+<style>
+/* Manrope subset; Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ */
+@font-face{font-family:"Aevra Display";src:url(data:font/woff;base64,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) format("woff");font-weight:700;font-style:normal;font-display:swap}
+:root{color-scheme:light;--ink:#161b22;--muted:#576271;--line:#d5dce3;--silver:#f0f2f5;--blue:#2867b7;--display:"Aevra Display","Segoe UI",sans-serif;--ease:cubic-bezier(.16,1,.3,1);--width:1248px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px;scrollbar-color:#a6b0bd #f2f4f6}body{margin:0;background:#f9fafb;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}::selection{color:#153557;background:#c3deff}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.038em}h2{line-height:1.05;font-size:clamp(2.5rem,5vw,4.7rem)}a{color:inherit;text-underline-offset:4px}button{font:inherit;color:inherit;cursor:pointer}button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #397abc;outline-offset:4px}svg{display:block}.symbols{width:0;height:0;position:absolute;overflow:hidden}.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.shell{width:min(100%,var(--width));margin:auto;padding-inline:28px}.skip{position:fixed;top:-100px;background:white;z-index:100;padding:12px;left:10px}.skip:focus{top:10px}
+.topbar{position:sticky;top:0;z-index:30;background:#f9fafbe8;border-bottom:1px solid #e0e4ea;backdrop-filter:blur(16px)}.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font:700 1.35rem var(--display);letter-spacing:-.035em}.brand img{display:block}.navlinks{display:flex;gap:32px;align-items:center;color:#485565;font-size:.88rem}.navlinks a,.navdownload{text-decoration:none}.navlinks a:hover,.textlink:hover{color:var(--blue)}.navdownload{font-size:.88rem;font-weight:650;display:flex;align-items:center;gap:7px;background:#e9edf2;padding:9px 14px;border-radius:6px}.navdownload:hover{background:#dfe6ef}.navdownload .ico{width:17px;height:17px}
+.hero{padding-top:63px;padding-bottom:50px}.intro{text-align:center;max-width:920px;margin:0 auto 32px}.intro h1{font-size:clamp(3.3rem,6.65vw,6rem);line-height:1.05;letter-spacing:-.04em;text-wrap:balance}.mobile-br{display:none}.intro>p:not(.version){margin:15px auto 0;color:var(--muted);font-size:clamp(1.02rem,1.6vw,1.18rem);line-height:1.6}.hero-actions{display:flex;align-items:center;justify-content:center;gap:24px;margin:24px auto 10px}.cta{background:#202832;color:white;display:inline-flex;gap:10px;align-items:center;justify-content:center;text-decoration:none;font-weight:650;font-size:.95rem;padding:13px 21px;border:1px solid #202832;border-radius:8px;min-height:48px;transition:transform 170ms var(--ease),background 170ms,box-shadow 170ms}.cta:hover{background:#344b66;box-shadow:0 7px 18px -7px #243f5b88;transform:translateY(-1px)}.cta:active{transform:translateY(1px)}.textlink{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#405064;font-size:.92rem;font-weight:600}.textlink .ico{width:16px;height:16px;transition:transform 180ms}.textlink:hover .ico{transform:translateX(3px)}.version{color:#5b6573;font-size:.80rem;font-variant-numeric:tabular-nums}
+.showcase{width:100%;margin:0 auto}.scene{position:relative;overflow:hidden;isolation:isolate;background:#202b39;border-radius:17px;padding:48px clamp(20px,9.4vw,134px) 49px;min-height:440px}.wallpaper{position:absolute;inset:0;z-index:-3;background:linear-gradient(125deg,#151e2a 0%,#304354 39%,#a7bbc8 100%)}.wallpaper:before{content:"";position:absolute;left:-19%;top:-120%;width:135%;height:205%;border-radius:50%;background:linear-gradient(160deg,#5c7283 10%,#e0e9ef 48%,#829aa9 75%);transform:rotate(-16deg);box-shadow:0 18px 60px #0a152a6b}.wallpaper:after{content:"";position:absolute;right:-40%;bottom:-110%;width:122%;height:170%;border-radius:50%;background:linear-gradient(158deg,#51667c 0%,#b9cbd7 34%,#708c9e 57%);transform:rotate(-20deg);box-shadow:0 -12px 55px -13px #e4eef6ad;opacity:.88}
+.back-window{position:absolute;width:75%;height:72%;left:16%;top:36px;border-radius:14px;background:#dfe8f6af;transform:translate(5%,0) rotate(2.7deg) scale(.94);z-index:-1;box-shadow:0 14px 30px #0b172e37;overflow:hidden}.back-window>div:first-child{height:38px;background:#f1f6fbb5}.back-line{height:8px;width:42%;margin:20px 27px 0 auto;border-radius:4px;background:#a8b5c6a0}.back-line.shorter{width:26%}
+.desktop-stage{position:relative;width:100%;max-width:920px;margin:auto;isolation:isolate;perspective:1500px}.app-window{width:100%;background:#fcfdff;border-radius:14px;overflow:hidden;box-shadow:0 32px 64px -18px #0a152ab0,0 7px 16px #09172c34;transform-origin:50% 90%;min-width:0}.app-titlebar{display:flex;align-items:center;justify-content:space-between;padding:0 15px;height:43px;background:linear-gradient(#f6f8fa,#e5ebf2);border-bottom:1px solid #cbd5df}.window-brand{display:flex;align-items:center;gap:7px;color:#394a5d;font-size:.78rem;font-weight:650}.window-marks{display:flex;align-items:center;gap:18px;color:#637587}.window-marks i{height:1px;width:9px;background:currentColor;position:relative}.window-marks i:nth-child(2){height:8px;border:1px solid currentColor;background:none}.window-marks i:last-child{transform:rotate(45deg)}.window-marks i:last-child:after{content:"";position:absolute;inset:0;transform:rotate(90deg);background:currentColor}
+.app-body{display:grid;grid-template-columns:minmax(130px,23%) minmax(0,1fr);min-height:340px;transition:grid-template-columns 450ms var(--ease)}.app-sidebar{min-width:0;overflow:hidden;white-space:nowrap;padding:20px 10px;background:linear-gradient(138deg,#dfe5ed,#f0f3f6);border-right:1px solid #d1d9e3;color:#455568}.sidebar-label{font-size:.67rem;font-weight:650;margin:0 8px 7px;color:#57697c}.sidebar-label.locations{margin-top:20px}.place,.device{display:flex;align-items:center;width:100%;gap:8px;font-size:.74rem;border:0;background:none;text-align:left;color:#33475c;padding:7px 8px;min-height:32px;border-radius:6px}.place .ico,.device .ico{width:16px;height:16px}.place:hover{background:#d7e1ed}.place.selected{background:#c4d6ec;color:#204f8f;font-weight:650}.device{cursor:default}.app-main{min-width:0;display:flex;flex-direction:column}.app-toolbar{display:flex;align-items:center;gap:11px;min-height:44px;border-bottom:1px solid #e0e5eb;padding:5px 14px}.app-crumb{color:#43546a;font-weight:600;font-size:.8rem;flex:1}.icon-button{border:0;background:transparent;border-radius:6px;display:grid;place-items:center;width:32px;height:32px;color:#52657a;transition:background 150ms}.icon-button .ico{width:17px;height:17px}.icon-button:hover{background:#e5ebf3}.segmented{display:flex;align-items:center;gap:2px;padding:2px;background:#eaf0f6;border-radius:7px}.segmented .icon-button{height:28px;width:31px}.segmented .active{background:#fff;color:#234b79;box-shadow:0 2px 5px #34507025}.workspace{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 19px 2px}.workspace h2{font-size:1.32rem;line-height:1.3;letter-spacing:-.025em}.workspace>span{font-size:.68rem;color:#53657a}.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:10px 16px 20px;flex:1;align-content:start;min-height:240px}.file-item{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border:1px solid transparent;border-radius:7px;background:transparent;padding:10px 3px 8px;min-width:0;min-height:100px;color:#324459;transition:background 160ms,border-color 160ms}.file-item:hover{background:#ebf2fa}.file-item[aria-pressed=true]{background:#deebff;border-color:#a8c7ec}.file-info{display:flex;min-width:0;align-items:center;flex-direction:column;width:100%;gap:2px}.file-info strong{font-size:.74rem;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-info small{font-size:.65rem;color:#607187}.file-art{flex:none;position:relative;display:block}
+.folder{width:57px;height:39px;border-radius:6px;background:linear-gradient(#8bb7e5,#6291c9);box-shadow:0 7px 9px -6px #3a6b9c7a;border:1px solid #7ca8d1}.folder:before{content:"";position:absolute;top:-6px;left:-1px;width:24px;height:8px;background:#8bb6e0;border:1px solid #7ca5ce;border-radius:5px 5px 0 0;border-bottom:0}.folder:after{content:"";position:absolute;inset:5px -1px -1px;border-radius:5px;background:linear-gradient(155deg,#c7e2f7,#86b3e3);border:1px solid #8db5dc}.document{height:45px;width:34px;background:#fbfdff;border:1px solid #c6d2df;border-radius:4px;padding:15px 5px 6px;box-shadow:0 4px 10px -5px #324e6e70}.document:before{content:"";position:absolute;right:0;top:0;width:10px;height:10px;background:#dfe8f1;border-radius:0 3px 0 3px}.document i{height:1px;display:block;background:#9fb1c5;margin:4px 0}.document i:last-child{width:65%}
+.files.list{grid-template-columns:1fr;gap:1px;padding:7px 14px 13px}.files.list .file-item{min-height:33px;padding:5px 10px;flex-direction:row;gap:10px}.files.list .file-art{width:23px;height:16px;border-radius:3px}.files.list .folder:before{height:4px;width:10px;top:-4px;border-radius:3px 3px 0 0}.files.list .folder:after{inset:2px -1px -1px;border-radius:3px}.files.list .document{width:16px;height:20px;padding:5px 2px 1px}.files.list .document:before{width:5px;height:5px}.files.list .document i{margin:2px 0}.files.list .file-info{flex-direction:row;justify-content:space-between}.files.list .file-info small{font-size:.7rem}
+.app-status{margin-top:auto;padding:5px 16px;display:flex;justify-content:space-between;gap:8px;background:#f3f6f9;border-top:1px solid #e0e6ed;color:#546579;font-size:.66rem}.desktop-stage.collapsed .app-body{grid-template-columns:49px minmax(0,1fr)}.desktop-stage.collapsed .app-sidebar{padding-inline:5px}.desktop-stage.collapsed .sidebar-label{visibility:hidden}.desktop-stage.collapsed .place,.desktop-stage.collapsed .device{justify-content:center;padding-inline:3px}.desktop-stage.collapsed .place span,.desktop-stage.collapsed .device span{display:none}
+.stage-bottom{position:absolute;bottom:8px;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f5f8fd;font-size:.74rem;text-shadow:0 1px 4px #142b48}.replay{display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:650;background:#192b3fa3;color:white;border:1px solid #d0dfec73;border-radius:7px;min-height:33px;padding:4px 9px}.replay .ico{width:14px;height:14px}.replay:hover{background:#18314e}.showcase figcaption{font-size:.79rem;color:#566576;text-align:center;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.scene.playing .app-window{animation:launch 1.05s var(--ease) both}.scene.playing .back-window{animation:fan .9s var(--ease) both}.scene.playing .file-item{animation:file-in .6s var(--ease) both;animation-delay:calc(.25s + var(--i)*.065s)}.files.changed .file-item{animation:change-in .25s var(--ease) both;animation-delay:calc(var(--i)*.035s)}@keyframes launch{from{transform:translate3d(0,42px,0) scale(.89) rotateX(7deg);opacity:.68}to{transform:translate3d(0,0,0) scale(1) rotateX(0);opacity:1}}@keyframes fan{from{transform:translate(0,15px) rotate(0) scale(.94)}to{transform:translate(5%,0) rotate(2.7deg) scale(.94)}}@keyframes file-in{from{transform:translateY(12px);opacity:.3}to{transform:none;opacity:1}}@keyframes change-in{from{transform:translateY(5px);opacity:.55}to{transform:none;opacity:1}}}
+.material{padding-block:100px 110px;display:grid;grid-template-columns:1fr .82fr;gap:90px;border-top:1px solid var(--line)}.material-copy p{max-width:42ch;color:var(--muted);margin-top:23px;font-size:1.1rem}.material-list{display:grid;gap:0}.material-list>div{display:flex;gap:19px;border-top:1px solid var(--line);padding:21px 0}.material-list>div:first-child{border-top:0;padding-top:2px}.material-list .ico{height:24px;width:24px;color:#46647f;margin-top:2px}.material-list strong{font-size:1.06rem;letter-spacing:-.02em}.material-list p{color:var(--muted);font-size:.94rem;margin-top:4px;max-width:48ch}
+.performance{background:#1b2531;color:#f9fafc;padding-block:86px 76px}.performance-intro{display:grid;grid-template-columns:1fr .6fr;gap:55px;align-items:end;margin-bottom:54px}.performance-intro>div:first-child p{color:#bfccd9;margin-top:20px;max-width:49ch}.large-stat{text-align:right}.large-stat strong{font:700 clamp(4rem,8vw,6rem)/1 var(--display);letter-spacing:-.04em}.large-stat strong span{font-size:.45em;margin-left:6px;color:#adc3dc}.large-stat p{font-size:.84rem;color:#c4d0dd;margin-top:13px}.benchmark{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}.benchmark caption{caption-side:bottom;text-align:left;color:#bfccd9;font-size:.8rem;margin-top:16px}.benchmark th,.benchmark td{border-bottom:1px solid #3e4b5b;padding:19px 10px 19px 0;text-align:right}.benchmark thead th{font-size:.78rem;font-weight:550;color:#d4e1ef}.benchmark th:first-child{text-align:left}.benchmark tbody th{font-weight:600}.benchmark td{font-size:1.32rem;color:#c4d2e1}.benchmark td:last-child{color:#fbfcff;font-weight:650}.performance-foot{display:flex;justify-content:space-between;gap:40px;margin-top:24px;color:#b9c8d9;font-size:.87rem}.performance-foot p{max-width:72ch}.performance-foot div{display:flex;align-items:start;gap:18px;white-space:nowrap}.performance-foot a{color:#f3f7fb}
+.download{padding-block:92px 72px}.download-intro{text-align:center;margin:0 auto 57px}.download-intro img{margin-bottom:18px;filter:drop-shadow(0 12px 16px #30496922)}.download-intro h2{font-size:clamp(2.5rem,4.6vw,4.5rem)}.download-intro p{color:var(--muted);margin:15px 0 23px}.download-intro .version{margin-top:12px}.install-info{display:grid;grid-template-columns:1fr 1fr;gap:48px;border-block:1px solid var(--line);padding-block:30px}.install-info>div:nth-child(2){min-width:0;border-left:1px solid var(--line);padding-left:45px}.install-info h3{font-size:1.18rem;margin-bottom:9px}.install-info p{color:var(--muted);font-size:.91rem;line-height:1.65;margin-bottom:10px}.install-info a{font-size:.86rem;color:#24558c}.install-info code{display:block;background:#edf1f5;padding:11px 12px;overflow-wrap:anywhere;color:#283a50;border-radius:6px;font-size:.84rem}.verify-actions{display:flex;align-items:center;gap:15px;margin-top:12px;flex-wrap:wrap}.secondary{padding:8px 12px;border-radius:6px;background:white;border:1px solid #b7c3d0;font-size:.84rem;font-weight:600}.secondary:hover{background:#e5edf7}#copy-status{font-size:.8rem;min-height:20px;display:block;color:#285b9a}
+.faq{padding-block:24px 90px;display:grid;grid-template-columns:.65fr 1fr;gap:70px}.faq h2{font-size:clamp(2.2rem,3.6vw,3.45rem)}details{border-bottom:1px solid var(--line);padding:17px 0}details:first-child{border-top:1px solid var(--line)}summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:650}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:1.4rem;font-weight:400;color:#546c86}details[open] summary::after{content:"−"}details p{margin-top:10px;color:var(--muted);font-size:.92rem;line-height:1.65}
+.footer{border-top:1px solid var(--line);padding-block:28px 23px;display:grid;grid-template-columns:1fr auto;gap:13px}.footer>div:first-child{display:flex;align-items:center;gap:14px}.footer>div:first-child>span{color:#697586;font-size:.77rem}.footerlinks{display:flex;gap:23px;font-size:.86rem;align-items:center}.footerlinks a{text-decoration:none;color:#47586b}.footerlinks a:hover{text-decoration:underline}.footer p{grid-column:1/-1;color:#627082;font-size:.77rem;border-top:1px solid var(--line);padding-top:13px}
+@media(max-width:900px){.hero{padding-top:51px}.scene{padding-inline:6.5vw}.material{gap:45px;padding-block:76px}.performance-intro{gap:30px}.performance-foot{display:block}.performance-foot div{margin-top:15px}.download{padding-top:70px}.faq{gap:35px}.install-info{gap:25px}.install-info>div:nth-child(2){padding-left:25px}}
+@media(max-width:650px){.shell{padding-inline:18px}.nav{height:60px;gap:10px}.brand{font-size:1.2rem}.brand img{height:30px;width:30px}.navlinks{display:none}.navdownload{min-height:40px;padding:7px 11px}.hero{padding-top:39px;padding-bottom:32px}.intro{margin-bottom:23px}.intro h1{font-size:clamp(2.6rem,9.7vw,4.4rem)}.mobile-br{display:block}.desktop-br{display:none}.intro>p:not(.version){margin-top:12px;font-size:1rem;max-width:36ch}.hero-actions{gap:14px;margin-top:19px;flex-direction:column}.cta{min-height:46px;width:min(100%,340px)}.textlink{min-height:34px}.version{font-size:.73rem}.scene{padding:29px 10px 47px;min-height:auto;border-radius:12px}.back-window{top:24px;left:11%;width:84%;height:70%}.app-window{border-radius:9px}.app-titlebar{height:34px;padding:0 8px}.window-brand{font-size:.65rem}.window-brand img{width:18px;height:18px}.window-marks{gap:10px}.app-body{grid-template-columns:44px minmax(0,1fr);min-height:220px}.app-sidebar{padding:10px 3px}.sidebar-label{font-size:0;height:5px;margin:0 0 3px}.sidebar-label.locations{margin-top:10px}.place,.device{padding:5px 0;justify-content:center;height:32px;min-height:32px}.place span,.device span{display:none}.place .ico,.device .ico{height:17px;width:17px}.app-toolbar{min-height:36px;padding:3px 7px;gap:4px}.icon-button{width:32px;height:32px}.segmented .icon-button{width:32px;height:28px}.app-crumb{font-size:.69rem}.workspace{padding:10px 10px 0}.workspace h2{font-size:1rem}.workspace>span{font-size:.61rem}.files{min-height:171px;padding:7px 5px 12px;gap:4px 1px}.file-item{min-height:74px;gap:5px;padding:8px 2px 6px}.file-info strong{font-size:.61rem}.file-info small{font-size:.55rem}.folder{width:39px;height:27px}.folder:before{width:16px;height:6px;top:-5px}.document{width:24px;height:32px;padding:9px 3px 2px}.document i{margin:3px 0}.desktop-stage.collapsed .app-body{grid-template-columns:0 minmax(0,1fr)}.desktop-stage.collapsed .app-sidebar{padding-inline:0;border:0;visibility:hidden}.app-status{font-size:.59rem;padding:5px 8px}.files.list{padding:5px 7px 8px}.files.list .file-item{min-height:28px;padding:4px 5px}.files.list .file-info small{font-size:.60rem}.stage-bottom{left:11px;right:11px;bottom:8px;font-size:.60rem;gap:6px}.replay{min-height:32px;padding:4px 7px;font-size:.66rem}.showcase figcaption{font-size:.72rem;margin-top:10px}.material{grid-template-columns:1fr;gap:30px;padding-block:49px 54px}.material-copy p{margin-top:16px;font-size:1rem}.material-list>div{padding:16px 0;gap:12px}.performance{padding-block:49px}.performance-intro{grid-template-columns:1fr;gap:27px;margin-bottom:29px}.large-stat{text-align:left}.large-stat strong{font-size:4.4rem}.large-stat p{margin-top:8px}.benchmark th,.benchmark td{padding:13px 4px 13px 0}.benchmark thead th{font-size:.7rem}.benchmark tbody th{font-size:.82rem}.benchmark td{font-size:1rem}.benchmark caption,.performance-foot{font-size:.8rem}.performance-foot div{gap:16px;white-space:normal}.download{padding-block:53px 45px}.download-intro{margin-bottom:35px}.download-intro img{width:74px;height:74px}.download-intro h2{font-size:2.6rem}.install-info{grid-template-columns:1fr;padding-block:20px;gap:20px}.install-info>div:nth-child(2){border-left:0;border-top:1px solid var(--line);padding:17px 0 0}.faq{grid-template-columns:1fr;padding-block:10px 53px;gap:26px}.faq h2{font-size:2.5rem}.footer{grid-template-columns:1fr;gap:10px}.footerlinks{gap:18px;flex-wrap:wrap}.footer>div:first-child>span{font-size:.72rem}}
+@media(max-width:350px){.shell{padding-inline:13px}.intro h1{font-size:2.45rem}.file-info strong{font-size:.55rem}.file-info small{font-size:.5rem}.folder{width:33px;height:25px}.app-sidebar{padding-inline:2px}.stage-bottom>span{max-width:190px}.app-status>span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+</style>
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a>
-<header class="site-header">
-  <nav class="navigation wrap" aria-label="Main navigation">
-    <a class="brand" href="#top" aria-label="Aevra home"><img src="assets/aevra-mark.svg" alt="" width="35" height="35"><span>Aevra</span></a>
-    <div class="nav-links">
-      <a href="#design">Design</a>
-      <a href="#performance">Performance</a>
-      <a href="#download">Download</a>
-      <a class="nav-source" href="https://github.com/delunsss2345/Aevra" target="_blank" rel="noopener noreferrer">Source <span class="gh-small" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.08c-3.12.68-3.78-1.32-3.78-1.32-.51-1.3-1.24-1.65-1.24-1.65-1.01-.7.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16.99 1.73 2.6 1.23 3.24.94.1-.73.4-1.23.71-1.5-2.49-.28-5.1-1.24-5.1-5.54 0-1.23.43-2.23 1.16-3.02-.12-.28-.5-1.42.1-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0C16.96 5.14 17.9 5.44 17.9 5.44c.61 1.54.23 2.68.11 2.96.72.79 1.15 1.79 1.15 3.02 0 4.31-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.06c0 .3.21.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg></span></a>
-    </div>
-  </nav>
+<svg class="symbols" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v6h5M10 13h6m-6 4h6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m-4-11h2m-2 4h2"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 9"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-quick" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+ <nav class="shell nav" aria-label="Main navigation">
+  <a class="brand" href="#top"><img src="assets/aevra-mark.svg" width="34" height="34" alt=""><span>Aevra</span></a>
+  <div class="navlinks"><a href="#experience">Experience</a><a href="#performance">Performance</a><a href="https://github.com/delunsss2345/Aevra">Source</a></div>
+  <a class="navdownload" href="#download">Download <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></a>
+ </nav>
 </header>
-<main id="content">
-<section id="top" class="hero wrap">
-  <div class="hero-copy">
-    <div class="release-tag"><span class="release-dot"></span> Preview 13 <span class="tag-divider"></span> Windows x64</div>
-    <h1>A quieter place<br class="wide-break"> for your files.</h1>
-    <p class="lead">A Finder-inspired file manager for Windows. White paper, silver chrome, and the native performance of Rust and GPUI.</p>
-    <div class="actions">
-      <a class="button primary" href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"><svg class="button-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8v9.4M6.4 8.6l3.6 3.6 3.6-3.6M3.4 13.4v3.1h13.2v-3.1"/></svg>Download for Windows</a>
-      <a class="button plain" href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13">Release notes</a>
-    </div>
-    <p class="download-meta">26.3 MiB installer <span>·</span> Unsigned prerelease <span>·</span> AGPL-3.0-only</p>
+<main id="main">
+ <section id="top" class="hero shell">
+  <div class="intro">
+   <h1>Make space<br class="mobile-br"> for your files.</h1>
+   <p>Aevra brings a lighter, Finder-inspired workspace to Windows.<br class="desktop-br"> Native Rust. Beautifully familiar.</p>
+   <div class="hero-actions">
+    <a class="cta" href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Download for Windows</a>
+    <a class="textlink" href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13">Release notes <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </div>
+   <p class="version">Preview 13 &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; 26.3 MiB</p>
   </div>
-  <figure class="hero-visual" aria-labelledby="layout-caption">
-    <div class="folio">
-      <div class="aevra-symbol"><img src="assets/aevra-mark.svg" alt="" width="100" height="100"></div>
-      <div class="diagram" aria-hidden="true">
-        <div class="diagram-top">
-          <span class="diagram-title"><span class="circle"></span> Aevra</span>
-          <div class="window-controls"><span></span><span></span><span></span></div>
+  <figure class="showcase" id="experience">
+   <div class="scene" id="scene">
+    <div class="wallpaper" aria-hidden="true"></div>
+    <div class="back-window" aria-hidden="true"><div></div><div class="back-line"></div><div class="back-line shorter"></div></div>
+    <div class="desktop-stage" id="demo">
+     <section class="app-window" aria-label="Interactive Aevra design concept">
+      <header class="app-titlebar">
+       <div class="window-brand"><img src="assets/aevra-mark.svg" width="23" height="23" alt=""><span>Aevra</span></div>
+       <div class="window-marks" aria-hidden="true"><i></i><i></i><i></i></div>
+      </header>
+      <div class="app-body">
+       <aside class="app-sidebar" aria-label="Sample locations">
+        <div class="sidebar-label">Favorites</div>
+        <button class="place selected" type="button" data-place="Home" aria-label="Home" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
+        <button class="place" type="button" data-place="Desktop" aria-label="Desktop" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg><span>Desktop</span></button>
+        <button class="place" type="button" data-place="Documents" aria-label="Documents" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span>Documents</span></button>
+        <button class="place" type="button" data-place="Downloads" aria-label="Downloads" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span>Downloads</span></button>
+        <div class="sidebar-label locations">Locations</div>
+        <span class="device"><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg><span>This PC</span></span>
+       </aside>
+       <div class="app-main">
+        <div class="app-toolbar">
+         <button class="icon-button sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+         <div class="app-crumb" id="crumb">Home</div>
+         <div class="segmented" role="group" aria-label="File view">
+          <button class="icon-button mode active" type="button" data-mode="grid" aria-label="Grid view" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+          <button class="icon-button mode" type="button" data-mode="list" aria-label="List view" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></button>
+         </div>
         </div>
-        <div class="diagram-body">
-          <div class="diagram-sidebar">
-            <div class="sidebar-title">Favorites</div>
-            <div class="side-line selected"><span class="side-dot"></span><span>Home</span></div>
-            <div class="side-line"><span class="side-dot"></span><span>Desktop</span></div>
-            <div class="side-line"><span class="side-dot"></span><span>Documents</span></div>
-            <div class="side-line"><span class="side-dot"></span><span>Downloads</span></div>
-            <div class="sidebar-title spaced">Locations</div>
-            <div class="side-line"><span class="side-dot square"></span><span>This PC</span></div>
-          </div>
-          <div class="diagram-paper">
-            <div class="diagram-tools">
-              <div class="breadcrumbs"><span>Home</span><span class="crumb">/</span><strong>Files</strong></div>
-              <div class="tool-grid"></div>
-            </div>
-            <div class="paper-title">Files</div>
-            <div class="sample-grid">
-              <div class="sample"><div class="folder-icon"></div><span>Projects</span></div>
-              <div class="sample"><div class="folder-icon"></div><span>Design</span></div>
-              <div class="sample"><div class="folder-icon"></div><span>Archive</span></div>
-              <div class="sample"><div class="folder-icon"></div><span>Personal</span></div>
-              <div class="sample"><div class="document-icon"><i></i><i></i><i></i></div><span>Notes</span></div>
-              <div class="sample"><div class="document-icon"><i></i><i></i><i></i></div><span>Ideas</span></div>
-            </div>
-          </div>
+        <div class="workspace"><h2 id="folder-title">Home</h2><span id="file-count">6 items</span></div>
+        <div class="files" id="files" aria-label="Sample files">
+         <button type="button" class="file-item" aria-pressed="false" data-name="Projects" style="--i:0"><span class="file-art folder" aria-hidden="true"></span><span class="file-info"><strong>Projects</strong><small>Folder</small></span></button>
+         <button type="button" class="file-item" aria-pressed="false" data-name="Design" style="--i:1"><span class="file-art folder" aria-hidden="true"></span><span class="file-info"><strong>Design</strong><small>Folder</small></span></button>
+         <button type="button" class="file-item" aria-pressed="false" data-name="Archive" style="--i:2"><span class="file-art folder" aria-hidden="true"></span><span class="file-info"><strong>Archive</strong><small>Folder</small></span></button>
+         <button type="button" class="file-item" aria-pressed="false" data-name="Personal" style="--i:3"><span class="file-art folder" aria-hidden="true"></span><span class="file-info"><strong>Personal</strong><small>Folder</small></span></button>
+         <button type="button" class="file-item" aria-pressed="false" data-name="Notes.md" style="--i:4"><span class="file-art document" aria-hidden="true"><i></i><i></i><i></i></span><span class="file-info"><strong>Notes.md</strong><small>Document</small></span></button>
+         <button type="button" class="file-item" aria-pressed="false" data-name="Ideas.txt" style="--i:5"><span class="file-art document" aria-hidden="true"><i></i><i></i><i></i></span><span class="file-info"><strong>Ideas.txt</strong><small>Document</small></span></button>
         </div>
+        <div class="app-status"><span id="selection-status" aria-live="polite">6 items</span><span>Sample workspace</span></div>
+       </div>
       </div>
-      <div class="diagram-label silver-label"><span class="label-line"></span> Soft silver chrome</div>
-      <div class="diagram-label white-label"><span class="label-line"></span> Clear file pane</div>
+     </section>
     </div>
-    <figcaption id="layout-caption">Illustrated layout concept, not an app screenshot.</figcaption>
+    <div class="stage-bottom"><span>Interactive design study · sample files only</span><button type="button" class="replay" id="replay" aria-label="Replay window animation"><svg class="ico" aria-hidden="true"><use href="#i-replay"/></svg> Replay</button></div>
+   </div>
+   <figcaption>Try switching view, selecting a file or collapsing the sidebar. This is a web illustration, not the native app.</figcaption>
   </figure>
-</section>
-<section class="facts-strip" aria-label="Technical foundations">
-  <div class="wrap strip-inner"><div><span class="fact-top">Native Rust</span><span class="fact-sub">Built on GPUI</span></div><div><span class="fact-top">Windows-first</span><span class="fact-sub">x64 preview</span></div><div><span class="fact-top">Open source</span><span class="fact-sub">AGPL-3.0-only</span></div><div><span class="fact-top">Independent fork</span><span class="fact-sub">Based on Arke</span></div></div>
-</section>
-<section class="wrap design-section" id="design">
-  <div class="section-heading"><h2>Make room for<br> what matters.</h2><p>The file pane is the focus. The controls stay close, but the rest fades back.</p></div>
-  <div class="design-grid">
-    <article class="design-feature">
-      <div class="feature-illustration paper-demo" aria-hidden="true">
-        <div class="mini-window"><div class="mini-sidebar"></div><div class="mini-paper"><div class="mini-row"></div><div class="mini-row active"></div><div class="mini-row"></div><div class="mini-row"></div></div></div>
-      </div>
-      <h3>Clear, considered surfaces.</h3>
-      <p>Adjustable light glass, a white file pane and subdued selection colors bring order to everyday browsing.</p>
-    </article>
-    <article class="design-feature">
-      <div class="feature-illustration tools-demo" aria-hidden="true">
-        <span class="mini-toolbar"><span class="back-chevron"></span><span class="front-chevron"></span><span class="mini-divider"></span><span class="mini-path">Projects</span><span class="mini-divider"></span><span class="tiny-grid"></span><span class="tiny-list"></span><span class="tiny-search"></span></span>
-      </div>
-      <h3>A compact workspace.</h3>
-      <p>Minimal toolbar and sidebar. Adjust the appearance and controls in Settings to suit your workflow.</p>
-    </article>
-    <article class="design-feature">
-      <div class="feature-illustration native-demo" aria-hidden="true">
-        <div class="native-window"><span class="native-chrome"><span></span><span></span><span></span></span><div class="native-panel"><span></span><span></span><span></span></div></div>
-      </div>
-      <h3>Made for Windows.</h3>
-      <p>Native GPU rendering, Windows 11 frame preferences, and optional per-user folder integration. No automatic system takeover.</p>
-    </article>
+ </section>
+ <section class="material shell">
+  <div class="material-copy"><h2>Less chrome.<br>More clarity.</h2><p>The interface stays out of the way, leaving room for the files you came to find. Choose light glass, a white file pane, or the appearance that suits your desktop.</p></div>
+  <div class="material-list">
+   <div><svg class="ico" aria-hidden="true"><use href="#i-sidebar"/></svg><span><strong>Compact by design</strong><p>A minimal toolbar, a collapsible sidebar and familiar file operations.</p></span></div>
+   <div><svg class="ico" aria-hidden="true"><use href="#i-quick"/></svg><span><strong>A native workspace</strong><p>Quick Look, split panes and keyboard navigation from Aevra's native file manager foundations.</p></span></div>
+   <div><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg><span><strong>Made for Windows</strong><p>Optional per-user folder integration. Your existing defaults stay yours until you choose otherwise.</p></span></div>
   </div>
-</section>
-<section class="performance" id="performance">
-  <div class="wrap">
-    <div class="section-heading perf-heading">
-      <div><p class="subtle-label">Preview 12 benchmark</p><h2>150 ms to<br> first frame.</h2></div><p>Native MSVC Release, Thin LTO and precompiled shaders. Less time before your files appear.</p>
-    </div>
-    <div class="bench-box">
-      <div class="benchmark-header"><div><strong>Measured improvement</strong><span>Lower is better</span></div><div class="legend"><span><i class="p11"></i>Preview 11</span><span><i class="p12"></i>Preview 12</span></div></div>
-      <div class="bench-row">
-        <div class="bench-name">First frame <span>About 3.1× faster</span></div>
-        <div class="bar-group" aria-label="First frame: preview 11 464 milliseconds; preview 12 150 milliseconds">
-          <div class="bar-cell"><div class="track"><div class="bar base" style="--bar:91.6%"></div></div><strong>464 ms</strong></div>
-          <div class="bar-cell"><div class="track"><div class="bar improved" style="--bar:29.6%"></div></div><strong>150 ms</strong></div>
-        </div>
-      </div>
-      <div class="bench-row">
-        <div class="bench-name">Full listing <span>About 3.0× faster</span></div>
-        <div class="bar-group" aria-label="Full listing: preview 11 506 milliseconds; preview 12 170 milliseconds">
-          <div class="bar-cell"><div class="track"><div class="bar base" style="--bar:100%"></div></div><strong>506 ms</strong></div>
-          <div class="bar-cell"><div class="track"><div class="bar improved" style="--bar:33.6%"></div></div><strong>170 ms</strong></div>
-        </div>
-      </div>
-      <div class="bench-row last">
-        <div class="bench-name">Executable size <span>61% smaller</span></div>
-        <div class="bar-group" aria-label="Executable size: preview 11 176 MiB; preview 12 69 MiB">
-          <div class="bar-cell"><div class="track"><div class="bar base" style="--bar:100%"></div></div><strong>176 MiB</strong></div>
-          <div class="bar-cell"><div class="track"><div class="bar improved" style="--bar:39.2%"></div></div><strong>69 MiB</strong></div>
-        </div>
-      </div>
-    </div>
-    <p class="methodology">Measured on a Windows CI runner, with a directory of 1,000 files and warm file cache. Medians of five valid alternating fresh-process runs per version. Results vary by hardware. <a href="https://github.com/delunsss2345/Aevra/actions/runs/53100506916">See the recorded build and benchmark.</a></p><p class="methodology">Preview 13: 156 ms median first frame using fallback icons, 147 ms with a synthetic 76-entry cache (not personal artwork), 144 ms for Preview 12 on the same CI runner. <a href="https://github.com/delunsss2345/Aevra/actions/runs/53106349388">See Preview 13 benchmark.</a></p>
+ </section>
+ <section class="performance" id="performance">
+  <div class="shell performance-content">
+   <div class="performance-intro"><div><h2>Fast where<br>it counts.</h2><p>Native MSVC Release, thin LTO and precompiled shaders. No browser engine in the file manager.</p></div><div class="large-stat"><strong>150<span>ms</span></strong><p>Median first frame, Preview 12 benchmark.</p></div></div>
+   <table class="benchmark"><caption>Measured on Windows CI (1,000 files, warm file cache, five fresh-process runs per version).</caption><thead><tr><th scope="col">Metric</th><th scope="col">Preview 11</th><th scope="col">Preview 12</th></tr></thead><tbody><tr><th scope="row">First frame</th><td>464 ms</td><td>150 ms</td></tr><tr><th scope="row">Full listing</th><td>506 ms</td><td>170 ms</td></tr><tr><th scope="row">Executable</th><td>176 MiB</td><td>69 MiB</td></tr></tbody></table>
+   <div class="performance-foot"><p>Preview 13: 156 ms with fallback icons, 147 ms with a synthetic 76-entry cache (not personal artwork); Preview 12 on the same runner: 144 ms. Results vary with hardware.</p><div><a href="https://github.com/delunsss2345/Aevra/actions/runs/53100506916">Preview 12 results</a><a href="https://github.com/delunsss2345/Aevra/actions/runs/53106349388">Preview 13 results</a></div></div>
   </div>
-</section>
-<section class="wrap install-section" id="download">
-  <div class="section-heading"><h2>Give your files<br> a new home.</h2><p>Install alongside your current file manager. Try Aevra without changing Windows defaults.</p></div>
-  <div class="download-card">
-    <div class="download-app"><img src="assets/aevra-mark.svg" alt="" width="64" height="64"><div><strong>Aevra Preview 13</strong><span>Windows x64 · Setup executable · 26.3 MiB</span></div></div>
-    <a class="button primary" href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"><svg class="button-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8v9.4M6.4 8.6l3.6 3.6 3.6-3.6M3.4 13.4v3.1h13.2v-3.1"/></svg>Download Setup EXE</a>
-  </div>
-  <div class="install-grid">
-    <div class="install-notes">
-      <h3>Before you install</h3>
-      <p>This is an unsigned, experimental prerelease. Choose a new installation folder. Installation does not enable folder integration automatically.</p>
-      <p>Folder integration is optional in Settings. Restore the previous defaults before removing an installation. Explicit Explorer commands and other applications' Open/Save dialogs are not replaced.</p>
-      <a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13">Read the complete release notes</a>
-    </div>
-    <div class="verify-box">
-      <h3>Verify the download</h3>
-      <p>Compare the SHA-256 digest of your installer with the published release.</p>
-      <div class="hash" id="checksum">67908d28caf136468316cc3fb60089944898fc8b77bbc65ddbb9041ad94a7a9d</div>
-      <div class="verify-actions"><button class="small-button" type="button" id="copy-hash">Copy SHA-256</button><a href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe.sha256">Checksum file</a></div>
-      <div class="copy-status" id="copy-status" role="status" aria-live="polite"></div>
-    </div>
-  </div>
-</section>
-<section class="faq-section">
-  <div class="wrap faq-inner"><div><h2>Good to know.</h2><p>What to expect from the current preview.</p></div>
-    <div class="faq-list">
-      <details><summary>Does Aevra replace File Explorer?</summary><p>Not automatically. The preview includes optional per-user folder and drive handling with a reversible journal. Win+E, explicit Explorer commands and other applications' Open/Save dialogs are not replaced.</p></details>
-      <details><summary>Which icons come with it?</summary><p>The public build includes artwork licensed with the source. Private design kit assets are not bundled. Preview 13 supports an optional licensed personal icon pack, loaded locally at startup with no rebuild or upload. <a href="https://github.com/delunsss2345/Aevra#optional-personal-icon-pack">See the import instructions.</a> Always use artwork you have the rights to use.</p></details>
-      <details><summary>Is the preview production-ready?</summary><p>Not yet. The optimized build and benchmark ran successfully on Windows CI. Native interaction on a physical Windows machine and the installer/uninstaller experience still need independent testing. Keep important files backed up and review the release notes.</p></details>
-      <details><summary>What is Aevra's relationship to Arke?</summary><p>Aevra is an independent fork of <a href="https://github.com/Koimsurai/Arke">Arke</a>, based on its native file manager architecture. It is not an official Arke or Apple product. The source remains available under AGPL-3.0-only.</p></details>
-    </div>
-  </div>
-</section>
+ </section>
+ <section class="download shell" id="download">
+  <div class="download-intro"><img src="assets/aevra-mark.svg" width="94" height="94" alt=""><h2>Make yourself at home.</h2><p>Try Aevra alongside your existing file manager.</p><a class="cta" href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Download Setup EXE</a><div class="version">Preview 13 · Windows x64 · 26.3 MiB</div></div>
+  <div class="install-info"><div><h3>Before installing</h3><p>Unsigned, experimental prerelease. Choose a new installation folder. Folder integration is optional in Settings; restore previous defaults before uninstalling. Win+E, explicit Explorer commands and other applications' Open/Save dialogs are not replaced.</p><a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.13">Read release notes</a></div><div><h3>Verify the download</h3><p>Compare the SHA-256 of your installer with the release.</p><code id="checksum">67908d28caf136468316cc3fb60089944898fc8b77bbc65ddbb9041ad94a7a9d</code><div class="verify-actions"><button class="secondary" id="copy-hash" type="button">Copy SHA-256</button><a href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.13/Aevra-Setup-Preview13-Windows-x64.exe.sha256">Checksum file</a></div><span id="copy-status" role="status"></span></div></div>
+ </section>
+ <section class="faq shell"><h2>A few things<br>to know.</h2><div>
+  <details><summary>Does Aevra replace File Explorer?</summary><p>Not automatically. The preview includes optional per-user folder and drive handling with a reversible journal. Win+E, explicit Explorer commands and other applications' Open/Save dialogs are not replaced.</p></details>
+  <details><summary>Which icons come with it?</summary><p>The public build includes artwork licensed with the source. Private design kit assets are not bundled. Preview 13 supports an optional licensed personal icon pack, loaded locally at startup with no rebuild or upload. <a href="https://github.com/delunsss2345/Aevra#optional-personal-icon-pack">See import instructions.</a></p></details>
+  <details><summary>Is the preview production-ready?</summary><p>Not yet. The optimized build and benchmark ran successfully on Windows CI. Native interaction on physical Windows and the installer/uninstaller still need independent testing. Keep important files backed up.</p></details>
+  <details><summary>What is Aevra's relationship to Arke?</summary><p>Aevra is an independent fork of <a href="https://github.com/Koimsurai/Arke">Arke</a>, based on its native architecture. It isn't an official Arke or Apple product. Source remains available under AGPL-3.0-only.</p></details>
+ </div></section>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><div class="footer-brand"><a class="brand" href="#top"><img src="assets/aevra-mark.svg" width="32" height="32" alt=""><span>Aevra</span></a><p>A quieter place for your files.</p></div><div class="footer-links"><a href="https://github.com/delunsss2345/Aevra">GitHub</a><a href="https://github.com/delunsss2345/Aevra/releases">All releases</a><a href="assets/LICENSE.txt">AGPL-3.0-only license</a><a href="https://github.com/delunsss2345/Aevra/blob/main/NOTICE">Notices</a></div></div><div class="wrap footer-bottom"><span>Independent open-source project · Based on <a href="https://github.com/Koimsurai/Arke">Arke</a>.</span><span>Not affiliated with Apple or Arke.</span></div></footer>
+<footer class="shell footer"><div><a class="brand" href="#top"><img src="assets/aevra-mark.svg" width="33" height="33" alt=""><span>Aevra</span></a><span>Rust · GPUI · Windows</span></div><div class="footerlinks"><a href="https://github.com/delunsss2345/Aevra">GitHub</a><a href="https://github.com/delunsss2345/Aevra/releases">Releases</a><a href="assets/LICENSE.txt">License</a><a href="https://github.com/delunsss2345/Aevra/blob/main/NOTICE">Notices</a></div><p>Independent open-source project, based on <a href="https://github.com/Koimsurai/Arke">Arke</a>. Not affiliated with Apple or Arke.</p></footer>
+<script>
+(() => {
+  const scene = document.querySelector('#scene');
+  const demo = document.querySelector('#demo');
+  const files = document.querySelector('#files');
+  const crumb = document.querySelector('#crumb');
+  const folderTitle = document.querySelector('#folder-title');
+  const count = document.querySelector('#file-count');
+  const status = document.querySelector('#selection-status');
+  const samples = {
+    Home: [['Projects','Folder'],['Design','Folder'],['Archive','Folder'],['Personal','Folder'],['Notes.md','Document'],['Ideas.txt','Document']],
+    Desktop: [['Workspace','Folder'],['Screenshots','Folder'],['Readme.txt','Document']],
+    Documents: [['Writing','Folder'],['Reports','Folder'],['Draft.md','Document'],['Plan.txt','Document']],
+    Downloads: [['Imports','Folder'],['Archive','Folder'],['Release notes.txt','Document']]
+  };
+  const restart = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+  const animate = () => restart(scene, 'playing');
+  const render = name => {
+    const items = samples[name];
+    files.replaceChildren(...items.map(([label, kind], n) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'file-item'; button.dataset.name = label;
+      button.setAttribute('aria-pressed', 'false'); button.style.setProperty('--i', n);
+      const art = document.createElement('span');
+      art.className = 'file-art ' + (kind === 'Folder' ? 'folder' : 'document');
+      art.setAttribute('aria-hidden', 'true');
+      if (kind !== 'Folder') for (let i = 0; i < 3; i++) art.append(document.createElement('i'));
+      const info = document.createElement('span'); info.className = 'file-info';
+      const title = document.createElement('strong'); title.textContent = label;
+      const type = document.createElement('small'); type.textContent = kind;
+      info.append(title, type); button.append(art, info); return button;
+    }));
+    crumb.textContent = folderTitle.textContent = name;
+    count.textContent = status.textContent = items.length + ' items';
+    restart(files,'changed');
+  };
+  document.querySelectorAll('.place').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('.place').forEach(item => {
+      const selected = item === button;
+      item.classList.toggle('selected', selected);
+      item.setAttribute('aria-pressed', String(selected));
+    });
+    render(button.dataset.place);
+  }));
+  document.querySelectorAll('.mode').forEach(button => button.addEventListener('click', () => {
+    const list = button.dataset.mode === 'list';
+    if (files.classList.contains('list') === list) return;
+    files.classList.toggle('list', list);
+    document.querySelectorAll('.mode').forEach(item => {
+      item.classList.toggle('active',item===button);
+      item.setAttribute('aria-pressed',String(item===button));
+    });
+    restart(files,'changed');
+  }));
+  files.addEventListener('click',event => {
+    const button = event.target.closest('.file-item');
+    if (!button) return;
+    const wasSelected = button.getAttribute('aria-pressed')==='true';
+    files.querySelectorAll('.file-item').forEach(item=>item.setAttribute('aria-pressed',String(item===button&&!wasSelected)));
+    status.textContent = wasSelected ? count.textContent : button.dataset.name+' selected';
+  });
+  const toggle = document.querySelector('.sidebar-toggle');
+  toggle.addEventListener('click',()=> {
+    const collapsed=demo.classList.toggle('collapsed');
+    toggle.setAttribute('aria-pressed', String(collapsed));
+  });
+  document.querySelector('#replay').addEventListener('click',animate);
+  // Animate only on entry and explicit replay; no background interval or infinite loop.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if(entries.some(entry=>entry.isIntersecting)){ animate(); observer.disconnect(); }
+    },{threshold:.2});
+    observer.observe(scene);
+  } else animate();
+  const copy=document.querySelector('#copy-hash');
+  const hash=document.querySelector('#checksum');
+  const copyStatus=document.querySelector('#copy-status');
+  copy.addEventListener('click',async()=>{
+    try{
+      await navigator.clipboard.writeText(hash.textContent.trim());
+      copyStatus.textContent='Checksum copied.';
+      copy.textContent='Copied';
+      setTimeout(()=>{copy.textContent='Copy SHA-256'},1800);
+    }catch{
+      const range=document.createRange();range.selectNodeContents(hash);
+      const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      copyStatus.textContent='Checksum selected. Copy using your keyboard or menu.';
+    }
+  });
+})();
+
+</script>
 </body>
 </html>
