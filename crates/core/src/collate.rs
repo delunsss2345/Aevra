@@ -53,11 +53,17 @@ pub(crate) fn key_for(locale: &str, name: &str) -> Option<Arc<[u8]>> {
 /// Makes the keys `entries` don't have yet; on several threads for big lists. Does nothing where
 /// names aren't ordered by keys.
 pub fn prepare(entries: &[Entry]) {
-    if available() {
+    // Directory service and the sort can each ask for preparation. When the keys are
+    // already there, don't spawn another batch of threads to discover that fact.
+    if available() && needs_keys(entries) {
         for_each(entries, |entry| {
             entry.collation();
         });
     }
+}
+
+fn needs_keys(entries: &[Entry]) -> bool {
+    entries.iter().any(|entry| entry.collation.get().is_none())
 }
 
 /// What `make` gives for each of `items`, in their order; on several threads for big lists.
@@ -172,6 +178,18 @@ mod tests {
 
     fn file(name: &str) -> Entry {
         Entry::new(name, EntryKind::File, 0, None, 0)
+    }
+
+    #[test]
+    fn cached_keys_do_not_need_another_preparation() {
+        let entries = [file("file2"), file("file10")];
+        assert!(!needs_keys(&[]));
+        assert!(needs_keys(&entries));
+        entries[0].collation();
+        assert!(needs_keys(&entries));
+        entries[1].collation();
+        assert!(!needs_keys(&entries));
+        assert!(needs_keys(&[entries[0].renamed("new2")]));
     }
 
     fn sorted(names: &[&str]) -> Vec<String> {
