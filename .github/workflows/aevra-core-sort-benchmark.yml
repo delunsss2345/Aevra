@@ -1,0 +1,37 @@
+name: Aevra Windows core sort experiments
+on:
+  push:
+    branches: [perf/core-sort-experiments-20270101]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare exact name-order candidates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          rustc -Vv
+          Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors | Format-List
+          cargo build --locked --release -p arke-core --example aevra_sort_bench *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($count in @(100000,500000)) {
+            & target/release/examples/aevra_sort_bench.exe $count *>&1 | Tee-Object "out/sort-$count.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: aevra-core-sort-windows-x64
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
