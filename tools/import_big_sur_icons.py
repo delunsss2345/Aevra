@@ -59,6 +59,11 @@ GLYPHS = {
     "copy-path": 0x100241, "font": 0x100095, "update": 0x100148,
     "tray": 0x100223, "tab-new": 0x10017C,
     "tab-open": 0x100215, "workspaces": 0x100405,
+    # A home/explorer location uses the kit's folder glyph; the kit has no house.
+    "kf-home": 0x100215, "explorer": 0x100215,
+    "sort": 0x100300,
+    "grip": 0x1007BE, "brush": 0x100265, "ft-archive": 0x10022D,
+    "preview": 0x1003E1, "window-start": 0x1003DE,
 }
 FILES = {
     "Folder": "folder", "Video": "video", "Unknown": "unknown",
