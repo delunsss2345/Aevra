@@ -11,7 +11,8 @@ silver interface, a translucent sidebar, and a coherent library of original
 icons.
 
 > **Windows preview** (experimental, x64). Download the installer from
-> [GitHub Releases](https://github.com/delunsss2345/Aevra/releases).
+> [GitHub Releases](https://github.com/delunsss2345/Aevra/releases) or the
+[Aevra website](https://delunsss2345.github.io/Aevra/).
 > It is independently branded and has no automatic shell takeover or updater.
 > The optional per-user folder integration is not yet validated on a real Windows
 > test machine; the original Explorer choices can be restored from Settings.
@@ -31,6 +32,21 @@ Same Windows CI runner, five fresh-process runs per version after warm-up,
 [Verified build and benchmark](https://github.com/delunsss2345/Aevra/actions/runs/53100506916).
 Recycle confirmation flag regression passed; native dialog/installer behavior on
 user hardware still needs testing. Results vary by PC.
+
+### Preview 13 performance
+
+Windows CI, same runner, five alternating fresh-process measurements after warm-up,
+1,000-file directory. Preview 13 uses the optimized native executable.
+
+| Metric | Preview 12 | Preview 13 (fallback) | Preview 13 (synthetic cache) |
+| --- | ---: | ---: | ---: |
+| First frame | 144 ms | 156 ms | 147 ms |
+| Full listing | 161 ms | 174 ms | 166 ms |
+| Executable | 69.1 MiB | 68.9 MiB | 68.9 MiB |
+
+Four loader regression tests passed. The 76-entry synthetic cache is not
+personal artwork. [Native build and benchmark](https://github.com/delunsss2345/Aevra/actions/runs/53106349388).
+Public installer: 26.3 MiB. Native UI on user hardware is not yet independently tested.
 
 ### What's included
 
