@@ -33,6 +33,8 @@ pub enum Scheme {
     Ftp,
     /// OneDrive via Microsoft Graph (read-only experimental connection).
     OneDrive,
+    /// Google My Drive via Drive API (read-only).
+    GoogleDrive,
 }
 
 impl Scheme {
@@ -41,7 +43,7 @@ impl Scheme {
         match self {
             Self::Sftp => 22,
             Self::Dav => 80,
-            Self::Davs | Self::OneDrive => 443,
+            Self::Davs | Self::OneDrive | Self::GoogleDrive => 443,
             Self::Ftp => 21,
             // No port: a device on this PC.
             Self::Mtp => 0,
@@ -57,6 +59,7 @@ impl Scheme {
             Self::Mtp => "mtp",
             Self::Ftp => "ftp",
             Self::OneDrive => "onedrive",
+            Self::GoogleDrive => "gdrive",
         }
     }
 
@@ -82,7 +85,7 @@ impl Scheme {
 
     /// A cloud drive reached using its own OAuth session.
     pub const fn is_cloud_drive(self) -> bool {
-        matches!(self, Self::OneDrive)
+        matches!(self, Self::OneDrive | Self::GoogleDrive)
     }
 
     fn parse(name: &str) -> Option<Self> {
@@ -93,6 +96,7 @@ impl Scheme {
             "mtp" => Some(Self::Mtp),
             "ftp" => Some(Self::Ftp),
             "onedrive" => Some(Self::OneDrive),
+            "gdrive" => Some(Self::GoogleDrive),
             _ => None,
         }
     }

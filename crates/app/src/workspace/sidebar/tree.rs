@@ -1323,14 +1323,14 @@ impl Sidebar {
                     IconButton::new(
                         "connect-cloud-drive",
                         Icon::Plus,
-                        "Connect OneDrive".to_owned(),
+                        "Connect Cloud Drive".to_owned(),
                     )
                     .size(IconButtonSize::Compact)
                     .into_div()
                     .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
                         cx.emit(SidebarEvent::Action(SidebarAction::ConnectCloud))
                     }))
-                    .tooltip_below("Connect OneDrive"),
+                    .tooltip_below("Connect Cloud Drive"),
                 )
                 .into_any_element(),
         );

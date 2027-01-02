@@ -9,7 +9,10 @@
 use crate::dav::{Body, Request, Transport};
 use crate::error::{RemoteError, RemoteResult};
 use crate::hub::TransferSink;
+
+mod google;
 use arke_core::{Entry, EntryKind};
+pub use google::{GoogleAuth, GoogleDrive};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -581,5 +584,48 @@ mod tests {
         assert!(!OneDrive::safe_download("http://files.1drv.com/"));
         assert!(!OneDrive::safe_download("https://someone@files.1drv.com/"));
         assert!(OneDrive::safe_download("https://files.1drv.com/example"));
+    }
+}
+
+/// Cloud sessions share the remote file and thumbnail pipeline. Tokens stay in memory.
+pub enum CloudDrive {
+    OneDrive(OneDrive),
+    Google(GoogleDrive),
+}
+impl CloudDrive {
+    pub fn list(&self, path: &str) -> RemoteResult<Vec<Entry>> {
+        match self {
+            Self::OneDrive(d) => d.list(path),
+            Self::Google(d) => d.list(path),
+        }
+    }
+    pub fn stat(&self, path: &str) -> RemoteResult<Entry> {
+        match self {
+            Self::OneDrive(d) => d.stat(path),
+            Self::Google(d) => d.stat(path),
+        }
+    }
+    pub fn thumbnail(&self, path: &str) -> RemoteResult<Option<Vec<u8>>> {
+        match self {
+            Self::OneDrive(d) => d.thumbnail(path),
+            Self::Google(d) => d.thumbnail(path),
+        }
+    }
+    pub fn read_head(&self, path: &str, len: u64) -> RemoteResult<Vec<u8>> {
+        match self {
+            Self::OneDrive(d) => d.read_head(path, len),
+            Self::Google(d) => d.read_head(path, len),
+        }
+    }
+    pub fn download(
+        &self,
+        path: &str,
+        out: &mut dyn Write,
+        sink: &dyn TransferSink,
+    ) -> RemoteResult<()> {
+        match self {
+            Self::OneDrive(d) => d.download(path, out, sink),
+            Self::Google(d) => d.download(path, out, sink),
+        }
     }
 }

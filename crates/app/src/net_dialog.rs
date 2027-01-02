@@ -91,6 +91,7 @@ pub(crate) enum Protocol {
     WebDav,
     Ftp,
     OneDrive,
+    GoogleDrive,
 }
 
 impl Protocol {
@@ -103,6 +104,7 @@ impl Protocol {
             Self::WebDav,
             Self::Ftp,
             Self::OneDrive,
+            Self::GoogleDrive,
         ]
         .into_iter()
         .filter(|p| *p != Self::Smb || shell.connects_smb())
@@ -251,9 +253,10 @@ impl NetDialog {
                 Scheme::Sftp => Protocol::Sftp,
                 Scheme::Ftp => Protocol::Ftp,
                 Scheme::OneDrive => Protocol::OneDrive,
+                Scheme::GoogleDrive => Protocol::GoogleDrive,
                 _ => Protocol::WebDav,
             };
-            if protocol != Protocol::OneDrive {
+            if !matches!(protocol, Protocol::OneDrive | Protocol::GoogleDrive) {
                 host.update(cx, |i, cx| i.set_text(url.host.clone(), cx));
             }
             port.update(cx, |i, cx| i.set_text(url.port.to_string(), cx));
@@ -274,7 +277,9 @@ impl NetDialog {
             NetDialogKind::Login { .. } => user.focus_handle(cx),
             NetDialogKind::Map { .. } if protocol == Protocol::Smb => folder.focus_handle(cx),
             NetDialogKind::Map { .. } | NetDialogKind::Cloud => host.focus_handle(cx),
-            NetDialogKind::RemoteLogin { .. } if protocol == Protocol::OneDrive => {
+            NetDialogKind::RemoteLogin { .. }
+                if matches!(protocol, Protocol::OneDrive | Protocol::GoogleDrive) =>
+            {
                 host.focus_handle(cx)
             }
             NetDialogKind::RemoteLogin { .. } if user.read(cx).text().is_empty() => {
@@ -381,7 +386,11 @@ impl NetDialog {
         matches!(self.kind, NetDialogKind::RemoteLogin { .. })
             || matches!(
                 self.protocol,
-                Protocol::Sftp | Protocol::WebDav | Protocol::Ftp | Protocol::OneDrive
+                Protocol::Sftp
+                    | Protocol::WebDav
+                    | Protocol::Ftp
+                    | Protocol::OneDrive
+                    | Protocol::GoogleDrive
             )
     }
 
@@ -394,7 +403,7 @@ impl NetDialog {
         }
         self.protocol = protocol;
         self.cloud_code = None;
-        if protocol == Protocol::OneDrive {
+        if matches!(protocol, Protocol::OneDrive | Protocol::GoogleDrive) {
             self.host.update(cx, |i, cx| i.set_text(String::new(), cx));
         }
         self.error = None;
@@ -505,6 +514,10 @@ impl NetDialog {
         if self.busy {
             return;
         }
+        if self.protocol == Protocol::GoogleDrive {
+            self.submit_google(cx);
+            return;
+        }
         if self.protocol == Protocol::OneDrive {
             self.submit_cloud(cx);
             return;
@@ -579,6 +592,95 @@ impl NetDialog {
         .detach();
     }
 
+    /// Google OAuth desktop PKCE. The system browser redirects to a temporary loopback
+    /// listener started only for this sign-in. No polling or persistent token.
+    fn submit_google(&mut self, cx: &mut Context<Self>) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let client_id = self.host.read(cx).committed_text().trim().to_owned();
+        let secret = self.password.read(cx).text().to_owned();
+        self.clear_password(cx);
+        let expected = match &self.kind {
+            NetDialogKind::RemoteLogin { url, .. } => RemoteUrl::from_path(url).map(|u| u.host),
+            _ => None,
+        };
+        let save = matches!(self.kind, NetDialogKind::Map { .. } | NetDialogKind::Cloud);
+        let flag = Arc::new(AtomicBool::new(false));
+        self.cloud_cancel = Some(Arc::clone(&flag));
+        self.busy = true;
+        self.error = None;
+        cx.notify();
+        let remotes = Arc::clone(&self.remotes);
+        let start = crate::ask::on_thread("google-auth-prepare", move || {
+            remotes.begin_google(&client_id, &secret)
+        });
+        let remotes = Arc::clone(&self.remotes);
+        cx.spawn(async move |this, cx| {
+            let auth = match start.await {
+                Some(Ok(auth)) => auth,
+                result => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.busy = false;
+                        this.cloud_cancel = None;
+                        this.error = Some(
+                            result
+                                .and_then(Result::err)
+                                .map_or_else(
+                                    || "Could not prepare Google sign-in".to_owned(),
+                                    |e| e.to_string(),
+                                )
+                                .into(),
+                        );
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            if flag.load(Ordering::Acquire) {
+                return;
+            }
+            let url = auth.authorization_url();
+            if this.update(cx, |_, cx| cx.open_url(&url)).is_err() {
+                return;
+            }
+            let cancelled = Arc::clone(&flag);
+            let connected = crate::ask::on_thread("google-auth-callback", move || {
+                remotes.connect_google(auth, expected.as_deref(), || {
+                    cancelled.load(Ordering::Acquire)
+                })
+            });
+            let result = connected.await;
+            if flag.load(Ordering::Acquire) {
+                return;
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.busy = false;
+                this.cloud_cancel = None;
+                match result {
+                    Some(Ok(url)) => cx.emit(NetDialogEvent::RemoteConnected {
+                        place: RemotePlace {
+                            url: url.to_path(),
+                            key_file: None,
+                            other: serde_json::Map::new(),
+                        },
+                        save,
+                    }),
+                    other => {
+                        this.error = Some(
+                            other
+                                .and_then(Result::err)
+                                .map_or_else(
+                                    || "Could not connect Google Drive".to_owned(),
+                                    |e| e.to_string(),
+                                )
+                                .into(),
+                        )
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
     /// Explicit device authorization: no token saved, and cancellation stops polling.
     fn submit_cloud(&mut self, cx: &mut Context<Self>) {
         use std::sync::atomic::{AtomicBool, Ordering};
@@ -992,7 +1094,7 @@ impl NetDialog {
     fn texts(&self) -> (String, String, String) {
         match &self.kind {
             NetDialogKind::Cloud => (
-                "Connect OneDrive".into(),
+                "Connect Cloud Drive".into(),
                 "Read-only cloud drive. Files are downloaded only for previews.".into(),
                 "Connect".into(),
             ),
@@ -1016,9 +1118,12 @@ impl NetDialog {
                     Protocol::Sftp => t!("net.sftp_intro").into_owned(),
                     Protocol::Ftp => t!("net.ftp_intro").into_owned(),
                     Protocol::OneDrive => "Connect to your OneDrive with read-only access.".into(),
+                    Protocol::GoogleDrive => {
+                        "Connect to Google My Drive with read-only access.".into()
+                    }
                     _ => t!("net.dav_intro").into_owned(),
                 },
-                if self.protocol == Protocol::OneDrive {
+                if matches!(self.protocol, Protocol::OneDrive | Protocol::GoogleDrive) {
                     "Connect".into()
                 } else {
                     t!("net.map_ok").into_owned()
@@ -1033,7 +1138,11 @@ impl NetDialog {
     }
 
     fn render_protocols(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let all = Protocol::offered(self.shell.as_ref());
+        let all = if matches!(self.kind, NetDialogKind::Cloud) {
+            vec![Protocol::OneDrive, Protocol::GoogleDrive]
+        } else {
+            Protocol::offered(self.shell.as_ref())
+        };
         let selected = all.iter().position(|p| *p == self.protocol);
         let picks = all.clone();
         chip_group(
@@ -1055,6 +1164,7 @@ impl NetDialog {
                             Protocol::WebDav => t!("net.proto_dav"),
                             Protocol::Ftp => t!("net.proto_ftp"),
                             Protocol::OneDrive => std::borrow::Cow::Borrowed("OneDrive"),
+                            Protocol::GoogleDrive => std::borrow::Cow::Borrowed("Google Drive"),
                         },
                     )
                 })
@@ -1404,6 +1514,13 @@ impl NetDialog {
     }
 
     fn render_remote_fields(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+        if self.protocol == Protocol::GoogleDrive {
+            return div().flex().flex_col().gap(theme::s_8())
+                .child(labeled("Desktop application client ID",field(&self.host,window,cx)))
+                .child(labeled("Client secret (optional)",field(&self.password,window,cx)))
+                .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child("Enable Google Drive API and register a Desktop app. Add your account as an OAuth test user. Read-only full My Drive access needs the restricted drive.readonly scope; publish only after verification."));
+        }
+
         if self.protocol == Protocol::OneDrive {
             return div().flex().flex_col().gap(theme::s_8())
                 .child(labeled("Application (client) ID",field(&self.host,window,cx)))
@@ -1635,14 +1752,14 @@ impl Render for NetDialog {
                 }
             }))
             .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
-            .when(is_map, |d| d.child(self.render_protocols(cx)))
+            .when(is_map || matches!(self.kind, NetDialogKind::Cloud), |d| d.child(self.render_protocols(cx)))
             .child(div().text_color(theme::text_muted()).child(intro))
             .when(!remote, |d| d.child(self.render_smb_fields(window, cx)))
             .when(remote, |d| d.child(self.render_remote_fields(window, cx)))
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })
-            .when(self.protocol != Protocol::OneDrive, |d| d.child(
+            .when(!matches!(self.protocol, Protocol::OneDrive | Protocol::GoogleDrive), |d| d.child(
                 Checkbox::new(
                     "net-remember",
                     t!("net.remember").into_owned(),

@@ -81,7 +81,7 @@ pub struct Remotes {
     /// What the devices said they let be done, as last asked (`hub/phone.rs`).
     phones: Arc<AccessBook>,
     cache_dir: PathBuf,
-    cloud: Mutex<HashMap<String, Arc<crate::cloud::OneDrive>>>,
+    cloud: Mutex<HashMap<String, Arc<crate::cloud::CloudDrive>>>,
     /// Passwords typed this session, by origin.
     session: Mutex<HashMap<String, String>>,
     /// SFTP key files, by origin.
@@ -178,10 +178,40 @@ impl Remotes {
         }
         let url = RemoteUrl::from_path(Path::new(&format!("onedrive://{}", session.host())))
             .ok_or(RemoteError::LoginFailed)?;
-        self.cloud.lock().insert(url.origin(), Arc::new(session));
+        self.cloud.lock().insert(
+            url.origin(),
+            Arc::new(crate::cloud::CloudDrive::OneDrive(session)),
+        );
         Ok(url)
     }
-    fn cloud_session(&self, url: &RemoteUrl) -> RemoteResult<Arc<crate::cloud::OneDrive>> {
+    /// Prepare the Google OAuth desktop browser flow. No network until the user grants access.
+    pub fn begin_google(
+        &self,
+        client_id: &str,
+        secret: &str,
+    ) -> RemoteResult<crate::cloud::GoogleAuth> {
+        crate::cloud::GoogleAuth::begin(client_id, secret)
+    }
+    /// Connect the authenticated Google My Drive, never an account other than the saved one.
+    pub fn connect_google(
+        &self,
+        auth: crate::cloud::GoogleAuth,
+        expected: Option<&str>,
+        cancelled: impl Fn() -> bool,
+    ) -> RemoteResult<RemoteUrl> {
+        let session = auth.complete(Arc::clone(&self.transport), &cancelled)?;
+        if expected.is_some_and(|host| host != session.host()) || cancelled() {
+            return Err(RemoteError::Cancelled);
+        }
+        let url = RemoteUrl::from_path(Path::new(&format!("gdrive://{}", session.host())))
+            .ok_or(RemoteError::LoginFailed)?;
+        self.cloud.lock().insert(
+            url.origin(),
+            Arc::new(crate::cloud::CloudDrive::Google(session)),
+        );
+        Ok(url)
+    }
+    fn cloud_session(&self, url: &RemoteUrl) -> RemoteResult<Arc<crate::cloud::CloudDrive>> {
         self.cloud
             .lock()
             .get(&url.origin())

@@ -64,7 +64,7 @@ fn shown_as(path: &Path, icon: Icon) -> Icon {
             Some(Scheme::Sftp) => Icon::NetSftp,
             Some(Scheme::Dav | Scheme::Davs) => Icon::NetWebdav,
             Some(Scheme::Ftp) => Icon::NetFtp,
-            Some(Scheme::OneDrive) => Icon::Cloud,
+            Some(Scheme::OneDrive | Scheme::GoogleDrive) => Icon::Cloud,
             Some(Scheme::Mtp) | None => Icon::NetDrive,
         },
         _ => icon,

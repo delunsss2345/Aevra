@@ -156,9 +156,14 @@ pub(crate) fn remote_label(url: &Path) -> String {
         return url.display().to_string();
     };
     if url.scheme.is_cloud_drive() {
+        let provider = if url.scheme == arke_core::remote::Scheme::GoogleDrive {
+            "Google Drive"
+        } else {
+            "OneDrive"
+        };
         return url.name().map_or_else(
-            || "OneDrive".to_owned(),
-            |name| format!("{name} (OneDrive)"),
+            || provider.to_owned(),
+            |name| format!("{name} ({provider})"),
         );
     }
     match url.name() {

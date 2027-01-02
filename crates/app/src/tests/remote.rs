@@ -1140,3 +1140,32 @@ fn cloud_connect_dialog_validates_client_id_before_network(cx: &mut TestAppConte
     );
     cx.simulate_keystrokes("escape");
 }
+
+/// Google Drive uses its own desktop OAuth entry, and malformed IDs are rejected locally.
+#[gpui::test]
+fn google_cloud_dialog_rejects_invalid_desktop_id(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    connect(cx);
+    cx.update(|window, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_net_dialog(NetDialogKind::Cloud, None, window, cx)
+        })
+    });
+    press(cx, "Google Drive");
+    type_in(cx, "Desktop application client ID", "invalid");
+    cx.simulate_keystrokes("enter");
+    wait(cx, "invalid Google ID", &|cx| {
+        alerts(cx)
+            .iter()
+            .any(|a| a.contains("Google Desktop OAuth client ID"))
+    });
+    assert_eq!(
+        view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
+        Some(PathBuf::from(r"C:\o"))
+    );
+    cx.simulate_keystrokes("escape");
+}
