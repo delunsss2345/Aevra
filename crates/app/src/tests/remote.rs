@@ -1157,13 +1157,21 @@ fn google_cloud_dialog_configures_credential_then_opens_read_only_sign_in(cx: &m
         })
     });
     assert!(field_text(cx, "Desktop application client ID").is_none());
-    assert!(field_text(cx, "Desktop OAuth client secret").is_none());
+    let has_credential_field = |cx: &mut VisualTestContext| {
+        Screen::read(cx)
+            .with_role("PasswordInput")
+            .any(|n| n.label() == "Desktop OAuth client secret")
+    };
+    assert!(!has_credential_field(cx));
     press(cx, "Connect");
-    wait(cx, "Google credential prompt", &|cx| {
-        field_text(cx, "Desktop OAuth client secret").is_some()
-    });
+    wait(cx, "Google credential prompt", &has_credential_field);
     assert!(cx.cx.opened_url().is_none());
+    let dialog = ws.update(cx, |ws, _| ws.net_dialog_for_test()).unwrap();
     type_in(cx, "Desktop OAuth client secret", "mock-desktop-secret");
+    assert_eq!(
+        dialog.update(cx, |d, cx| d.password_for_test(cx)),
+        "mock-desktop-secret"
+    );
     press(cx, "Connect");
     wait(cx, "Google sign-in URL", &|cx| cx.cx.opened_url().is_some());
     let encoded = cx.cx.opened_url().unwrap();
@@ -1179,6 +1187,11 @@ fn google_cloud_dialog_configures_credential_then_opens_read_only_sign_in(cx: &m
     assert!(url.contains("state="));
     assert!(!url.contains("client_secret"));
     assert!(!url.contains("mock-desktop-secret"));
+    assert!(
+        dialog
+            .update(cx, |d, cx| d.password_for_test(cx))
+            .is_empty()
+    );
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
         Some(PathBuf::from(r"C:\o"))
