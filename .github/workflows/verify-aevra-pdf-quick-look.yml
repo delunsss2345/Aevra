@@ -1,0 +1,177 @@
+name: Aevra native PDF Quick Look verification
+on:
+  push:
+    branches: [verify/pdf-quick-look]
+permissions:
+  contents: read
+concurrency:
+  group: aevra-pdf-quick-look
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.15"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Existing UI, Paper 2, and PDF Quick Look regressions
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $tests = @(
+            'quick_hover_reverses_without_jumping_and_stops_at_the_endpoint',
+            'quick_access_hover_follows_the_pointer_and_respects_reduced_motion',
+            'opening_an_image_in_either_click_mode_shows_the_picture',
+            'enter_on_an_image_opens_quick_look_with_external_open_available',
+            'home_lists_the_sidebar_favorites',
+            'home_keeps_its_cards_when_the_sidebar_lists_the_favorites',
+            'single_click_mode_launches_a_file_once_per_run',
+            'ui_code_uses_theme_tokens',
+            'location_palette_is_compact_and_keeps_the_keyboard',
+            'spotlight_palette_scrolls_the_highlight_without_hiding_shortcuts',
+            'ctrl_shift_p_searches_commands_and_enter_runs_one',
+            'recent_commands_come_first_and_a_typed_greater_than_switches',
+            'embeds_the_license_texts',
+            'the_built_in_notes_cover_this_version_in_every_language',
+            'packages_name_their_package_manager',
+            'swaps_in_the_program_of_a_release_tarball',
+            'paper2_artwork_is_opt_in_and_persists_independently_of_system_icons',
+            'paper2_artwork_dropdown_changes_only_the_saved_pack_choice',
+            'opening_a_pdf_in_either_click_mode_shows_native_quick_look',
+            'rapid_pdf_turns_coalesce_and_an_old_failure_does_not_cancel_latest_page',
+            'closing_a_pdf_cancels_queued_pages_before_an_immediate_reopen',
+            'quick_look_turns_pdf_pages',
+            'wheel_turns_pdf_pages_after_scrolling_them',
+            'the_pane_scrolls_through_every_pdf_page',
+            'online_only_pdfs_are_not_rendered',
+            'a_windows_without_the_pdf_component_says_so',
+            'a_pdf_that_cant_be_opened_keeps_its_text',
+            'a_pdf_windows_cant_draw_shows_a_programs_picture',
+            'cache_keeps_the_most_recent_pages',
+            'cache_holds_at_most_its_bytes'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - name: Paper 2 and local icon loader tests
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          $tests = @(
+            'paper2_assets_are_static_safe_and_render_at_ui_size',
+            'paper2_never_opens_the_private_pack',
+            'runtime_cache_is_bounded_and_rejects_truncation_traversal_and_duplicates',
+            'runtime_pack_only_loads_known_valid_assets_and_skips_missing',
+            'generated_icon_indices_match_the_allowlist'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-ui --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - name: Native Windows PDF renderer and memory bounds
+        shell: pwsh
+        run: |
+          $tests = @(
+            'windows::pdf::tests::pages_fit_the_box',
+            'windows::pdf::tests::native_page_stream_is_bounded_before_decoding',
+            'windows::pdf::tests::renders_pages_with_windows'
+          )
+          foreach ($test in $tests) {
+            $log = $test.Split('::')[-1]
+            cargo test --locked -p arke-platform --lib $test -- --exact --test-threads=1 *>&1 | Tee-Object "out/$log.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$log.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-pdf-quick-look-test-logs
+          path: out/
+          if-no-files-found: warn
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.15"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Build optimized Windows x64 executable
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -lt 1) { throw "Precompiled shaders not found" }
+          $ok = @($shaders | Where-Object { @(Select-String -Path $_.FullName -Pattern '^const .*_BYTES:').Count -eq 16 })
+          if ($ok.Count -lt 1) { throw 'Expected 16 precompiled shader stages' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,docs/legal/THIRD_PARTY_LICENSES.md,docs/legal/THIRD_PARTY_NOTICES.md,docs/legal/TRADEMARK.md out/
+          $file = Get-Item out/Aevra.exe
+          "$($file.Length) bytes" | Tee-Object out/size.txt
+          "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
+          @(
+            'Preview 15: Paper 2 icon choice, Spotlight picker, Quick Access hover and in-app image viewing; unsigned portable test build.'
+            'Includes PDF Quick Look, source-licensed fallback and Aevra Paper 2 artwork; no personal icon pack.'
+            'Optional existing aevra-icons/pack.bin beside Aevra.exe may be used locally.'
+            "Source: https://github.com/delunsss2345/Aevra/tree/9fb0972c60742d1224ccc3c4f00f77d3b802837b"
+          ) | Set-Content out/README.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-pdf-quick-look-windows-x64
+          path: out/
+          if-no-files-found: warn
+
