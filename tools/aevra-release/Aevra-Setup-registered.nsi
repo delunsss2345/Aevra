@@ -1,14 +1,14 @@
-; Aevra Preview 22 experimental with read-only OneDrive and Google Drive, plus RAW thumbnail improvements. No automatic Explorer takeover, COM registration, administrator
+; Aevra Preview 23 experimental with read-only OneDrive and Google Drive, plus RAW thumbnail improvements. No automatic Explorer takeover, COM registration, administrator
 ; access, updater or modification of the original Arke installation. Folder default is optional after installation.
 Unicode true
 !include "MUI2.nsh"
-Name "Aevra Preview 22"
-OutFile "Aevra-Setup-Preview22-Registered-Windows-x64.exe"
-InstallDir "$LOCALAPPDATA\Programs\Aevra Preview 22 Registered Private"
+Name "Aevra Preview 23"
+OutFile "Aevra-Setup-Preview23-Registered-Windows-x64.exe"
+InstallDir "$LOCALAPPDATA\Programs\Aevra Preview 23 Private"
 RequestExecutionLevel user
-!define INSTALL_NAME "Aevra Preview 22 (Private)"
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview22Private"
-!define START_LINK "$SMPROGRAMS\Aevra Preview 22 (Private).lnk"
+!define INSTALL_NAME "Aevra Preview 23 (Private)"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview23Private"
+!define START_LINK "$SMPROGRAMS\Aevra Preview 23 (Private).lnk"
 SetCompressor /SOLID lzma
 ShowInstDetails show
 ShowUninstDetails show
@@ -70,7 +70,7 @@ Section "Aevra Preview" Main
   File "TRADEMARK.md"
   File "PAPER2-NOTICE.md"
   File "PAPER-NOTICE.md"
-  File "verify-cloud-raw-preview.yml"
+  File "verify-installer-registration.yml"
   File "BUILD.txt"
   File "build.log"
   File "size.txt"
@@ -94,11 +94,11 @@ Section "Aevra Preview" Main
   SetRegView 64
   ClearErrors
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${INSTALL_NAME}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "0.1.0-preview.22"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "0.1.0-preview.23"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Aevra Project"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Aevra.exe,0"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '$"$INSTDIR\Uninstall-Aevra.exe$"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall-Aevra.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   IfErrors registration_failed
@@ -161,7 +161,7 @@ Section "Uninstall"
   Delete "$INSTDIR\source\TRADEMARK.md"
   Delete "$INSTDIR\source\PAPER2-NOTICE.md"
   Delete "$INSTDIR\source\PAPER-NOTICE.md"
-  Delete "$INSTDIR\source\verify-cloud-raw-preview.yml"
+  Delete "$INSTDIR\source\verify-installer-registration.yml"
   Delete "$INSTDIR\source\BUILD.txt"
   Delete "$INSTDIR\source\build.log"
   Delete "$INSTDIR\source\size.txt"
