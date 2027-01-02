@@ -31,6 +31,8 @@ pub enum Scheme {
     Mtp,
     /// Plain FTP, without encryption (`ftp://`).
     Ftp,
+    /// OneDrive via Microsoft Graph (read-only experimental connection).
+    OneDrive,
 }
 
 impl Scheme {
@@ -39,7 +41,7 @@ impl Scheme {
         match self {
             Self::Sftp => 22,
             Self::Dav => 80,
-            Self::Davs => 443,
+            Self::Davs | Self::OneDrive => 443,
             Self::Ftp => 21,
             // No port: a device on this PC.
             Self::Mtp => 0,
@@ -54,6 +56,7 @@ impl Scheme {
             Self::Davs => "https",
             Self::Mtp => "mtp",
             Self::Ftp => "ftp",
+            Self::OneDrive => "onedrive",
         }
     }
 
@@ -77,6 +80,11 @@ impl Scheme {
         matches!(self, Self::Mtp)
     }
 
+    /// A cloud drive reached using its own OAuth session.
+    pub const fn is_cloud_drive(self) -> bool {
+        matches!(self, Self::OneDrive)
+    }
+
     fn parse(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {
             "sftp" | "ssh" => Some(Self::Sftp),
@@ -84,6 +92,7 @@ impl Scheme {
             "https" | "davs" | "webdavs" => Some(Self::Davs),
             "mtp" => Some(Self::Mtp),
             "ftp" => Some(Self::Ftp),
+            "onedrive" => Some(Self::OneDrive),
             _ => None,
         }
     }

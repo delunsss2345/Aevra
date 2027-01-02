@@ -443,6 +443,9 @@ impl Workspace {
                     cx,
                 );
             }
+            SidebarAction::ConnectCloud => {
+                self.open_net_dialog(crate::net_dialog::NetDialogKind::Cloud, None, window, cx);
+            }
             SidebarAction::MapDrive => {
                 // Free drive letters (D to Z), derived from the drives already listed instead of asking the system.
                 let used: Vec<char> = self

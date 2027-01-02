@@ -193,6 +193,7 @@ pub(super) enum SidebarAction {
     TabsToSide,
     /// Windows "Map network drive" dialog.
     MapDrive,
+    ConnectCloud,
     /// Windows "Disconnect network drive" dialog.
     DisconnectDrive(PathBuf),
     /// Eject a removable drive.

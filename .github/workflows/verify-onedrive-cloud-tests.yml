@@ -1,0 +1,65 @@
+name: Aevra OneDrive read-only cloud preview verification
+on:
+  push:
+    branches: [verify/onedrive-cloud-tests]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aevra-onedrive-cloud-tests
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.19"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Cloud API mock and UI regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          cargo test --locked -p arke-remote --features arke-core/test-support --lib cloud::tests -- --test-threads=1 *>&1 | Tee-Object out/cloud-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String -Path out/cloud-core.log -Pattern 'test result: ok. 2 passed; 0 failed')) { throw 'Cloud core tests did not run' }
+          $tests = @(
+            'cloud_connect_dialog_validates_client_id_before_network',
+            'opening_office_files_uses_read_only_quick_look',
+            'opening_a_pdf_in_either_click_mode_shows_native_quick_look',
+            'the_search_panel_shows_the_scope_keys',
+            'ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String -Path "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview19-cloud-test-logs
+          path: out/
+          if-no-files-found: warn

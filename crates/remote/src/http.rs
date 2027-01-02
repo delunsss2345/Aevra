@@ -397,9 +397,7 @@ impl Transport for WinHttp {
                 }
                 Hop::Stop => {
                     if (300..400).contains(&status) {
-                        log::warn!(
-                            "{method} answered {status} with Location {location:?}, not followed"
-                        );
+                        log::warn!("{method} answered {status} with an unfollowed redirect");
                     }
                     return Ok(status);
                 }

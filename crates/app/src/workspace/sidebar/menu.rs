@@ -152,6 +152,7 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         }
         A::DisconnectDrive(_) => Icon::Power,
         A::MapDrive => Icon::NetDrive,
+        A::ConnectCloud => Icon::Cloud,
         A::RequireSecure(_) => Icon::Globe,
         A::ForgetShare(_)
         | A::ForgetRemote(_)
@@ -310,6 +311,7 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         | A::NewGroup(_)
         | A::DeleteGroup(_)
         | A::MapDrive
+        | A::ConnectCloud
         | A::RemoveRecent(_)
         | A::SetSidebarPeek(_)
         | A::ToggleFollow(_)
@@ -404,7 +406,8 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         | A::ForgetShare(_)
         | A::ForgetRemote(_)
         | A::RequireSecure(_)
-        | A::MapDrive => 2,
+        | A::MapDrive
+        | A::ConnectCloud => 2,
         A::OpenTerminal(_)
         | A::OpenInExplorer(_)
         | A::CutItem(_)

@@ -758,6 +758,17 @@ pub(super) fn load(
     if entry.extension() == "gz" {
         return load_gzip(fs, shell, path, entry);
     }
+    // OneDrive's own thumbnail can show HEIC/RAW without downloading the source.
+    if arke_core::remote::RemoteUrl::from_path(path).is_some_and(|url| url.scheme.is_cloud_drive())
+        && (kind == FileKind::Image || arke_core::filetype::can_raw_thumbnail(entry))
+        && let Some(photo) = shell
+            .device_thumbnail(path)
+            .ok()
+            .flatten()
+            .and_then(|bytes| arke_core::thumbs::decode_photo(&bytes, IMAGE_SIDE).ok())
+    {
+        return photo_data(photo);
+    }
     // A design file: the thumbnail it carries (#365), as in the icons view. Not on a server,
     // where opening the file could fetch all of it.
     if let Some(design) = arke_core::filetype::design_file(entry.extension())

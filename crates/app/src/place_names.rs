@@ -155,6 +155,12 @@ pub(crate) fn remote_label(url: &Path) -> String {
     let Some(url) = arke_core::remote::RemoteUrl::from_path(url) else {
         return url.display().to_string();
     };
+    if url.scheme.is_cloud_drive() {
+        return url.name().map_or_else(
+            || "OneDrive".to_owned(),
+            |name| format!("{name} (OneDrive)"),
+        );
+    }
     match url.name() {
         Some(name) => t!(
             "sidebar.share_label",

@@ -61,6 +61,8 @@ pub(crate) enum NetDialogKind {
     /// Add a network location: map a drive (`letters` are the unused drive letters) or add an
     /// SFTP, WebDAV or FTP server
     Map { letters: Vec<char> },
+    /// Connect a cloud drive through OAuth.
+    Cloud,
     /// Sign in to an SFTP, WebDAV or FTP location (password, passphrase or host key)
     RemoteLogin {
         url: PathBuf,
@@ -88,16 +90,23 @@ pub(crate) enum Protocol {
     Sftp,
     WebDav,
     Ftp,
+    OneDrive,
 }
 
 impl Protocol {
     /// The kinds the add dialog offers, in order: all of them where the shell connects to SMB
     /// shares, else the others (never empty).
     fn offered(shell: &dyn Shell) -> Vec<Self> {
-        [Self::Smb, Self::Sftp, Self::WebDav, Self::Ftp]
-            .into_iter()
-            .filter(|p| *p != Self::Smb || shell.connects_smb())
-            .collect()
+        [
+            Self::Smb,
+            Self::Sftp,
+            Self::WebDav,
+            Self::Ftp,
+            Self::OneDrive,
+        ]
+        .into_iter()
+        .filter(|p| *p != Self::Smb || shell.connects_smb())
+        .collect()
     }
 }
 
@@ -185,10 +194,19 @@ pub(crate) struct NetDialog {
     /// The location's origin and the other server it sent the sign-in check on to, waiting for
     /// the user to allow it (#381).
     pending_redirect: Option<(String, String)>,
+    cloud_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+    cloud_code: Option<String>,
     _inputs: Vec<Subscription>,
 }
 
 impl EventEmitter<NetDialogEvent> for NetDialog {}
+impl Drop for NetDialog {
+    fn drop(&mut self) {
+        if let Some(flag) = self.cloud_cancel.take() {
+            flag.store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+}
 
 impl NetDialog {
     pub(crate) fn new(
@@ -220,7 +238,11 @@ impl NetDialog {
         };
         // The first kind of location that can be added here: a shared folder only where the shell
         // connects to those (#1791).
-        let mut protocol = Protocol::offered(shell.as_ref())[0];
+        let mut protocol = if matches!(kind, NetDialogKind::Cloud) {
+            Protocol::OneDrive
+        } else {
+            Protocol::offered(shell.as_ref())[0]
+        };
         let mut use_key = false;
         if let NetDialogKind::RemoteLogin { url, key_file: key } = &kind
             && let Some(url) = RemoteUrl::from_path(url)
@@ -228,9 +250,12 @@ impl NetDialog {
             protocol = match url.scheme {
                 Scheme::Sftp => Protocol::Sftp,
                 Scheme::Ftp => Protocol::Ftp,
+                Scheme::OneDrive => Protocol::OneDrive,
                 _ => Protocol::WebDav,
             };
-            host.update(cx, |i, cx| i.set_text(url.host.clone(), cx));
+            if protocol != Protocol::OneDrive {
+                host.update(cx, |i, cx| i.set_text(url.host.clone(), cx));
+            }
             port.update(cx, |i, cx| i.set_text(url.port.to_string(), cx));
             path.update(cx, |i, cx| i.set_text(url.path.clone(), cx));
             if let Some(name) = &url.user {
@@ -248,7 +273,10 @@ impl NetDialog {
         let first = match &kind {
             NetDialogKind::Login { .. } => user.focus_handle(cx),
             NetDialogKind::Map { .. } if protocol == Protocol::Smb => folder.focus_handle(cx),
-            NetDialogKind::Map { .. } => host.focus_handle(cx),
+            NetDialogKind::Map { .. } | NetDialogKind::Cloud => host.focus_handle(cx),
+            NetDialogKind::RemoteLogin { .. } if protocol == Protocol::OneDrive => {
+                host.focus_handle(cx)
+            }
             NetDialogKind::RemoteLogin { .. } if user.read(cx).text().is_empty() => {
                 user.focus_handle(cx)
             }
@@ -283,6 +311,8 @@ impl NetDialog {
             pending_key: None,
             pending_insecure: None,
             pending_redirect: None,
+            cloud_cancel: None,
+            cloud_code: None,
             _inputs: inputs,
         }
     }
@@ -318,6 +348,9 @@ impl NetDialog {
         if self.leaving {
             return;
         }
+        if let Some(flag) = self.cloud_cancel.take() {
+            flag.store(true, std::sync::atomic::Ordering::Release);
+        }
         self.clear_password(cx);
         self.letter_list = None;
         // The window keeps it a moment to fade out (`Workspace::on_net_dialog`).
@@ -348,7 +381,7 @@ impl NetDialog {
         matches!(self.kind, NetDialogKind::RemoteLogin { .. })
             || matches!(
                 self.protocol,
-                Protocol::Sftp | Protocol::WebDav | Protocol::Ftp
+                Protocol::Sftp | Protocol::WebDav | Protocol::Ftp | Protocol::OneDrive
             )
     }
 
@@ -356,7 +389,14 @@ impl NetDialog {
         if self.protocol == protocol {
             return;
         }
+        if self.busy {
+            return;
+        }
         self.protocol = protocol;
+        self.cloud_code = None;
+        if protocol == Protocol::OneDrive {
+            self.host.update(cx, |i, cx| i.set_text(String::new(), cx));
+        }
         self.error = None;
         self.pending_key = None;
         let default_port = match protocol {
@@ -383,7 +423,9 @@ impl NetDialog {
     fn target(&self, cx: &App) -> Option<PathBuf> {
         match &self.kind {
             NetDialogKind::Login { share } => Some(share.clone()),
-            NetDialogKind::Map { .. } | NetDialogKind::RemoteLogin { .. } => {
+            NetDialogKind::Map { .. }
+            | NetDialogKind::RemoteLogin { .. }
+            | NetDialogKind::Cloud => {
                 let text = self.folder.read(cx).committed_text();
                 let text = text.trim().trim_matches('"').trim().replace('/', "\\");
                 // Needs both a host and a share name.
@@ -463,6 +505,10 @@ impl NetDialog {
         if self.busy {
             return;
         }
+        if self.protocol == Protocol::OneDrive {
+            self.submit_cloud(cx);
+            return;
+        }
         if self.is_remote() {
             self.submit_remote(cx);
             return;
@@ -525,6 +571,97 @@ impl NetDialog {
                             }
                             .into(),
                         );
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Explicit device authorization: no token saved, and cancellation stops polling.
+    fn submit_cloud(&mut self, cx: &mut Context<Self>) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let client_id = self.host.read(cx).committed_text().trim().to_owned();
+        let expected = match &self.kind {
+            NetDialogKind::RemoteLogin { url, .. } => RemoteUrl::from_path(url).map(|u| u.host),
+            _ => None,
+        };
+        let save = matches!(self.kind, NetDialogKind::Map { .. } | NetDialogKind::Cloud);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        self.cloud_cancel = Some(Arc::clone(&cancelled));
+        self.busy = true;
+        self.error = None;
+        self.cloud_code = None;
+        cx.notify();
+        let remotes = Arc::clone(&self.remotes);
+        let begin = crate::ask::on_thread("cloud-auth-start", move || {
+            remotes.begin_onedrive(&client_id)
+        });
+        let remotes = Arc::clone(&self.remotes);
+        cx.spawn(async move |this, cx| {
+            let code = match begin.await {
+                Some(Ok(code)) => code,
+                result => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.busy = false;
+                        this.error = Some(
+                            result
+                                .and_then(Result::err)
+                                .map_or_else(
+                                    || "Could not start sign-in".to_owned(),
+                                    |e| e.to_string(),
+                                )
+                                .into(),
+                        );
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            if cancelled.load(Ordering::Acquire) {
+                return;
+            }
+            if this
+                .update(cx, |this, cx| {
+                    this.cloud_code = Some(code.user_code.clone());
+                    cx.notify();
+                })
+                .is_err()
+            {
+                return;
+            }
+            let flag = Arc::clone(&cancelled);
+            let connected = crate::ask::on_thread("cloud-auth-poll", move || {
+                remotes.connect_onedrive(code, expected.as_deref(), || flag.load(Ordering::Acquire))
+            });
+            let result = connected.await;
+            if cancelled.load(Ordering::Acquire) {
+                return;
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.busy = false;
+                this.cloud_code = None;
+                this.cloud_cancel = None;
+                match result {
+                    Some(Ok(url)) => cx.emit(NetDialogEvent::RemoteConnected {
+                        place: RemotePlace {
+                            url: url.to_path(),
+                            key_file: None,
+                            other: serde_json::Map::new(),
+                        },
+                        save,
+                    }),
+                    other => {
+                        this.error = Some(
+                            other
+                                .and_then(Result::err)
+                                .map_or_else(
+                                    || "Could not connect OneDrive".to_owned(),
+                                    |e| e.to_string(),
+                                )
+                                .into(),
+                        )
                     }
                 }
                 cx.notify();
@@ -854,6 +991,11 @@ impl NetDialog {
     /// Title, intro line and OK button text.
     fn texts(&self) -> (String, String, String) {
         match &self.kind {
+            NetDialogKind::Cloud => (
+                "Connect OneDrive".into(),
+                "Read-only cloud drive. Files are downloaded only for previews.".into(),
+                "Connect".into(),
+            ),
             NetDialogKind::Login { share } => (
                 t!("net.login_title").into_owned(),
                 t!("net.login_intro", name = share.display()).into_owned(),
@@ -873,9 +1015,14 @@ impl NetDialog {
                 match self.protocol {
                     Protocol::Sftp => t!("net.sftp_intro").into_owned(),
                     Protocol::Ftp => t!("net.ftp_intro").into_owned(),
+                    Protocol::OneDrive => "Connect to your OneDrive with read-only access.".into(),
                     _ => t!("net.dav_intro").into_owned(),
                 },
-                t!("net.map_ok").into_owned(),
+                if self.protocol == Protocol::OneDrive {
+                    "Connect".into()
+                } else {
+                    t!("net.map_ok").into_owned()
+                },
             ),
             NetDialogKind::Map { .. } => (
                 t!("net.add_title").into_owned(),
@@ -907,6 +1054,7 @@ impl NetDialog {
                             Protocol::Sftp => t!("net.proto_sftp"),
                             Protocol::WebDav => t!("net.proto_dav"),
                             Protocol::Ftp => t!("net.proto_ftp"),
+                            Protocol::OneDrive => std::borrow::Cow::Borrowed("OneDrive"),
                         },
                     )
                 })
@@ -1256,6 +1404,14 @@ impl NetDialog {
     }
 
     fn render_remote_fields(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+        if self.protocol == Protocol::OneDrive {
+            return div().flex().flex_col().gap(theme::s_8())
+                .child(labeled("Application (client) ID",field(&self.host,window,cx)))
+                .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child("Use an app registered in Microsoft Entra for personal accounts with public client flows enabled and Files.Read permission."))
+                .children(self.cloud_code.as_ref().map(|code|div().flex().flex_col().gap(theme::s_8())
+                    .child(format!("Enter this code on Microsoft's sign-in page: {code}"))
+                    .child(Link::new("onedrive-sign-in","Open Microsoft sign-in").key_stop().on_click(|_,_,cx|cx.open_url("https://microsoft.com/devicelogin")))));
+        }
         let sftp = self.protocol == Protocol::Sftp;
         let login = matches!(self.kind, NetDialogKind::RemoteLogin { .. });
         let use_key = self.use_key && sftp;
@@ -1486,7 +1642,7 @@ impl Render for NetDialog {
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })
-            .child(
+            .when(self.protocol != Protocol::OneDrive, |d| d.child(
                 Checkbox::new(
                     "net-remember",
                     t!("net.remember").into_owned(),
@@ -1499,7 +1655,7 @@ impl Render for NetDialog {
                         cx.notify();
                     });
                 }),
-            )
+            ))
             .children(self.render_host_key())
             .children(self.render_insecure())
             .children(self.render_redirect())

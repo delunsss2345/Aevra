@@ -1288,12 +1288,58 @@ impl Sidebar {
         self.render_places(places, in_network_section, current, out, cx);
         let locations =
             crate::place_names::network_locations(SettingsStore::global(cx).read(cx), places);
-        for (path, label) in locations {
+        let (cloud, network): (Vec<_>, Vec<_>) = locations.into_iter().partition(|(path, _)| {
+            arke_core::remote::RemoteUrl::from_path(path).is_some_and(|u| u.scheme.is_cloud_drive())
+        });
+        for (path, label) in network {
             self.render_tree(
                 &path,
                 label,
                 None,
                 TreeIcon::Place(Icon::NetDrive),
+                0,
+                None,
+                current,
+                false,
+                out,
+                cx,
+            );
+        }
+        out.push(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(theme::s_8())
+                .py(theme::s_4())
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .font_weight(theme::FW_STRONG)
+                        .text_color(theme::text_muted())
+                        .child("Cloud Drives"),
+                )
+                .child(
+                    IconButton::new(
+                        "connect-cloud-drive",
+                        Icon::Plus,
+                        "Connect OneDrive".to_owned(),
+                    )
+                    .size(IconButtonSize::Compact)
+                    .into_div()
+                    .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                        cx.emit(SidebarEvent::Action(SidebarAction::ConnectCloud))
+                    }))
+                    .tooltip_below("Connect OneDrive"),
+                )
+                .into_any_element(),
+        );
+        for (path, label) in cloud {
+            self.render_tree(
+                &path,
+                label,
+                None,
+                TreeIcon::Place(Icon::Cloud),
                 0,
                 None,
                 current,
