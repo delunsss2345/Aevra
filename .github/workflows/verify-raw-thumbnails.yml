@@ -1,0 +1,49 @@
+name: RAW thumbnail verification
+on:
+  push:
+    branches: [verify/raw-thumbnails]
+permissions:
+  contents: read
+concurrency:
+  group: aevra-raw-thumbnails
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+      - name: Verify RAW format and thumbnail regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          rustc -Vv
+          cargo test --locked -p arke-formats --lib raw::tests -- --test-threads=1 *>&1 | Tee-Object out/raw-format.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p arke-core --lib thumbs::tests:: -- --test-threads=1 *>&1 | Tee-Object out/raw-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/raw-core.log -Pattern 'raw_thumbnail_uses_small_jpeg_and_preserves_rotation.*ok')) { throw 'RAW thumbnail regression not run' }
+      - name: Benchmark 100 and 1000 synthetic RAW thumbnails
+        shell: pwsh
+        run: |
+          cargo test --locked -p arke-core --lib benchmark_raw_thumbnail_directory -- --ignored --nocapture --test-threads=1 *>&1 | Tee-Object out/raw-benchmark.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (@(Select-String out/raw-benchmark.log -Pattern 'RAW_BENCH round=').Count -ne 24) { throw 'Missing benchmark samples' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-raw-thumbnail-logs
+          path: out/
+          if-no-files-found: warn
