@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path out -Force | Out-Null
-          cargo test --locked -p arke-remote --lib cloud::tests -- --test-threads=1 *>&1 | Tee-Object out/cloud-core.log
+          cargo test --locked -p arke-remote --features arke-core/test-support --lib cloud::tests -- --test-threads=1 *>&1 | Tee-Object out/cloud-core.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Select-String -Path out/cloud-core.log -Pattern 'test result: ok. 2 passed; 0 failed')) { throw 'Cloud core tests did not run' }
           $tests = @(

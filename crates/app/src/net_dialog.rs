@@ -1410,7 +1410,7 @@ impl NetDialog {
                 .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child("Use an app registered in Microsoft Entra for personal accounts with public client flows enabled and Files.Read permission."))
                 .children(self.cloud_code.as_ref().map(|code|div().flex().flex_col().gap(theme::s_8())
                     .child(format!("Enter this code on Microsoft's sign-in page: {code}"))
-                    .child(Link::new("onedrive-sign-in","Open Microsoft sign-in").key_stop().on_click(|_,_,cx|cx.open_url("https://microsoft.com/devicelogin")))));
+                    .child(crate::components::Link::new("onedrive-sign-in","Open Microsoft sign-in").key_stop().on_click(|_,_,cx|cx.open_url("https://microsoft.com/devicelogin")))));
         }
         let sftp = self.protocol == Protocol::Sftp;
         let login = matches!(self.kind, NetDialogKind::RemoteLogin { .. });
