@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Div, DragMoveEvent, Entity, EventEmitter,
@@ -305,6 +305,37 @@ fn quick_w() -> gpui::Pixels {
 fn quick_h() -> gpui::Pixels {
     crate::theme::height_for_text(88., 1., 14.)
 }
+/// A short, reversible hover on a Quick Access card. It has no task of its own: only visible
+/// transitions ask the window for another frame. Paths, not grid slots, identify cards.
+#[derive(Clone, Copy, Debug)]
+struct QuickHover {
+    from: f32,
+    over: bool,
+    started: Instant,
+}
+
+impl QuickHover {
+    fn new(from: f32, over: bool, now: Instant) -> Self {
+        Self {
+            from,
+            over,
+            started: now,
+        }
+    }
+
+    fn sample(self, now: Instant) -> (f32, bool) {
+        let elapsed = now.saturating_duration_since(self.started);
+        let target = if self.over { 1. } else { 0. };
+        let moving = elapsed < crate::motion::FAST && (self.from - target).abs() > f32::EPSILON;
+        if !moving {
+            return (target, false);
+        }
+        let t = elapsed.as_secs_f32() / crate::motion::FAST.as_secs_f32();
+        let t = crate::motion::ease_out_soft(t.clamp(0., 1.));
+        ((target - self.from).mul_add(t, self.from), true)
+    }
+}
+
 /// Drive and network card size.
 fn place_w() -> gpui::Pixels {
     crate::theme::width_for_text(260.)
@@ -533,6 +564,8 @@ pub(crate) struct HomePage {
     /// The custom icons of the favorites that have one (#274), as the sidebar's tiles show them;
     /// the other cards keep their glyph.
     favorite_images: HashMap<PathBuf, Arc<gpui::RenderImage>>,
+    /// Only hovered or fading Quick Access cards, cleared when the page is hidden.
+    quick_hover: HashMap<PathBuf, QuickHover>,
     /// Recently opened shares (`\\server\share`)
     shares: Vec<PathBuf>,
     /// Names given to mapped drives and network places (settings).
@@ -716,6 +749,7 @@ impl HomePage {
             places,
             favorites,
             favorite_images: HashMap::new(),
+            quick_hover: HashMap::new(),
             shares,
             names: crate::place_names::Names::new(),
             rename: None,
@@ -876,7 +910,39 @@ impl HomePage {
 
     /// The sidebar's favorites changed (reordered, renamed, added, removed).
     pub(crate) fn set_favorites(&mut self, favorites: Vec<Favorite>) {
+        self.quick_hover
+            .retain(|path, _| favorites.iter().any(|(p, ..)| p == path));
         self.favorites = favorites;
+    }
+
+    /// Drop transient hover state while another tab is displayed.
+    pub(crate) fn clear_quick_hover(&mut self) {
+        self.quick_hover.clear();
+    }
+
+    pub(crate) fn has_quick_hover(&self) -> bool {
+        !self.quick_hover.is_empty()
+    }
+
+    fn quick_hover_changed(&mut self, path: &Path, over: bool, now: Instant) -> bool {
+        let old = self.quick_hover.get(path).copied();
+        if old.is_some_and(|h| h.over) == over {
+            return false;
+        }
+        // Reversing midway begins at the currently drawn value, never at a snapped endpoint.
+        let from = old.map_or(0., |h| h.sample(now).0);
+        if !over && from <= f32::EPSILON {
+            self.quick_hover.remove(path);
+        } else {
+            self.quick_hover
+                .insert(path.to_path_buf(), QuickHover::new(from, over, now));
+        }
+        true
+    }
+
+    #[cfg(test)]
+    pub(crate) fn quick_hover_for_test(&self, path: &Path) -> Option<bool> {
+        self.quick_hover.get(path).map(|h| h.over)
     }
 
     /// The custom icons the favorites have, by folder: asked of the media cache by the workspace
@@ -1366,12 +1432,34 @@ impl HomePage {
         self.selected_card.as_deref() == Some(card_key(id).as_str())
     }
 
+    fn quick_card_icon(&self, path: &Path, icon: Icon, hover: f32) -> Div {
+        div()
+            .size(card_icon())
+            .flex_none()
+            .relative()
+            .top(theme::scaled_px(-2. * hover))
+            .child(match self.favorite_images.get(path) {
+                // The folder's own icon from its desktop.ini, in its own colors.
+                Some(image) => gpui::img(Arc::clone(image))
+                    .size(card_icon())
+                    .flex_none()
+                    .object_fit(gpui::ObjectFit::Contain)
+                    .into_any_element(),
+                None => crate::assets::place_visual(path, icon, card_icon(), theme::text_muted()),
+            })
+    }
+
+    #[expect(
+        clippy::too_many_lines,
+        reason = "card appearance and existing input handlers"
+    )]
     fn quick_card(
         &self,
         ix: usize,
         path: &Path,
         label: &str,
         icon: Icon,
+        now: Instant,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let dragged = self.cards.is_lifted(path) && cx.has_active_drag();
@@ -1382,6 +1470,25 @@ impl HomePage {
         };
         let card_id = format!("home-quick-{}", path.display());
         let selected = self.selected_card.as_deref() == Some(card_id.as_str());
+        let animation_on = crate::motion::enabled();
+        let animated = animation_on && !cx.has_active_drag();
+        let hover = if animated {
+            self.quick_hover.get(path).map_or(0., |h| h.sample(now).0)
+        } else {
+            0.
+        };
+        // The hitbox, icon source size and card grid never move. Only the icon's visual offset
+        // and card colors change; the pointer can leave and return without a layout jump.
+        let bg = if selected {
+            card_bg(true)
+        } else {
+            theme::blend(card_bg(false), theme::wash(), hover)
+        };
+        let border = if selected {
+            theme::line()
+        } else {
+            theme::blend(theme::line(), theme::line_strong(), hover * 0.5)
+        };
         // Known by its folder, not its place: after a reorder the card under the pointer is
         // another one, and its hover and tooltip must not carry over.
         let card = div()
@@ -1396,19 +1503,23 @@ impl HomePage {
             .justify_center()
             .gap(theme::s_8())
             .rounded(theme::r_8())
-            .bg(card_bg(selected))
+            .bg(bg)
             .border_1()
-            .border_color(theme::line())
-            .when(!selected, |d| d.hover(|s| s.bg(theme::wash())))
-            .child(match self.favorite_images.get(path) {
-                // The folder's own icon from its desktop.ini, in its own colors.
-                Some(image) => gpui::img(Arc::clone(image))
-                    .size(card_icon())
-                    .flex_none()
-                    .object_fit(gpui::ObjectFit::Contain)
-                    .into_any_element(),
-                None => crate::assets::place_visual(path, icon, card_icon(), theme::text_muted()),
+            .border_color(border)
+            .when(!animated && !selected, |d| d.hover(|s| s.bg(theme::wash())))
+            .when(animation_on, |d| {
+                let path = path.to_path_buf();
+                d.on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                    if this.quick_hover_changed(
+                        &path,
+                        *over && !cx.has_active_drag(),
+                        Instant::now(),
+                    ) {
+                        cx.notify();
+                    }
+                }))
             })
+            .child(self.quick_card_icon(path, icon, hover))
             .child(
                 div()
                     .max_w_full()
@@ -2084,11 +2195,25 @@ impl Render for HomePage {
             let items = Some(self.favorites.len());
             self.section(HomePart::Favorites, quick_folded, items, cx)
         });
+        let now = Instant::now();
+        if !favorites_shown || quick_folded || !crate::motion::enabled() || cx.has_active_drag() {
+            self.clear_quick_hover();
+        } else if self.has_quick_hover() {
+            let mut moving = false;
+            self.quick_hover.retain(|_, hover| {
+                let (value, live) = hover.sample(now);
+                moving |= live;
+                live || value > 0.
+            });
+            if moving {
+                window.request_animation_frame();
+            }
+        }
         let quick: Vec<AnyElement> = if favorites_shown && !quick_folded {
             self.favorites
                 .iter()
                 .enumerate()
-                .map(|(ix, (path, label, icon))| self.quick_card(ix, path, label, *icon, cx))
+                .map(|(ix, (path, label, icon))| self.quick_card(ix, path, label, *icon, now, cx))
                 .collect()
         } else {
             Vec::new()
@@ -2342,6 +2467,21 @@ mod tests {
 
     use super::*;
     use crate::shell::KnownFolder;
+
+    #[test]
+    fn quick_hover_reverses_without_jumping_and_stops_at_the_endpoint() {
+        let start = Instant::now();
+        let fade_in = QuickHover::new(0., true, start);
+        assert_eq!(fade_in.sample(start), (0., true));
+        let mid = start + crate::motion::FAST / 2;
+        let (value, moving) = fade_in.sample(mid);
+        assert!((0. < value && value < 1.) && moving);
+        let fade_out = QuickHover::new(value, false, mid);
+        assert_eq!(fade_out.sample(mid), (value, true));
+        assert_eq!(fade_out.sample(mid + crate::motion::FAST), (0., false));
+        assert_eq!(fade_in.sample(start + crate::motion::FAST), (1., false));
+        assert_eq!(QuickHover::new(0., false, start).sample(start), (0., false));
+    }
 
     fn place(label: &str, path: &str, kind: PlaceKind) -> Place {
         Place {
