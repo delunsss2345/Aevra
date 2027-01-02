@@ -1,0 +1,227 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f8fc"><meta name="description" content="Use Aevra as the default folder and drive opener on Windows, and safely restore the previous file manager."><title>Set Aevra as default · Aevra</title><link rel="canonical" href="https://aevra.me/default/"><link rel="icon" href="/assets/aevra-mark.svg" type="image/svg+xml"><style>@font-face{font-family:Manrope;src:url(/assets/manrope.woff);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.65 'Segoe UI',system-ui,sans-serif;color:#152941;background:#fff}
+a{color:#155da3;text-underline-offset:4px}
+header,footer,.brand,nav,.row,.bar{display:flex;align-items:center;gap:20px}
+header,footer{max-width:1140px;width:90%;margin:auto;justify-content:space-between;font-size:14px;flex-wrap:wrap;padding:20px 0}
+header a,footer a{text-decoration:none;color:inherit}
+a:hover{text-decoration:underline}
+.brand{font:700 22px Manrope,sans-serif;letter-spacing:-1px;gap:9px}
+nav{gap:4px;background:#edf3fa;padding:4px;border-radius:24px;font-weight:600}
+nav a{padding:5px 14px;border-radius:20px}
+body:not(:has(#vietnamese:target)) nav a:first-child,body:has(#vietnamese:target) nav a:last-child{background:white;box-shadow:0 1px 5px #21497224}
+main{scroll-margin-top:100px}
+h1,h2,h3{font:700 30px/1.22 Manrope,'Segoe UI',sans-serif;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(35px,5vw,66px);max-width:900px;margin:13px auto 18px;line-height:1.09;letter-spacing:-.055em}
+.label{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:#245a8d;font-weight:700}
+article{width:min(90%,800px);margin:54px auto 84px}
+ol{list-style:none;padding:0;margin:0}
+li{padding:0 0 46px 68px;position:relative}
+li:before{content:attr(data-n);position:absolute;left:0;top:-2px;background:#e3f0ff;border-radius:50%;color:#175489;font-weight:650;width:44px;line-height:44px;text-align:center}
+li:not(:last-child):after{content:'';position:absolute;left:21px;top:54px;bottom:12px;width:1px;background:#dce7f1}
+p{color:#455a70;margin:12px 0 16px}
+strong,summary{color:#172e48}
+details{border-bottom:1px solid #dde6ee;padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+summary::marker{color:#4781b9}
+img{max-width:100%;display:block}
+article img{border-radius:12px;border:1px solid #21375917}
+.row{justify-content:space-between;gap:34px}
+.menu{position:relative;flex:0 0 240px}
+.menu:after{pointer-events:none;content:'';position:absolute;inset:29% 4% 42% 4%;border-radius:8px;box-shadow:0 0 0 2px #2568bb,0 0 0 4px #ffffffab}
+figure{margin:22px 0 0}
+figcaption{font-size:15px;margin-top:10px;color:#465f78}
+.bar{background:#f0f6fb;justify-content:space-between;border-radius:14px;padding:18px 22px;font-size:15px}
+.bar b,button{font:600 14px 'Segoe UI',sans-serif;white-space:nowrap;border-radius:8px;padding:9px 15px;background:white;border:1px solid #c7d7e6}
+button{cursor:pointer;color:#154f88}
+button:hover{background:#e4efff}
+section{border-top:1px solid #dbe5ee;padding-top:38px;margin-bottom:38px}
+section h2{margin-bottom:12px}
+code{font-size:.91em;overflow-wrap:anywhere}
+footer{border-top:1px solid #dde6ee;justify-content:start;color:#456078}
+footer a:first-child{margin-right:auto}
+@media(prefers-reduced-motion:no-preference){main{animation:arrive .4s ease-out}@keyframes arrive{from{opacity:.4;transform:translateY(6px)}}}
+@media(max-width:680px){body{font-size:16px}header,footer{gap:10px;font-size:13px}nav a{padding:5px 9px}.hero{padding:36px 14px 66px;border-radius:18px}h2{font-size:24px}li{padding:0 0 36px}li:before{width:32px;line-height:32px;top:0}li h2{padding:2px 0 0 43px;min-height:34px}li:after{display:none}.row{display:block}.menu{max-width:260px}.bar{flex-wrap:wrap;padding:14px;gap:10px}article{margin:36px auto}.brand{font-size:19px}}
+
+body{background:linear-gradient(#edf6ff,white 950px) no-repeat}
+#english,#vietnamese{position:absolute;top:0}
+body:not(:has(#vietnamese:target)) .vi,body:has(#vietnamese:target) .en,[hidden]{display:none!important}
+.intro{text-align:center;padding:clamp(10px,3vh,36px) 15px 30px}
+h1{font-size:clamp(32px,4vw,55px);max-width:1060px;margin:8px auto 0}
+.viewer{width:min(94%,980px,max(740px,119vh));margin:auto}
+.player{position:relative;overflow:hidden;background:#11243a;border-radius:20px;box-shadow:0 24px 48px -23px #14386461,0 0 0 1px #20426d1c;isolation:isolate}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#101923}
+.player:fullscreen{display:flex;flex-direction:column;justify-content:center;border-radius:0;background:#101923}
+.player:fullscreen video{min-height:0;flex:1}
+button{cursor:pointer}
+.launch{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;background:#13294712;border:0;border-radius:0;transition:background .2s}
+.launch:hover{background:#13294705}
+.launch>span{display:flex;align-items:center;gap:12px;color:white;font-size:17px;padding:18px 24px;background:#10253df2;box-shadow:0 8px 28px #182e5655;border:1px solid #ffffff70;border-radius:40px;transition:transform .25s}
+.launch:hover>span{transform:scale(1.04)}
+.launch:focus-visible{outline-offset:-6px}
+.launch small{color:#cae0f9;font-weight:400;font-size:15px}
+.controls{display:flex;align-items:center;gap:8px;background:#101e30;color:#fff;padding:3px 12px}
+.controls button,.controls a{display:grid;place-items:center;border:0;background:none;color:inherit;padding:0;width:40px;height:40px;border-radius:50%;flex:none}
+.controls button:hover,.controls a:hover{background:#ffffff22}
+.controls input{flex:1;accent-color:#a6d4ff;min-width:32px;height:34px;cursor:pointer}
+.controls output{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0 16px}
+.chapters button{text-align:left;background:none;border:0;border-top:3px solid #dce7f2;border-radius:0;padding:12px 0;color:#44586d;white-space:normal;font-size:15px;line-height:1.45}
+.chapters button:hover,.chapters button[aria-current]{color:#155da3;border-color:#3587ce}
+.chapters small{font-weight:400;margin-right:8px;font-variant-numeric:tabular-nums}
+.note{text-align:center;font-size:14px;color:#536881}
+.note a{margin-inline-start:12px}
+article{border-top:1px solid #dbe5ee;padding-top:44px}
+@media(max-width:760px){.chapters{grid-template-columns:repeat(2,1fr);gap:8px 16px;margin-top:20px}.chapters button{font-size:14px;padding:8px 0}.launch>span{font-size:15px;gap:8px;padding:12px 16px}.player{border-radius:12px}.controls{gap:3px;padding:2px 5px}.controls button,.controls a{width:32px}.controls output{font-size:11px}.note a{display:block;margin:8px 0}.intro{padding:14px 15px 24px}.note{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){.launch:hover>span{transform:none}}
+
+</style></head><body><span id="english"></span><span id="vietnamese" lang="vi"></span><header><a class="brand" href="/"><img width="32" height="32" src="/assets/aevra-mark.svg" alt="">Aevra</a><nav aria-label="Language"><a href="#english">English</a><a href="#vietnamese" lang="vi">Tiếng Việt</a></nav></header><main>
+<div class="intro">
+<span class="label"><span class="en">Windows guide</span><span class="vi" lang="vi">Hướng dẫn cho Windows</span></span>
+<h1><span class="en">Open folders in Aevra by default</span><span class="vi" lang="vi">Đặt Aevra làm ứng dụng mở thư mục mặc định</span></h1>
+</div>
+<div class="viewer">
+<div class="player">
+<video width="1920" height="1080" preload="none" controls muted playsinline poster="/assets/guide/cover.webp" src="/assets/guide/Aevra-Default.mp4" aria-label="Aevra · Settings → Integration → Make default"></video>
+<button class="launch" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4L20 12L6 20Z"/></svg><span class="en">Watch guide</span><span class="vi" lang="vi">Xem hướng dẫn</span><small>0:17</small></span></button>
+<div class="controls" hidden>
+<button class="toggle" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4L20 12L6 20Z"/></svg></button>
+<button class="restart" aria-label="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.4 10A9 9 0 1 1 5 18"/></svg></button>
+<input aria-label="Seek" type="range" min="0" max="17" step=".01" value="0">
+<output>0:00 / 0:17</output>
+<a href="/assets/guide/Aevra-Default.mp4" download aria-label="Download MP4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg></a>
+<button class="full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+</div>
+</div>
+<p class="error" hidden role="alert"><span class="en">Can’t play the guide here?</span><span class="vi" lang="vi">Không phát được video?</span> <a href="/assets/guide/Aevra-Default.mp4"><span class="en">Open the MP4</span><span class="vi" lang="vi">Mở bản MP4</span></a></p>
+<div class="chapters" hidden>
+<button data-time="2"><small>0:02</small><span class="en">Settings</span><span class="vi" lang="vi">Cài đặt</span></button>
+<button data-time="4"><small>0:04</small><span class="en">Integration</span><span class="vi" lang="vi">Tích hợp</span></button>
+<button data-time="6"><small>0:06</small><span class="en">Make default</span><span class="vi" lang="vi">Đặt mặc định</span></button>
+<button data-time="12"><small>0:12</small><span class="en">Test a folder</span><span class="vi" lang="vi">Mở thử thư mục</span></button>
+</div>
+<p class="note"><span class="en">Animated walkthrough for the installed Windows app.</span><span class="vi" lang="vi">Video mô phỏng thao tác trên bản cài đặt Windows.</span><a href="/assets/guide/Aevra-Default.mp4" download><span class="en">Save video</span><span class="vi" lang="vi">Tải video</span> ↓</a></p>
+</div><article lang="en" class="en"><ol>
+<li data-n="1"><h2>Install Aevra</h2>
+<p>Download the <strong>Setup EXE</strong> from <a href="https://github.com/delunsss2345/Aevra/releases">GitHub Releases</a> and run the installer. If you already installed Aevra this way, skip to step 2.</p>
+<details><summary>How do I know if I’m using portable mode?</summary>
+<p>Check <strong>Settings → General</strong>. If you see “Portable mode” as shown below, this copy can’t change folder defaults. Close it and launch the copy installed with Setup.</p>
+<a href="/assets/guide/portable.webp"><img src="/assets/guide/portable.webp" alt="General — Portable mode"></a></details></li>
+<li data-n="2"><div class="row"><div><h2>Open Integration</h2><p>In Aevra, click the sliders at the bottom left to open <strong>Settings</strong>. Choose <strong>Integration</strong> just below Keyboard shortcuts.</p></div><div class="menu"><img src="/assets/guide/settings.webp" alt="Settings → Integration"></div></div></li>
+<li data-n="3"><h2>Choose Make default</h2>
+<p>Under <strong>Windows</strong>, find the first row and select <strong>Make default</strong>. Aevra saves your previous settings first. Only your Windows account is affected.</p>
+<div class="bar"><strong>Open folders in Aevra</strong><b>Make default</b></div>
+<figure><a href="/assets/guide/registered.webp"><img src="/assets/guide/registered.webp" alt="Integration → Open folders in Aevra → Restore previous"></a>
+<figcaption>Already see <strong>Restore previous</strong>? You’re done. Double-click a folder on your desktop to check.</figcaption></figure></li></ol>
+<section><h2>Switch back</h2>
+<p>Go to <strong>Settings → Integration → Restore previous</strong>. Do this before moving or uninstalling Aevra.</p>
+<details><summary>I can’t open Settings</summary>
+<p>Close Aevra. Open PowerShell in the Aevra installation folder and run this command.</p>
+<div class="bar"><code>.\Aevra.exe --aevra-restore-folders</code><button hidden>Copy</button></div>
+<p>If this fails, keep the installation and backup intact and <a href="https://github.com/delunsss2345/Aevra/issues">report the error</a>. Avoid manual registry edits.</p></details>
+<details><summary>Why does Win + E still open File Explorer?</summary>
+<p>Only ordinary folder and drive opens change. Windows still handles Win + E, explicit Explorer commands, virtual system folders and Open or Save dialogs in other apps.</p></details>
+<details><summary>Aevra is missing from Installed apps</summary>
+<p>Some previews skip this entry and the Start menu shortcut. Launch <code>Aevra.exe</code> from the installation folder. To uninstall, restore the previous setting first, then run <code>Uninstall-Aevra.exe</code> in that folder.</p></details></section>
+<a href="/#download">← Back to downloads</a></article><article lang="vi" class="vi"><ol>
+<li data-n="1"><h2>Cài đặt Aevra</h2>
+<p>Tải <strong>Setup EXE</strong> từ <a href="https://github.com/delunsss2345/Aevra/releases">GitHub Releases</a> rồi chạy bộ cài. Nếu đã cài bằng cách này, bạn có thể chuyển sang bước 2.</p>
+<details><summary>Làm sao biết mình đang dùng bản Portable?</summary>
+<p>Mở <strong>Settings → General</strong>. Nếu có dòng “Portable mode” như bên dưới, bản này không thể đổi ứng dụng mở thư mục. Hãy đóng bản Portable và mở bản đã cài bằng Setup.</p>
+<a href="/assets/guide/portable.webp"><img src="/assets/guide/portable.webp" alt="General — Portable mode"></a></details></li>
+<li data-n="2"><div class="row"><div><h2>Mở mục Integration</h2><p>Trong Aevra, bấm biểu tượng thanh trượt ở góc dưới bên trái để mở <strong>Settings</strong>. Chọn <strong>Integration</strong> ngay dưới Keyboard shortcuts.</p></div><div class="menu"><img src="/assets/guide/settings.webp" alt="Settings → Integration"></div></div></li>
+<li data-n="3"><h2>Chọn Make default</h2>
+<p>Trong phần <strong>Windows</strong>, tìm dòng đầu tiên và bấm <strong>Make default</strong>. Aevra sao lưu thiết lập cũ và chỉ thay đổi cách mở thư mục cho tài khoản Windows của bạn.</p>
+<div class="bar"><strong>Open folders in Aevra</strong><b>Make default</b></div>
+<figure><a href="/assets/guide/registered.webp"><img src="/assets/guide/registered.webp" alt="Integration → Open folders in Aevra → Restore previous"></a>
+<figcaption>Nếu thấy <strong>Restore previous</strong> như trong ảnh, bạn đã đặt mặc định thành công. Nhấp đúp vào một thư mục trên màn hình desktop để kiểm tra.</figcaption></figure></li></ol>
+<section><h2>Khôi phục ứng dụng trước đó</h2>
+<p>Vào <strong>Settings → Integration → Restore previous</strong>. Hãy thực hiện bước này trước khi di chuyển hoặc gỡ Aevra.</p>
+<details><summary>Không mở được Settings</summary>
+<p>Đóng Aevra. Mở PowerShell trong thư mục cài đặt Aevra rồi chạy lệnh sau.</p>
+<div class="bar"><code>.\Aevra.exe --aevra-restore-folders</code><button hidden>Sao chép</button></div>
+<p>Nếu gặp lỗi, giữ nguyên thư mục cài đặt cùng bản sao lưu và <a href="https://github.com/delunsss2345/Aevra/issues">báo lỗi</a>. Không chỉnh Registry thủ công.</p></details>
+<details><summary>Vì sao Win + E vẫn mở File Explorer?</summary>
+<p>Aevra chỉ thay đổi cách mở thư mục và ổ đĩa thông thường. Windows vẫn xử lý Win + E, lệnh gọi trực tiếp Explorer, thư mục hệ thống ảo và hộp thoại mở hoặc lưu tệp của ứng dụng khác.</p></details>
+<details><summary>Không thấy Aevra trong Installed apps</summary>
+<p>Một số bản thử nghiệm không tạo mục này hoặc lối tắt trong Start. Mở <code>Aevra.exe</code> từ thư mục cài đặt. Để gỡ, hãy khôi phục thiết lập cũ rồi chạy <code>Uninstall-Aevra.exe</code> trong cùng thư mục.</p></details></section>
+<a href="/#download">← Quay lại trang tải xuống</a></article></main><footer><a href="/">Aevra</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://github.com/delunsss2345/Aevra/issues">GitHub Issues</a></footer>
+<script>if(navigator.clipboard)document.querySelectorAll('.bar button').forEach(b=>{
+b.hidden=false
+const label=b.textContent
+b.onclick=async()=>{const code=b.previousElementSibling
+try{await navigator.clipboard.writeText(code.textContent);b.textContent=label==='Copy'?'Copied':'Đã chép';setTimeout(()=>b.textContent=label,1800)}
+catch{getSelection().selectAllChildren(code);b.textContent='Ctrl + C'}}
+})
+const one=s=>document.querySelector(s)
+const player=one('.player'),film=one('video'),launch=one('.launch'),controls=one('.controls'),toggle=one('.toggle'),seek=one('input'),full=one('.full'),chapters=[...document.querySelectorAll('[data-time]')]
+const playIcon=toggle.innerHTML
+const vi=()=>location.hash==='#vietnamese'
+function label(el,en,vn){el.title=vi()?vn:en;el.setAttribute('aria-label',el.title)}
+function state(){
+ toggle.innerHTML=film.paused?playIcon:'<svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:4"><path d="M8 5V19M16 5V19"/></svg>'
+ if(film.paused)label(toggle,'Play','Phát')
+ else label(toggle,'Pause','Tạm dừng')
+ if(document.fullscreenElement)label(full,'Exit full screen','Thoát toàn màn hình')
+ else label(full,'Full screen','Toàn màn hình')
+}
+function translate(){
+ document.documentElement.lang=vi()?'vi':'en'
+ label(seek,'Seek','Tua video')
+ label(one('.restart'),'Replay','Phát lại')
+ label(one('.controls a'),'Download MP4','Tải MP4')
+ state()
+}
+function update(){
+ const t=film.currentTime
+ seek.value=t
+ one('output').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:17'
+ chapters.forEach((el,i)=>{
+  if(t>=Number(el.dataset.time)&&t<Number(chapters[i+1]?.dataset.time||18))el.setAttribute('aria-current','step')
+  else el.removeAttribute('aria-current')
+ })
+}
+function fail(){
+ launch.hidden=true
+ controls.hidden=true
+ film.controls=true
+ one('.error').hidden=false
+}
+async function play(at){
+ launch.hidden=true
+ controls.hidden=false
+ one('.error').hidden=true
+ film.controls=false
+ try{
+  if(film.error)film.load()
+  if(at!=null)film.currentTime=at
+  await film.play()
+ }catch(e){if(e.name!=='AbortError')fail()}
+}
+function flip(){if(film.paused)play();else film.pause()}
+launch.onclick=()=>{play(0);toggle.focus({preventScroll:true})}
+toggle.onclick=flip
+film.onclick=()=>{if(!film.controls)flip()}
+one('.restart').onclick=()=>play(0)
+seek.oninput=()=>{film.currentTime=Number(seek.value);update()}
+film.onplay=film.onpause=state
+film.ontimeupdate=update
+film.onerror=fail
+film.onended=()=>{update();state();if(!document.fullscreenElement){launch.hidden=false;controls.hidden=true}}
+chapters.forEach(el=>el.onclick=()=>play(Number(el.dataset.time)))
+full.hidden=!document.fullscreenEnabled&&!film.webkitEnterFullscreen
+full.onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen()
+  else if(document.fullscreenEnabled)await player.requestFullscreen()
+  else film.webkitEnterFullscreen()
+ }catch{film.controls=true;controls.hidden=true}
+}
+document.addEventListener('fullscreenchange',state)
+window.addEventListener('hashchange',translate)
+translate()
+one('.chapters').hidden=false
+film.controls=false
+launch.hidden=false
+</script></body></html>
