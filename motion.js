@@ -173,6 +173,7 @@
       [7.12,0,pos(0,32,.74)],[12.2,0,pos(0,48,.84)],[13.12,1],[17.3,1],[18.15,0,pos(0,80,.74)]]);
     track(one('.film-drawer'),[[12.45,0,pos(375,0)],[13.56,1]]);
     const nodes=all('.film-item');
+    nodes[5].classList.add('moving-photo');
     nodes.forEach((el,i)=>{
       const x=191+i%5*148, y=27+Math.floor(i/5)*158;
       el.style.left=x+'px';el.style.top=y+'px';
@@ -253,6 +254,10 @@
     if(playing)hideTimer=setTimeout(()=>tour.classList.add('clean'),1650);
   }
   function play(on) {
+    if(!on && playing) {
+      // Capture the compositor's position even when the last animation frame ran late.
+      seek(tracks[0].currentTime ?? ms);
+    }
     playing=on;
     pause.setAttribute('aria-label',on?'Pause':'Play');
     pause.innerHTML=on?'<svg viewBox="0 0 20 20" width="18" aria-hidden="true" fill="currentColor"><path d="M4 3H8V17H4ZM12 3H16V17H12Z"/></svg>':'▶';
@@ -278,8 +283,14 @@
   });
   one('.exit-tour').onclick=()=>tour.close();
   pause.onclick=()=>play(!playing);
-  one('.replay').onclick=()=>{seek(0);play(true)};
-  scrub.oninput=()=>{play(false);seek(Number(scrub.value)*1000)};
+  function restart() {
+    seek(0);
+    play(true);
+    clearTimeout(hideTimer);
+    tour.classList.add('clean');
+  }
+  one('.replay').onclick=restart;
+  scrub.oninput=()=>{const value=Number(scrub.value);play(false);seek(value*1000)};
   full.hidden=!document.fullscreenEnabled;
   full.onclick=async()=>{
     try { if(document.fullscreenElement) await document.exitFullscreen();else {await document.documentElement.requestFullscreen();ownsFullscreen=true} }
@@ -292,12 +303,14 @@
   tour.onpointerdown=controls;
   tour.onkeydown=e=>{
     controls();
-    if(e.key===' '&&e.target!==scrub){e.preventDefault();play(!playing)}
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key===' '){e.preventDefault();if(!e.repeat) play(!playing)}
+    if(e.key==='r'||e.key==='R'){e.preventDefault();if(!e.repeat) restart()}
     if(e.key==='f'||e.key==='F')full.click();
     if(e.key==='Tab')play(false);
   };
   all('[data-tour]').forEach(btn=>{btn.hidden=false;btn.onclick=openTour});
-  const hashTour=()=>{if(location.hash==='#tour')openTour()};
+  const hashTour=()=>{if(location.hash==='#tour')openTour();else if(tour.open)tour.close()};
   window.addEventListener('hashchange',hashTour);
   hashTour();
 })();

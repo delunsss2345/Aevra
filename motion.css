@@ -178,3 +178,11 @@ html:has(#tour[open]) {overflow:hidden}
   .stage.ready a:hover img {scale:1}
 }
 
+.film-item.moving-photo {z-index:2}
+.film-item.moving-photo.featured {box-shadow:0 8px 24px #183c611a}
+#tour.clean :is(.transport,.exit-tour) {transition:none}
+#tour .transport input:focus-visible {outline:2px solid white;outline-offset:1px;border-radius:10px}
+@media(max-width:360px) {
+  .showcase .showcase-heading { gap:6px }
+  .showcase-heading .watch {padding-inline:7px}
+}
