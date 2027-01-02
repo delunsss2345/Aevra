@@ -1,4 +1,6 @@
-# Contributing
+# Contributing — upstream Arke reference
+
+> Aevra is an independent fork. The guide below preserves the original Arke development and contribution policy. For Aevra, see [the current contribution entry point](../../.github/CONTRIBUTING.md).
 
 <p align="center"><b>English</b> · <a href="CONTRIBUTING.zh-CN.md">简体中文</a> · <a href="CONTRIBUTING.zh-TW.md">繁體中文</a> · <a href="CONTRIBUTING.ja.md">日本語</a> · <a href="CONTRIBUTING.de.md">Deutsch</a> · <a href="CONTRIBUTING.es.md">Español</a> · <a href="CONTRIBUTING.pt-BR.md">Português (Brasil)</a> · <a href="CONTRIBUTING.ru.md">Русский</a> · <a href="CONTRIBUTING.fr.md">Français</a> · <a href="CONTRIBUTING.ko.md">한국어</a></p>
 
@@ -99,14 +101,14 @@ Ground rules for the code:
   compare it with the last frame's (compare a revision or the fields in place).
 - Buttons, switches, checkboxes, links, cards, menu rows, dropdown lists and dialogs come from
   `arke_ui::components`, not a local copy in the module that needs one; a look they don't have
-  yet is added there as a variant ([docs/architecture.md](docs/architecture.md#components)).
+  yet is added there as a variant ([docs/architecture.md](../architecture.md#components)).
 - Colors, sizes, type, motion, focus and copy follow the design rules in
-  [docs/design.md](docs/design.md).
+  [docs/design.md](../design.md).
 - How the crates depend on each other, the shared helpers to use instead of a new copy, and what
-  the source checks enforce: [docs/architecture.md](docs/architecture.md).
+  the source checks enforce: [docs/architecture.md](../architecture.md).
 - GPUI's code in `third_party/` changes only with a patch in `third_party/patches/`
   (`cargo xtask gpui-patches export`, then `check`; see
-  [third_party/README.md](third_party/README.md)).
+  [third_party/README.md](../../third_party/README.md)).
 - Code, comments, log messages and tests are in English.
 
 ## Adding a language

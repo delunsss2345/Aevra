@@ -1,7 +1,7 @@
 # Architecture
 
 How the workspace is split, which way the crates depend on each other, and the rules that keep
-it that way. [CONTRIBUTING.md](../CONTRIBUTING.md) has the ground rules for the code itself, and
+it that way. [CONTRIBUTING.md](contributing/CONTRIBUTING.md) has the ground rules for the code itself, and
 [design.md](design.md) the design rules: which token, component and motion goes with which role.
 
 ## Crates

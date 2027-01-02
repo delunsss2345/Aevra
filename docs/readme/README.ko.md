@@ -1,4 +1,18 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke 로고"></p>
+# Aevra
+
+<p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <b>한국어</b> · <a href="README.vi.md">Tiếng Việt</a></p>
+
+Aevra는 Arke를 기반으로 Finder에서 영감을 받은 독립적인 Windows 파일 관리자입니다. 프리뷰는 밝고 반투명한 인터페이스와 Rust 네이티브 파일 작업을 제공합니다. 최신 버전, 제한 사항 및 측정 결과는 영어 README에서 확인하세요.
+
+[Website](https://aevra.me/) · [GitHub Releases](https://github.com/delunsss2345/Aevra/releases) · [README (English)](../../README.md) · [AGPL-3.0](../../LICENSE)
+
+![Aevra](../screenshots/glass-list.webp)
+
+---
+
+> **Arke — upstream reference.** 아래는 원본 Arke 프로젝트의 참고 자료입니다. 현재 Aevra의 기능이나 다운로드를 설명하지 않습니다.
+
+<p align="center"><img src="../../crates/app/assets/brand/arke.svg" width="96" alt="Arke 로고"></p>
 
 <h1 align="center">Arke</h1>
 
@@ -12,7 +26,7 @@ GPU 렌더링, Rust로 작성, 작은 exe 하나.</p>
   <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub 별"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 및 11">
   <a href="#linux-미리-보기"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux(베타)"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -20,11 +34,10 @@ GPU 렌더링, Rust로 작성, 작은 exe 하나.</p>
   <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar, Windows: 주간 급상승 1위"></picture></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <b>한국어</b></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="미리 보기 창과 바로 가기 메뉴가 열린 폴더를 표시하는 Arke">
+  <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/hero-dark.webp">
+  <img src="../../.github/assets/hero.webp" alt="미리 보기 창과 바로 가기 메뉴가 열린 폴더를 표시하는 Arke">
 </picture>
 
 <div align="center">
@@ -66,7 +79,7 @@ GPU 렌더링, Rust로 작성, 작은 exe 하나.</p>
 - **여러 폴더를 동시에 다루는 작업에 맞게 만들었습니다.** 탭은 세로 사이드바에 있고,
   작업 영역은 클릭 한 번으로 바꾸며, 폴더 두 개를 나란히 볼 수 있습니다.
 - **시스템에 안전합니다.** 요청하지 않는 한 Windows에서 아무것도 바뀌지 않습니다
-  ([바뀔 수 있는 것과 되돌리는 방법](docs/system-changes.md), 영어). 다른 프로그램의 셸 확장은
+  ([바뀔 수 있는 것과 되돌리는 방법](../system-changes.md), 영어). 다른 프로그램의 셸 확장은
   별도의 프로세스에서 실행되므로 결함이 있는 확장이 Arke를 중단시킬 수 없습니다.
 
 Arke가 도움이 되었다면 GitHub에서 ⭐를 눌러 다른 사람들이 찾을 수 있게 도와주세요.
@@ -75,24 +88,24 @@ Arke가 도움이 되었다면 GitHub에서 ⭐를 눌러 다른 사람들이 �
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="도구 모음의 삭제 단추를 레이아웃 편집기의 휴지통으로 끌어 놓는 모습"></picture><br><b>레이아웃 편집기</b><br>도구 모음의 단추와 사이드바의 섹션을 창에서 바로 끌어 옮기고, 쓰지 않는 것은 숨길 수 있습니다.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="사진 보기를 스크롤하는 모습. 옆에 월과 연도가 표시됨"></picture><br><b>사진 보기</b><br>사진을 각자의 비율대로, 잘라 내지 않고 표시하며, 옆에 월과 연도가 나타납니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/layout-editor-dark.webp"><img src="../../.github/assets/layout-editor.webp" alt="도구 모음의 삭제 단추를 레이아웃 편집기의 휴지통으로 끌어 놓는 모습"></picture><br><b>레이아웃 편집기</b><br>도구 모음의 단추와 사이드바의 섹션을 창에서 바로 끌어 옮기고, 쓰지 않는 것은 숨길 수 있습니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/photos-dark.webp"><img src="../../.github/assets/photos.webp" alt="사진 보기를 스크롤하는 모습. 옆에 월과 연도가 표시됨"></picture><br><b>사진 보기</b><br>사진을 각자의 비율대로, 잘라 내지 않고 표시하며, 옆에 월과 연도가 나타납니다.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="나란히 놓인 두 폴더. 왼쪽은 자세히 보기, 오른쪽은 아이콘 보기"></picture><br><b>분할 보기</b><br>폴더 두 개를 나란히 놓고 동기화하여 탐색하거나 비교합니다. 탭을 위쪽에 두면 양쪽에 각각의 탭이 있습니다.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="Markdown 파일을 표시하는 빠른 미리 보기"></picture><br><b>빠른 미리 보기</b><br>Space 키로 이미지, 카메라 RAW 파일, PDF, Office, Markdown, 코드, 압축 파일, 동영상, 오디오를 미리 봅니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/split-view-dark.webp"><img src="../../.github/assets/split-view.webp" alt="나란히 놓인 두 폴더. 왼쪽은 자세히 보기, 오른쪽은 아이콘 보기"></picture><br><b>분할 보기</b><br>폴더 두 개를 나란히 놓고 동기화하여 탐색하거나 비교합니다. 탭을 위쪽에 두면 양쪽에 각각의 탭이 있습니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/quick-look-dark.webp"><img src="../../.github/assets/quick-look.webp" alt="Markdown 파일을 표시하는 빠른 미리 보기"></picture><br><b>빠른 미리 보기</b><br>Space 키로 이미지, 카메라 RAW 파일, PDF, Office, Markdown, 코드, 압축 파일, 동영상, 오디오를 미리 봅니다.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/tags-dark.webp"><img src=".github/assets/tags.webp" alt="태그에 포인터를 올리면 그 태그가 붙은 파일이 두드러지는 모습"></picture><br><b>태그</b><br>파일이나 폴더에 끌어다 놓거나 메뉴에서 몇 개든 붙일 수 있습니다. 태그에 포인터를 올리면 어떤 항목에 붙어 있는지 보이고, 태그로 검색할 수도 있습니다.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.webp"><img src=".github/assets/search.webp" alt="이름을 입력하는 동안 컴퓨터 전체의 결과가 표시되는 모습"></picture><br><b>검색</b><br>입력하는 대로 폴더 또는 컴퓨터 전체를 검색하며, 종류, 크기, 날짜 필터와 파일 내용 검색을 지원합니다(<a href="docs/search.md">검색 구문</a>, 영어).</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/tags-dark.webp"><img src="../../.github/assets/tags.webp" alt="태그에 포인터를 올리면 그 태그가 붙은 파일이 두드러지는 모습"></picture><br><b>태그</b><br>파일이나 폴더에 끌어다 놓거나 메뉴에서 몇 개든 붙일 수 있습니다. 태그에 포인터를 올리면 어떤 항목에 붙어 있는지 보이고, 태그로 검색할 수도 있습니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/search-dark.webp"><img src="../../.github/assets/search.webp" alt="이름을 입력하는 동안 컴퓨터 전체의 결과가 표시되는 모습"></picture><br><b>검색</b><br>입력하는 대로 폴더 또는 컴퓨터 전체를 검색하며, 종류, 크기, 날짜 필터와 파일 내용 검색을 지원합니다(<a href="../search.md">검색 구문</a>, 영어).</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/shelf-dark.webp"><img src=".github/assets/shelf.webp" alt="임시 보관함의 파일 두 개를 열려 있는 폴더로 복사하는 모습"></picture><br><b>임시 보관함</b><br>여러 폴더의 파일을 모아 두었다가 목적지에 한꺼번에 놓으세요.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/workspaces-dark.webp"><img src=".github/assets/workspaces.webp" alt="사이드바 아래쪽에서 작업 영역을 전환하는 모습"></picture><br><b>작업 영역</b><br>탭 묶음을 아이콘 하나로 저장합니다. 클릭하면 다른 묶음으로 바뀝니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/shelf-dark.webp"><img src="../../.github/assets/shelf.webp" alt="임시 보관함의 파일 두 개를 열려 있는 폴더로 복사하는 모습"></picture><br><b>임시 보관함</b><br>여러 폴더의 파일을 모아 두었다가 목적지에 한꺼번에 놓으세요.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/workspaces-dark.webp"><img src="../../.github/assets/workspaces.webp" alt="사이드바 아래쪽에서 작업 영역을 전환하는 모습"></picture><br><b>작업 영역</b><br>탭 묶음을 아이콘 하나로 저장합니다. 클릭하면 다른 묶음으로 바뀝니다.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Arke의 바로 가기 메뉴"></picture><br><b>빠른 바로 가기 메뉴</b><br>항목 순서를 직접 정하고, 내 프로그램과 스크립트도 넣을 수 있습니다. Windows의 전체 메뉴도 한 번의 클릭으로 열 수 있습니다.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="밝은 테마와 어두운 테마, 강조 색 설정"></picture><br><b>원하는 색</b><br>밝은 테마, 어두운 테마, 어두운 회색 테마, 순수 검정 테마, 강조 색, 배경 색조 또는 이미지.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/context-menu-dark.webp"><img src="../../.github/assets/context-menu.webp" alt="Arke의 바로 가기 메뉴"></picture><br><b>빠른 바로 가기 메뉴</b><br>항목 순서를 직접 정하고, 내 프로그램과 스크립트도 넣을 수 있습니다. Windows의 전체 메뉴도 한 번의 클릭으로 열 수 있습니다.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/themes-dark.webp"><img src="../../.github/assets/themes.webp" alt="밝은 테마와 어두운 테마, 강조 색 설정"></picture><br><b>원하는 색</b><br>밝은 테마, 어두운 테마, 어두운 회색 테마, 순수 검정 테마, 강조 색, 배경 색조 또는 이미지.</td>
   </tr>
 </table>
 
@@ -102,24 +115,24 @@ Arke가 도움이 되었다면 GitHub에서 ⭐를 눌러 다른 사람들이 �
 - **위치**: 오프라인일 때 즉시 실패하고 작은 파일 여러 개를 동시에 전송하는 네트워크 공유, OneDrive
   상태, 휴대폰, SFTP, WebDAV 및 FTP(실험적), zip, 7z, tar, RAR 압축 파일.
 - **Windows**: 원하면 파일 탐색기 대신 폴더를 열고, 스크립트와 런처가 Arke와 연동할 수 있습니다
-  ([연동](docs/integration.md), 영어).
+  ([연동](../integration.md), 영어).
 - **키보드와 화면 읽기 프로그램**: 모든 기능을 키보드로 사용할 수 있고, 모든 바로 가기 키를
-  변경할 수 있으며([키보드 가이드](docs/keyboard.md), 영어), 화면 읽기 프로그램도 지원합니다
+  변경할 수 있으며([키보드 가이드](../keyboard.md), 영어), 화면 읽기 프로그램도 지원합니다
   (NVDA로 확인).
 
-[모든 기능](docs/features.md)(영어) · [변경 내역](CHANGELOG.md)
+[모든 기능](../features.md)(영어) · [변경 내역](../../CHANGELOG.md)
 
 ## 성능
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="파일 100,000개가 있는 폴더에서의 Arke: 목록을 불러오는 동안 스크롤하고, 정렬을 뒤집고, 검색을 연 뒤, 탐색을 계속하면서 오프라인 서버를 알리는 모습(실시간)"></p>
+<p align="center"><img src="../../.github/assets/responsive.gif" alt="파일 100,000개가 있는 폴더에서의 Arke: 목록을 불러오는 동안 스크롤하고, 정렬을 뒤집고, 검색을 연 뒤, 탐색을 계속하면서 오프라인 서버를 알리는 모습(실시간)"></p>
 
 같은 PC, 같은 파일로 나란히 비교했으며, 모두 키를 누른 순간부터 쟀습니다(타이머는 실제 초).
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="파일 20,011개(154 MB)가 든 폴더를 다른 폴더로 복사하기: Arke는 22.2초, 파일 탐색기는 208.1초(8배속. 타이머는 실제 초)"><br><sub>파일 20,011개(154 MB)를 다른 폴더로 복사 · 8배속</sub></p>
+<p align="center"><img src="../../.github/assets/copy-compare.gif" alt="파일 20,011개(154 MB)가 든 폴더를 다른 폴더로 복사하기: Arke는 22.2초, 파일 탐색기는 208.1초(8배속. 타이머는 실제 초)"><br><sub>파일 20,011개(154 MB)를 다른 폴더로 복사 · 8배속</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="파일 20,011개가 든 폴더를 휴지통으로 보내기: Arke는 0.2초, 파일 탐색기는 22.0초(2배속. 타이머는 실제 초)"><br><sub>그 폴더를 휴지통으로 보내기 · 2배속</sub></p>
+<p align="center"><img src="../../.github/assets/delete-compare.gif" alt="파일 20,011개가 든 폴더를 휴지통으로 보내기: Arke는 0.2초, 파일 탐색기는 22.0초(2배속. 타이머는 실제 초)"><br><sub>그 폴더를 휴지통으로 보내기 · 2배속</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="Windows Search가 인덱싱하는 폴더 밖에 있는 mintty.exe를 C: 전체에서 검색하기: Arke는 3.4초 만에 찾았고, 파일 탐색기는 90초 후에도 결과가 없음(6배속. 타이머는 실제 초)"><br><sub>C:의 어딘가에 있는 파일 하나 찾기 · 6배속</sub></p>
+<p align="center"><img src="../../.github/assets/search-compare.gif" alt="Windows Search가 인덱싱하는 폴더 밖에 있는 mintty.exe를 C: 전체에서 검색하기: Arke는 3.4초 만에 찾았고, 파일 탐색기는 90초 후에도 결과가 없음(6배속. 타이머는 실제 초)"><br><sub>C:의 어딘가에 있는 파일 하나 찾기 · 6배속</sub></p>
 
 | | Arke 0.14 | 비교 대상 |
 | --- | --- | --- |
@@ -135,14 +148,14 @@ Arke가 도움이 되었다면 GitHub에서 ⭐를 눌러 다른 사람들이 �
 | ReFS 드라이브(항목 130만 개) 인덱스를 처음부터 생성 | 10.2초 | Everything 1.4.1: 118초 |
 
 모두 회사에서 관리하는 백신이 설치된 PC 한 대에서 쟀으며, 이 백신은 모든 프로그램을 느리게 만듭니다.
-Microsoft Defender만 있으면 차이가 더 작습니다: [다른 PC의 결과](docs/benchmarks.md#with-microsoft-defender-alone)(영어).<br>
+Microsoft Defender만 있으면 차이가 더 작습니다: [다른 PC의 결과](../benchmarks.md#with-microsoft-defender-alone)(영어).<br>
 \* Windows Search가 인덱싱하는 폴더 밖의 경우입니다. 인덱싱 대상 안에서는 파일 탐색기가 훨씬
 빠릅니다.<br>
 † Arke 창은 백신이 검사하는 동안 실행할 때마다 나타나기까지 2~4초가 걸렸습니다. 창이 나타난
 시점부터 전체 목록이 표시될 때까지는 Arke 0.3초, File Pilot 2.7초, 파일 탐색기 5.3초였습니다.<br>
 ‡ Wi-Fi로 연결된 노트북의 Windows 공유(약 20 MB/s)입니다. Arke는 여러 파일을 동시에 복사하고 SMB
 압축을 요청하므로 텍스트에서 효과가 가장 크고, 이미 압축된 파일은 이득이 적습니다.<br>
-[측정 방법](docs/benchmarks.md)(영어)
+[측정 방법](../benchmarks.md)(영어)
 
 ## 설치
 
@@ -190,7 +203,7 @@ curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh
 
 요청하지 않는 한 아무것도 바뀌지 않습니다. 설치 프로그램, 선택 사항인 검색 서비스, 선택 사항인
 'Arke에서 폴더 열기' 설정은 레지스트리에 쓰며, 각각 제거하거나 끄면 원래대로 돌아갑니다.
-[What Arke changes on your system](docs/system-changes.md)(영어)에 모든 키와 파일이 나열되어
+[What Arke changes on your system](../system-changes.md)(영어)에 모든 키와 파일이 나열되어
 있습니다. 설정 › 정보 및 업데이트 › **이 PC에서 Arke 제거**를 쓰면 모두 제거됩니다.
 
 </details>
@@ -220,9 +233,9 @@ Linux는 [미리 보기](#linux-미리-보기) 버전이 있습니다. macOS는 
 ## Arke가 하지 않는 것
 
 자주 들어오는 요청이지만 답이 정해져 있는 것들입니다. [이유와 대신 쓸 수 있는
-것](docs/what-arke-wont-do.md)(영어).
+것](../what-arke-wont-do.md)(영어).
 
-- **Arke 안에서 실행되는 플러그인.** 다른 프로그램은 [연동 API](docs/integration.md)를 통해
+- **Arke 안에서 실행되는 플러그인.** 다른 프로그램은 [연동 API](../integration.md)를 통해
   Arke와 함께 작동합니다.
 - **기본적으로 다른 프로그램에 코드를 넣는 것.** 열기 및 저장 대화 상자를 대체하려면 그래야 합니다
   ([현재 상황](https://github.com/Koimsurai/Arke/discussions/1288)).
@@ -261,8 +274,8 @@ cargo arke                     # run
 cargo nextest run --workspace  # tests
 ```
 
-규칙과 릴리스 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)(영어)에, 코드 구성은
-[docs/architecture.md](docs/architecture.md)(영어)에 있습니다.
+규칙과 릴리스 절차는 [CONTRIBUTING.md](../contributing/CONTRIBUTING.md)(영어)에, 코드 구성은
+[docs/architecture.md](../architecture.md)(영어)에 있습니다.
 
 ## 코드 서명 정책 (Code signing policy)
 
@@ -282,7 +295,7 @@ Arke는 SignPath Foundation에 코드 서명을 신청 중입니다. 릴리스�
 Arke는 사용자나 사용자의 파일에 관한 어떤 데이터도 수집하거나 전송하지 않습니다. 온라인에 연결하는
 것은 GitHub에서 새 버전을 확인할 때(끌 수 있음), 새 버전을 다운로드할 때, 그리고 사용하는 네트워크
 위치에 연결할 때뿐입니다. "내 PC 검색"을 켜면 네트워크 드라이브와 최근에 연 공유도 색인에 넣으며, 이는
-끌 수 있습니다([개인정보 처리방침](docs/privacy.md), [자세한 내용](docs/system-changes.md#network-access),
+끌 수 있습니다([개인정보 처리방침](../privacy.md), [자세한 내용](../system-changes.md#network-access),
 영어).
 
 ## 감사의 말
@@ -323,10 +336,10 @@ Iris라고 부르려고 했습니다. 빠르고 아름다우며, 늘 무언가�
 
 ## 라이선스
 
-[AGPL-3.0](LICENSE). 서드파티 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에, 의존성의
-라이선스 전문은 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)에 있습니다.
+[AGPL-3.0](../../LICENSE). 서드파티 고지는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에, 의존성의
+라이선스 전문은 [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md)에 있습니다.
 
 Arke를 포크해서 수정할 수 있습니다. 수정한 버전을 공개할 때는 저작권 표시를 유지하고, 수정한 버전임을
-밝히고, 고유한 이름과 로고를 사용하세요. [NOTICE](NOTICE)와 [TRADEMARK.md](TRADEMARK.md)를 참고하세요.
+밝히고, 고유한 이름과 로고를 사용하세요. [NOTICE](../../NOTICE)와 [TRADEMARK.md](../../TRADEMARK.md)를 참고하세요.
 
-Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+Copyright © 2026 Koimsurai ([NOTICE](../../NOTICE))

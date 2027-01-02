@@ -1,4 +1,18 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke 标志"></p>
+# Aevra
+
+<p align="center"><a href="../../README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a> · <a href="README.vi.md">Tiếng Việt</a></p>
+
+Aevra 是基于 Arke、受 Finder 启发的独立 Windows 文件管理器。预览版采用明亮半透明界面和 Rust 原生文件操作。当前版本、限制和性能实测请参阅英文 README。
+
+[Website](https://aevra.me/) · [GitHub Releases](https://github.com/delunsss2345/Aevra/releases) · [README (English)](../../README.md) · [AGPL-3.0](../../LICENSE)
+
+![Aevra](../screenshots/glass-list.webp)
+
+---
+
+> **Arke — upstream reference.** 下方保留的是原始 Arke 项目的历史参考资料，并非 Aevra 当前功能或下载信息。
+
+<p align="center"><img src="../../crates/app/assets/brand/arke.svg" width="96" alt="Arke 标志"></p>
 
 <h1 align="center">Arke</h1>
 
@@ -12,7 +26,7 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
   <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub 星标数"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 和 11">
   <a href="#linux-预览版"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux 测试版"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -20,11 +34,10 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
   <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar：Windows 类别上升最快周榜第 1"></picture></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Arke 显示一个文件夹，带预览窗格和右键菜单">
+  <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/hero-dark.webp">
+  <img src="../../.github/assets/hero.webp" alt="Arke 显示一个文件夹，带预览窗格和右键菜单">
 </picture>
 
 <div align="center">
@@ -60,7 +73,7 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 - **处理文件也很快。** 复制时会同时处理好几个文件，整个文件夹不管有多少文件，都一次放进回收站。
 - **什么都找得到，而且马上。** Arke 为本地磁盘维护一份文件名索引，打开时就是最新的。
 - **同时开很多文件夹也顺手。** 标签页放在竖排侧边栏里，工作区点一下就能切换，两个文件夹也能左右并排。
-- **不乱动你的系统。** 你没要求就不会更改 Windows（[会改动什么、怎么还原](docs/system-changes.md)，英文）。其他程序的 Shell 扩展在独立进程里运行，出问题的扩展不会让 Arke 崩溃。
+- **不乱动你的系统。** 你没要求就不会更改 Windows（[会改动什么、怎么还原](../system-changes.md)，英文）。其他程序的 Shell 扩展在独立进程里运行，出问题的扩展不会让 Arke 崩溃。
 
 如果 Arke 对你有帮助，在 GitHub 点个 ⭐，能让更多人找到它。
 
@@ -68,24 +81,24 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="把工具栏的删除按钮拖进布局编辑器的垃圾桶"></picture><br><b>布局编辑器</b><br>直接在窗口上拖动工具栏的按钮和侧边栏的区块，用不到的可以隐藏。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="滚动浏览照片视图，旁边标出月份和年份"></picture><br><b>照片视图</b><br>照片按原本的长宽比排列，不裁切，旁边标出月份和年份。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/layout-editor-dark.webp"><img src="../../.github/assets/layout-editor.webp" alt="把工具栏的删除按钮拖进布局编辑器的垃圾桶"></picture><br><b>布局编辑器</b><br>直接在窗口上拖动工具栏的按钮和侧边栏的区块，用不到的可以隐藏。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/photos-dark.webp"><img src="../../.github/assets/photos.webp" alt="滚动浏览照片视图，旁边标出月份和年份"></picture><br><b>照片视图</b><br>照片按原本的长宽比排列，不裁切，旁边标出月份和年份。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="左右并排的两个文件夹，左边详细信息、右边图标"></picture><br><b>拆分视图</b><br>两个文件夹左右并排，可以同步浏览或比较内容。标签页放在顶部时，左右两边各有自己的标签页。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="快速预览 Markdown 文件"></picture><br><b>快速预览</b><br>按空格键就能查看图片、相机 RAW 文件、PDF、Office、Markdown、代码、压缩包、视频和音频。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/split-view-dark.webp"><img src="../../.github/assets/split-view.webp" alt="左右并排的两个文件夹，左边详细信息、右边图标"></picture><br><b>拆分视图</b><br>两个文件夹左右并排，可以同步浏览或比较内容。标签页放在顶部时，左右两边各有自己的标签页。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/quick-look-dark.webp"><img src="../../.github/assets/quick-look.webp" alt="快速预览 Markdown 文件"></picture><br><b>快速预览</b><br>按空格键就能查看图片、相机 RAW 文件、PDF、Office、Markdown、代码、压缩包、视频和音频。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/tags-dark.webp"><img src=".github/assets/tags.webp" alt="鼠标停在标签上，有这个标签的文件就变得醒目"></picture><br><b>标签</b><br>一个文件或文件夹可以贴任意多个标签，拖上去或从右键菜单添加都行。鼠标停在标签上，就能看出哪些文件有它；也能用标签搜索。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.webp"><img src=".github/assets/search.webp" alt="输入文件名时列出整台电脑的结果"></picture><br><b>搜索</b><br>边打边找，范围可以是文件夹或整台电脑，能按类型、大小、日期筛选，也能搜索文件内容（<a href="docs/search.md">搜索语法</a>，英文）。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/tags-dark.webp"><img src="../../.github/assets/tags.webp" alt="鼠标停在标签上，有这个标签的文件就变得醒目"></picture><br><b>标签</b><br>一个文件或文件夹可以贴任意多个标签，拖上去或从右键菜单添加都行。鼠标停在标签上，就能看出哪些文件有它；也能用标签搜索。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/search-dark.webp"><img src="../../.github/assets/search.webp" alt="输入文件名时列出整台电脑的结果"></picture><br><b>搜索</b><br>边打边找，范围可以是文件夹或整台电脑，能按类型、大小、日期筛选，也能搜索文件内容（<a href="../search.md">搜索语法</a>，英文）。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/shelf-dark.webp"><img src=".github/assets/shelf.webp" alt="把暂存架上的两个文件复制到打开的文件夹"></picture><br><b>暂存架</b><br>从不同文件夹收集文件，到了目的地一次放下。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/workspaces-dark.webp"><img src=".github/assets/workspaces.webp" alt="在侧边栏底部切换工作区"></picture><br><b>工作区</b><br>一组标签页存成一个图标，点一下就换一组。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/shelf-dark.webp"><img src="../../.github/assets/shelf.webp" alt="把暂存架上的两个文件复制到打开的文件夹"></picture><br><b>暂存架</b><br>从不同文件夹收集文件，到了目的地一次放下。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/workspaces-dark.webp"><img src="../../.github/assets/workspaces.webp" alt="在侧边栏底部切换工作区"></picture><br><b>工作区</b><br>一组标签页存成一个图标，点一下就换一组。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Arke 的右键菜单"></picture><br><b>快速的右键菜单</b><br>顺序自己排，也能加入自己的程序和脚本。完整的 Windows 菜单再点一下就有。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="浅色与深色的主题和强调色设置"></picture><br><b>自己的配色</b><br>浅色、深色、深灰、纯黑四种主题，可以换强调色、背景色调或背景图片。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/context-menu-dark.webp"><img src="../../.github/assets/context-menu.webp" alt="Arke 的右键菜单"></picture><br><b>快速的右键菜单</b><br>顺序自己排，也能加入自己的程序和脚本。完整的 Windows 菜单再点一下就有。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/themes-dark.webp"><img src="../../.github/assets/themes.webp" alt="浅色与深色的主题和强调色设置"></picture><br><b>自己的配色</b><br>浅色、深色、深灰、纯黑四种主题，可以换强调色、背景色调或背景图片。</td>
   </tr>
 </table>
 
@@ -93,22 +106,22 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 - **视图**：详细信息、列表、图标、分栏和照片；每个文件夹会记住自己的视图、排序、分组和列。
 - **文件操作**：每个任务都能单独暂停，能撤销和重做；批量重命名。
 - **位置**：网络共享离线时马上告诉你，大量小文件会同时传输；也支持 OneDrive 状态、手机、SFTP、WebDAV 和 FTP（实验性），以及 zip、7z、tar、RAR 压缩包。
-- **Windows 集成**：可以选择让文件夹改用 Arke 打开；启动器和脚本也能跟它交互（[集成说明](docs/integration.md)，英文）。
-- **键盘与屏幕阅读器**：所有操作都能用键盘完成，快捷键都能更改（[键盘指南](docs/keyboard.md)，英文）；支持屏幕阅读器，已用 NVDA 检查过。
+- **Windows 集成**：可以选择让文件夹改用 Arke 打开；启动器和脚本也能跟它交互（[集成说明](../integration.md)，英文）。
+- **键盘与屏幕阅读器**：所有操作都能用键盘完成，快捷键都能更改（[键盘指南](../keyboard.md)，英文）；支持屏幕阅读器，已用 NVDA 检查过。
 
-[完整功能](docs/features.md)（英文）· [更新日志](CHANGELOG.zh-CN.md)
+[完整功能](../features.md)（英文）· [更新日志](../../CHANGELOG.zh-CN.md)
 
 ## 性能
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Arke 面对十万个文件的文件夹：列出文件的同时滚动、反向排序、打开搜索；接着报告离线的服务器，浏览则照常进行（真实速度）"></p>
+<p align="center"><img src="../../.github/assets/responsive.gif" alt="Arke 面对十万个文件的文件夹：列出文件的同时滚动、反向排序、打开搜索；接着报告离线的服务器，浏览则照常进行（真实速度）"></p>
 
 在同一台电脑、同样的文件上并排比较，从按下按键开始计时（计时器是真实秒数）：
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="把一个有 20,011 个文件（154 MB）的文件夹复制到另一个文件夹：Arke 22.2 秒，文件资源管理器 208.1 秒（8 倍速，计时器是真实秒数）"><br><sub>复制 20,011 个文件（154 MB）到另一个文件夹 · 8 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/copy-compare.gif" alt="把一个有 20,011 个文件（154 MB）的文件夹复制到另一个文件夹：Arke 22.2 秒，文件资源管理器 208.1 秒（8 倍速，计时器是真实秒数）"><br><sub>复制 20,011 个文件（154 MB）到另一个文件夹 · 8 倍速</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="把一个有 20,011 个文件的文件夹删除到回收站：Arke 0.2 秒，文件资源管理器 22.0 秒（2 倍速，计时器是真实秒数）"><br><sub>把那个文件夹删除到回收站 · 2 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/delete-compare.gif" alt="把一个有 20,011 个文件的文件夹删除到回收站：Arke 0.2 秒，文件资源管理器 22.0 秒（2 倍速，计时器是真实秒数）"><br><sub>把那个文件夹删除到回收站 · 2 倍速</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="在 Windows Search 没有建立索引的位置，搜索整个 C 盘里的 mintty.exe：Arke 3.4 秒找到，文件资源管理器 90 秒后仍没有结果（6 倍速，计时器是真实秒数）"><br><sub>在整个 C 盘找一个文件 · 6 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/search-compare.gif" alt="在 Windows Search 没有建立索引的位置，搜索整个 C 盘里的 mintty.exe：Arke 3.4 秒找到，文件资源管理器 90 秒后仍没有结果（6 倍速，计时器是真实秒数）"><br><sub>在整个 C 盘找一个文件 · 6 倍速</sub></p>
 
 | | Arke 0.14 | 对照 |
 | --- | --- | --- |
@@ -123,11 +136,11 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 | 打开一个有 100 万个文件的文件夹† | 2.5 秒，319 MB | File Pilot 0.8.5：3.1 秒，667 MB · 文件资源管理器：5.7 秒 |
 | 从零建好 ReFS 磁盘的索引（130 万个项目） | 10.2 秒 | Everything 1.4.1：118 秒 |
 
-以上都在同一台装有公司统一管理的杀毒软件的电脑上测得，杀毒软件会拖慢每个程序。只有 Microsoft Defender 时差距较小：[另一台电脑的数据](docs/benchmarks.md#with-microsoft-defender-alone)（英文）。<br>
+以上都在同一台装有公司统一管理的杀毒软件的电脑上测得，杀毒软件会拖慢每个程序。只有 Microsoft Defender 时差距较小：[另一台电脑的数据](../benchmarks.md#with-microsoft-defender-alone)（英文）。<br>
 \* 文件放在 Windows Search 没有建立索引的位置；在有索引的文件夹里，文件资源管理器会快很多。<br>
 † 每次启动时，杀毒软件检查期间 Arke 的窗口要 2 到 4 秒才会出现。从窗口出现到完整列出：Arke 0.3 秒，File Pilot 2.7 秒，文件资源管理器 5.3 秒。<br>
 ‡ 笔记本电脑通过 Wi-Fi（约 20 MB/s）连到 Windows 共享文件夹。Arke 会同时复制好几个文件，并请求 SMB 压缩，对文本文件帮助最大；已经压缩过的文件提升较小。<br>
-[测量方式](docs/benchmarks.md)（英文）
+[测量方式](../benchmarks.md)（英文）
 
 ## 安装
 
@@ -167,7 +180,7 @@ curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh
 <details>
 <summary><b>它会改动我的系统吗？怎么移除？</b></summary>
 
-你不要求就不会。安装程序、可选的搜索服务和可选的“用 Arke 打开文件夹”设置会写注册表，移除或关掉时都会还原。每个注册表项和文件都列在 [What Arke changes on your system](docs/system-changes.md)（英文）。用 设置 › 关于与更新 › **从这台电脑卸载 Arke** 就能全部移除。
+你不要求就不会。安装程序、可选的搜索服务和可选的“用 Arke 打开文件夹”设置会写注册表，移除或关掉时都会还原。每个注册表项和文件都列在 [What Arke changes on your system](../system-changes.md)（英文）。用 设置 › 关于与更新 › **从这台电脑卸载 Arke** 就能全部移除。
 
 </details>
 
@@ -189,9 +202,9 @@ Linux 已经有[预览版](#linux-预览版)。macOS 版会晚一些：第一轮
 
 ## Arke 不会做的事
 
-这些需求经常被提出，答案也已经确定；[原因和替代做法](docs/what-arke-wont-do.md)（英文）。
+这些需求经常被提出，答案也已经确定；[原因和替代做法](../what-arke-wont-do.md)（英文）。
 
-- **在 Arke 里运行的插件。** 其他程序通过[集成 API](docs/integration.md)（英文）与它配合。
+- **在 Arke 里运行的插件。** 其他程序通过[集成 API](../integration.md)（英文）与它配合。
 - **默认把代码放进其他程序。** 替换它们的“打开”和“保存”对话框就得这么做，[目前的情况看这里](https://github.com/Koimsurai/Arke/discussions/1288)。
 - **自己以管理员身份运行。** 只有需要权限的那项操作才会询问。
 - **为单个程序做专门支持。**
@@ -218,7 +231,7 @@ cargo arke                     # run
 cargo nextest run --workspace  # tests
 ```
 
-开发约定和发版流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，代码结构见 [docs/architecture.md](docs/architecture.md)（均为英文）。
+开发约定和发版流程见 [CONTRIBUTING.md](../contributing/CONTRIBUTING.md)，代码结构见 [docs/architecture.md](../architecture.md)（均为英文）。
 
 ## 代码签名政策（Code signing policy）
 
@@ -234,7 +247,7 @@ Arke 正在向 SignPath Foundation 申请代码签名，目前发布的版本还
 
 ## 隐私
 
-Arke 不会收集或发送任何关于你或你的文件的数据。它只会在这些时候联网：到 GitHub 检查新版本（可以关闭）、下载新版，以及连接到你使用的网络位置。打开“搜索整台电脑”后，它也会索引你的网络驱动器和最近打开的共享文件夹，这一项可以关闭（[隐私政策](docs/privacy.md)、[详细说明](docs/system-changes.md#network-access)，英文）。
+Arke 不会收集或发送任何关于你或你的文件的数据。它只会在这些时候联网：到 GitHub 检查新版本（可以关闭）、下载新版，以及连接到你使用的网络位置。打开“搜索整台电脑”后，它也会索引你的网络驱动器和最近打开的共享文件夹，这一项可以关闭（[隐私政策](../privacy.md)、[详细说明](../system-changes.md#network-access)，英文）。
 
 ## 致谢
 
@@ -257,8 +270,8 @@ Arke 是播客 [Windows Weekly 第 1013 期](https://twit.tv/shows/windows-weekl
 
 ## 许可证
 
-[AGPL-3.0](LICENSE)。第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，依赖项的许可证文本见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+[AGPL-3.0](../../LICENSE)。第三方声明见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)，依赖项的许可证文本见 [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md)。
 
-你可以 fork 并修改 Arke。公开发布修改版时，请保留版权声明、注明是修改版，并换上自己的名称和标志：见 [NOTICE](NOTICE) 和 [TRADEMARK.md](TRADEMARK.md)。
+你可以 fork 并修改 Arke。公开发布修改版时，请保留版权声明、注明是修改版，并换上自己的名称和标志：见 [NOTICE](../../NOTICE) 和 [TRADEMARK.md](../../TRADEMARK.md)。
 
-Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+Copyright © 2026 Koimsurai ([NOTICE](../../NOTICE))

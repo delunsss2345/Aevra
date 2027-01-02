@@ -1,4 +1,18 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke 標誌"></p>
+# Aevra
+
+<p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a> · <a href="README.vi.md">Tiếng Việt</a></p>
+
+Aevra 是以 Arke 為基礎、受 Finder 啟發的獨立 Windows 檔案管理工具。預覽版採用明亮半透明介面與 Rust 原生檔案操作。目前版本、限制與效能實測請參閱英文 README。
+
+[Website](https://aevra.me/) · [GitHub Releases](https://github.com/delunsss2345/Aevra/releases) · [README (English)](../../README.md) · [AGPL-3.0](../../LICENSE)
+
+![Aevra](../screenshots/glass-list.webp)
+
+---
+
+> **Arke — upstream reference.** 下方保留的是原始 Arke 專案的歷史參考資料，並非 Aevra 目前功能或下載資訊。
+
+<p align="center"><img src="../../crates/app/assets/brand/arke.svg" width="96" alt="Arke 標誌"></p>
 
 <h1 align="center">Arke</h1>
 
@@ -12,7 +26,7 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
   <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub 星星數"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 與 11">
   <a href="#linux-預覽版"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux 測試版"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -20,11 +34,10 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
   <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar：Windows 類別竄升週榜第 1"></picture></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Arke 開著預覽窗格和右鍵選單的資料夾">
+  <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/hero-dark.webp">
+  <img src="../../.github/assets/hero.webp" alt="Arke 開著預覽窗格和右鍵選單的資料夾">
 </picture>
 
 <div align="center">
@@ -60,7 +73,7 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 - **處理檔案也很快。** 複製時會同時處理好幾個檔案，整個資料夾不管有多少檔案，都一次丟進資源回收筒。
 - **什麼都找得到，而且馬上。** Arke 替本機磁碟維護一份檔名索引，打開時就是最新的。
 - **同時開很多資料夾也順手。** 分頁放在直式側邊欄，工作區點一下就切換，兩個資料夾也能左右並排。
-- **不亂動你的系統。** 你沒要求就不會更動 Windows（[會動到什麼、怎麼還原](docs/system-changes.md)，英文）。其他程式的右鍵選單擴充在另一個行程執行，有問題也不會讓
+- **不亂動你的系統。** 你沒要求就不會更動 Windows（[會動到什麼、怎麼還原](../system-changes.md)，英文）。其他程式的右鍵選單擴充在另一個行程執行，有問題也不會讓
   Arke 當掉。
 
 如果 Arke 對你有幫助，在 GitHub 按個 ⭐，能讓更多人找到它。
@@ -69,24 +82,24 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="把工具列的刪除按鈕拖進版面編輯器的垃圾桶"></picture><br><b>版面編輯器</b><br>直接在視窗上拖曳工具列的按鈕和側邊欄的區塊，用不到的可以隱藏。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="捲動相片檢視，旁邊標出月份和年份"></picture><br><b>相片檢視</b><br>照片照原本的長寬比排列，不裁切，旁邊標出月份和年份。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/layout-editor-dark.webp"><img src="../../.github/assets/layout-editor.webp" alt="把工具列的刪除按鈕拖進版面編輯器的垃圾桶"></picture><br><b>版面編輯器</b><br>直接在視窗上拖曳工具列的按鈕和側邊欄的區塊，用不到的可以隱藏。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/photos-dark.webp"><img src="../../.github/assets/photos.webp" alt="捲動相片檢視，旁邊標出月份和年份"></picture><br><b>相片檢視</b><br>照片照原本的長寬比排列，不裁切，旁邊標出月份和年份。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="左右並排的兩個資料夾，左邊詳細資料、右邊圖示"></picture><br><b>分割檢視</b><br>兩個資料夾左右並排，可以同步瀏覽或比對內容。分頁放在上方時，左右兩邊各有自己的分頁。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="快速預覽 Markdown 檔案"></picture><br><b>快速預覽</b><br>按空白鍵就能看圖片、相機 RAW 檔、PDF、Office、Markdown、程式碼、壓縮檔、影片和音訊。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/split-view-dark.webp"><img src="../../.github/assets/split-view.webp" alt="左右並排的兩個資料夾，左邊詳細資料、右邊圖示"></picture><br><b>分割檢視</b><br>兩個資料夾左右並排，可以同步瀏覽或比對內容。分頁放在上方時，左右兩邊各有自己的分頁。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/quick-look-dark.webp"><img src="../../.github/assets/quick-look.webp" alt="快速預覽 Markdown 檔案"></picture><br><b>快速預覽</b><br>按空白鍵就能看圖片、相機 RAW 檔、PDF、Office、Markdown、程式碼、壓縮檔、影片和音訊。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/tags-dark.webp"><img src=".github/assets/tags.webp" alt="滑鼠停在標籤上，有這個標籤的檔案就變明顯"></picture><br><b>標籤</b><br>一個檔案或資料夾可以貼好幾個，用拖的或從右鍵選單加上。滑鼠停在標籤上，就看得出哪些檔案有它；也能用標籤搜尋。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.webp"><img src=".github/assets/search.webp" alt="輸入檔名時列出整台電腦的結果"></picture><br><b>搜尋</b><br>邊打邊找，範圍可以是資料夾或整台電腦，能依類型、大小、日期篩選，也能找檔案內容（<a href="docs/search.md">搜尋語法</a>，英文）。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/tags-dark.webp"><img src="../../.github/assets/tags.webp" alt="滑鼠停在標籤上，有這個標籤的檔案就變明顯"></picture><br><b>標籤</b><br>一個檔案或資料夾可以貼好幾個，用拖的或從右鍵選單加上。滑鼠停在標籤上，就看得出哪些檔案有它；也能用標籤搜尋。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/search-dark.webp"><img src="../../.github/assets/search.webp" alt="輸入檔名時列出整台電腦的結果"></picture><br><b>搜尋</b><br>邊打邊找，範圍可以是資料夾或整台電腦，能依類型、大小、日期篩選，也能找檔案內容（<a href="../search.md">搜尋語法</a>，英文）。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/shelf-dark.webp"><img src=".github/assets/shelf.webp" alt="把暫存架上的兩個檔案複製到開著的資料夾"></picture><br><b>暫存架</b><br>從不同資料夾收集檔案，到了目的地一次放下。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/workspaces-dark.webp"><img src=".github/assets/workspaces.webp" alt="在側邊欄底部切換工作區"></picture><br><b>工作區</b><br>一組分頁存成一個圖示，點一下就換一組。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/shelf-dark.webp"><img src="../../.github/assets/shelf.webp" alt="把暫存架上的兩個檔案複製到開著的資料夾"></picture><br><b>暫存架</b><br>從不同資料夾收集檔案，到了目的地一次放下。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/workspaces-dark.webp"><img src="../../.github/assets/workspaces.webp" alt="在側邊欄底部切換工作區"></picture><br><b>工作區</b><br>一組分頁存成一個圖示，點一下就換一組。</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Arke 的右鍵選單"></picture><br><b>快速的右鍵選單</b><br>順序自己排，也能加進自己的程式和腳本。完整的 Windows 選單再點一下就有。</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="淺色與深色的主題和強調色設定"></picture><br><b>自己的配色</b><br>淺色、深色、深灰、純黑四種主題，可換強調色、背景色調或背景圖片。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/context-menu-dark.webp"><img src="../../.github/assets/context-menu.webp" alt="Arke 的右鍵選單"></picture><br><b>快速的右鍵選單</b><br>順序自己排，也能加進自己的程式和腳本。完整的 Windows 選單再點一下就有。</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/themes-dark.webp"><img src="../../.github/assets/themes.webp" alt="淺色與深色的主題和強調色設定"></picture><br><b>自己的配色</b><br>淺色、深色、深灰、純黑四種主題，可換強調色、背景色調或背景圖片。</td>
   </tr>
 </table>
 
@@ -95,22 +108,22 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 - **檔案操作**：每件工作都能單獨暫停，能復原與重做；一次重新命名多個檔案。
 - **位置**：網路位置離線時馬上告訴你，大量小檔案會同時傳送；也有 OneDrive 狀態、手機、SFTP、WebDAV 和 FTP（實驗性），以及
   zip、7z、tar、RAR 壓縮檔。
-- **Windows 整合**：可以選擇讓資料夾改用 Arke 開啟；啟動器和腳本也能跟它溝通（[整合說明](docs/integration.md)，英文）。
-- **鍵盤與螢幕閱讀器**：全部都能用鍵盤操作，快速鍵都能改（[鍵盤指南](docs/keyboard.md)，英文）；支援螢幕閱讀器，已用 NVDA 檢查過。
+- **Windows 整合**：可以選擇讓資料夾改用 Arke 開啟；啟動器和腳本也能跟它溝通（[整合說明](../integration.md)，英文）。
+- **鍵盤與螢幕閱讀器**：全部都能用鍵盤操作，快速鍵都能改（[鍵盤指南](../keyboard.md)，英文）；支援螢幕閱讀器，已用 NVDA 檢查過。
 
-[完整功能](docs/features.md)（英文）· [更新記錄](CHANGELOG.zh-TW.md)
+[完整功能](../features.md)（英文）· [更新記錄](../../CHANGELOG.zh-TW.md)
 
 ## 效能
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Arke 面對十萬個檔案的資料夾：列出檔案的同時捲動、反向排序、打開搜尋；接著回報離線的伺服器，同時照常瀏覽（真實速度）"></p>
+<p align="center"><img src="../../.github/assets/responsive.gif" alt="Arke 面對十萬個檔案的資料夾：列出檔案的同時捲動、反向排序、打開搜尋；接著回報離線的伺服器，同時照常瀏覽（真實速度）"></p>
 
 在同一台電腦、同樣的檔案上並排比較，從按下按鍵開始計時（計時器是真實秒數）：
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="把一個有 20,011 個檔案（154 MB）的資料夾複製到另一個資料夾：Arke 22.2 秒，檔案總管 208.1 秒（8 倍速，計時器是真實秒數）"><br><sub>複製 20,011 個檔案（154 MB）到另一個資料夾 · 8 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/copy-compare.gif" alt="把一個有 20,011 個檔案（154 MB）的資料夾複製到另一個資料夾：Arke 22.2 秒，檔案總管 208.1 秒（8 倍速，計時器是真實秒數）"><br><sub>複製 20,011 個檔案（154 MB）到另一個資料夾 · 8 倍速</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="把一個有 20,011 個檔案的資料夾丟進資源回收筒：Arke 0.2 秒，檔案總管 22.0 秒（2 倍速，計時器是真實秒數）"><br><sub>把那個資料夾丟進資源回收筒 · 2 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/delete-compare.gif" alt="把一個有 20,011 個檔案的資料夾丟進資源回收筒：Arke 0.2 秒，檔案總管 22.0 秒（2 倍速，計時器是真實秒數）"><br><sub>把那個資料夾丟進資源回收筒 · 2 倍速</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="在 Windows Search 沒有建立索引的位置，搜尋整個 C 槽裡的 mintty.exe：Arke 3.4 秒找到，檔案總管 90 秒後仍沒有結果（6 倍速，計時器是真實秒數）"><br><sub>在整個 C 槽找一個檔案 · 6 倍速</sub></p>
+<p align="center"><img src="../../.github/assets/search-compare.gif" alt="在 Windows Search 沒有建立索引的位置，搜尋整個 C 槽裡的 mintty.exe：Arke 3.4 秒找到，檔案總管 90 秒後仍沒有結果（6 倍速，計時器是真實秒數）"><br><sub>在整個 C 槽找一個檔案 · 6 倍速</sub></p>
 
 | | Arke 0.14 | 對照 |
 | --- | --- | --- |
@@ -125,11 +138,11 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 | 開一個有 100 萬個檔案的資料夾† | 2.5 秒，319 MB | File Pilot 0.8.5：3.1 秒，667 MB · 檔案總管：5.7 秒 |
 | 從零建好 ReFS 磁碟的索引（130 萬個項目） | 10.2 秒 | Everything 1.4.1：118 秒 |
 
-以上都在同一台安裝了公司管理防毒軟體的電腦上量測，防毒軟體會拖慢每個程式。只有 Microsoft Defender 時差距較小：[另一台電腦的數據](docs/benchmarks.md#with-microsoft-defender-alone)（英文）。<br>
+以上都在同一台安裝了公司管理防毒軟體的電腦上量測，防毒軟體會拖慢每個程式。只有 Microsoft Defender 時差距較小：[另一台電腦的數據](../benchmarks.md#with-microsoft-defender-alone)（英文）。<br>
 \* 檔案放在 Windows Search 沒有建立索引的位置；在有索引的資料夾裡，檔案總管會快很多。<br>
 † 每次啟動時，防毒軟體檢查期間 Arke 的視窗要 2 到 4 秒才會出現。從視窗出現到完整列出：Arke 0.3 秒，File Pilot 2.7 秒，檔案總管 5.3 秒。<br>
 ‡ 筆電透過 Wi-Fi（約 20 MB/s）連到 Windows 共用資料夾。Arke 會同時複製好幾個檔案，並要求 SMB 壓縮，對文字檔幫助最大；已經壓縮過的檔案進步較少。<br>
-[量測方式](docs/benchmarks.md)（英文）
+[量測方式](../benchmarks.md)（英文）
 
 ## 安裝
 
@@ -172,7 +185,7 @@ curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh
 <summary><b>它會改動我的系統嗎？怎麼移除？</b></summary>
 
 你沒要求就不會。安裝程式、選用的搜尋服務和選用的「用 Arke 開啟資料夾」會寫登錄檔，移除或關掉時都會還原。每個機碼和檔案都列在
-[What Arke changes on your system](docs/system-changes.md)（英文）。用 設定 › 關於與更新 › **從這台電腦移除 Arke**
+[What Arke changes on your system](../system-changes.md)（英文）。用 設定 › 關於與更新 › **從這台電腦移除 Arke**
 就能全部移除。
 
 </details>
@@ -198,9 +211,9 @@ Linux 已經有[預覽版](#linux-預覽版)。macOS 版會晚一點：第一輪
 
 ## Arke 不會做的事
 
-這些常有人提，答案已經確定；[原因和替代做法](docs/what-arke-wont-do.md)（英文）。
+這些常有人提，答案已經確定；[原因和替代做法](../what-arke-wont-do.md)（英文）。
 
-- **在 Arke 裡執行的外掛。** 其他程式透過[整合 API](docs/integration.md) 跟它搭配。
+- **在 Arke 裡執行的外掛。** 其他程式透過[整合 API](../integration.md) 跟它搭配。
 - **預設就把程式碼放進其他程式。** 取代它們的「開啟」和「儲存」對話方塊就得這麼做，[目前的情況看這裡](https://github.com/Koimsurai/Arke/discussions/1288)。
 - **自己以系統管理員身分執行。** 只有需要權限的那項操作會詢問。
 - **為單一程式特別支援。**
@@ -228,7 +241,7 @@ cargo arke                     # 執行
 cargo nextest run --workspace  # 測試
 ```
 
-開發慣例與發版流程見 [CONTRIBUTING.md](CONTRIBUTING.md)，程式架構見 [docs/architecture.md](docs/architecture.md)（皆為英文）。
+開發慣例與發版流程見 [CONTRIBUTING.md](../contributing/CONTRIBUTING.md)，程式架構見 [docs/architecture.md](../architecture.md)（皆為英文）。
 
 ## 程式碼簽章政策（Code signing policy）
 
@@ -244,7 +257,7 @@ Arke 正在向 SignPath Foundation 申請程式碼簽章，目前發布的版本
 
 ## 隱私
 
-Arke 不會收集或傳送任何關於你或你的檔案的資料。它只會在這些時候連網：到 GitHub 檢查新版本（可以關閉）、下載新版，以及連到你使用的網路位置。開啟「搜尋整台電腦」後，它也會索引你的網路磁碟機和最近開啟的共用資料夾，這一項可以關閉（[隱私權政策](docs/privacy.md)、[詳細說明](docs/system-changes.md#network-access)，英文）。
+Arke 不會收集或傳送任何關於你或你的檔案的資料。它只會在這些時候連網：到 GitHub 檢查新版本（可以關閉）、下載新版，以及連到你使用的網路位置。開啟「搜尋整台電腦」後，它也會索引你的網路磁碟機和最近開啟的共用資料夾，這一項可以關閉（[隱私權政策](../privacy.md)、[詳細說明](../system-changes.md#network-access)，英文）。
 
 ## 致謝
 
@@ -278,10 +291,10 @@ Arke 是播客 [Windows Weekly 第 1013 集](https://twit.tv/shows/windows-weekl
 
 ## 授權
 
-[AGPL-3.0](LICENSE)。第三方授權聲明見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，相依套件的授權條款見
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+[AGPL-3.0](../../LICENSE)。第三方授權聲明見 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)，相依套件的授權條款見
+[THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md)。
 
 你可以 fork 並修改 Arke。公開發佈修改版時，請保留版權聲明、註明是修改版，並換上自己的名稱和標誌：見
-[NOTICE](NOTICE) 和 [TRADEMARK.md](TRADEMARK.md)。
+[NOTICE](../../NOTICE) 和 [TRADEMARK.md](../../TRADEMARK.md)。
 
-Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+Copyright © 2026 Koimsurai ([NOTICE](../../NOTICE))

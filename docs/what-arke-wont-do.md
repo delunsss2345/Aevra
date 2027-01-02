@@ -91,6 +91,6 @@ startup doesn't go in, even behind a setting. Work that can wait runs in the bac
 
 ## Pull requests (for now)
 
-Arke doesn't take pull requests yet (see [CONTRIBUTING](../CONTRIBUTING.md)); I plan to open them
+Arke doesn't take pull requests yet (see [CONTRIBUTING](contributing/CONTRIBUTING.md)); I plan to open them
 around 1.0. Until then, an issue that describes the problem, or where in the code you found its cause,
 helps more.

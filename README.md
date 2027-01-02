@@ -4,6 +4,12 @@
 <p align="center">A quieter place for your files.</p>
 <p align="center">Rust · GPUI · Windows-first · AGPL-3.0</p>
 
+<p align="center"><b>English</b> · <a href="docs/readme/README.zh-CN.md">简体中文</a> · <a href="docs/readme/README.zh-TW.md">繁體中文</a> · <a href="docs/readme/README.ja.md">日本語</a> · <a href="docs/readme/README.de.md">Deutsch</a> · <a href="docs/readme/README.es.md">Español</a> · <a href="docs/readme/README.pt-BR.md">Português (Brasil)</a> · <a href="docs/readme/README.ru.md">Русский</a> · <a href="docs/readme/README.fr.md">Français</a> · <a href="docs/readme/README.ko.md">한국어</a> · <a href="docs/readme/README.vi.md">Tiếng Việt</a></p>
+
+<p align="center"><a href="https://aevra.me/">Website</a> · <a href="https://github.com/delunsss2345/Aevra/releases">Download</a> · <a href=".github/CONTRIBUTING.md">Contributing</a> · <a href="docs/README.md">Documentation</a></p>
+
+The localized overviews link to preserved Arke reference material where available. The English README is the source for current Aevra details.
+
 Aevra is an independent, Finder-inspired file manager in development, based on
 [Arke](https://github.com/Koimsurai/Arke). It preserves the original native
 file operations and rendering architecture while exploring a calm white and

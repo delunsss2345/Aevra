@@ -1,4 +1,18 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Logotipo do Arke"></p>
+# Aevra
+
+<p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <b>Português (Brasil)</b> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a> · <a href="README.vi.md">Tiếng Việt</a></p>
+
+Aevra é um gerenciador de arquivos independente para Windows, inspirado no Finder e baseado no Arke. A prévia combina uma aparência clara e translúcida com operações nativas em Rust. Consulte o README em inglês para a versão atual, limitações e medições.
+
+[Website](https://aevra.me/) · [GitHub Releases](https://github.com/delunsss2345/Aevra/releases) · [README (English)](../../README.md) · [AGPL-3.0](../../LICENSE)
+
+![Aevra](../screenshots/glass-list.webp)
+
+---
+
+> **Arke — upstream reference.** O texto e as imagens históricos abaixo descrevem o projeto original Arke, não os recursos ou downloads atuais do Aevra.
+
+<p align="center"><img src="../../crates/app/assets/brand/arke.svg" width="96" alt="Logotipo do Arke"></p>
 
 <h1 align="center">Arke</h1>
 
@@ -12,7 +26,7 @@ Renderizado pela GPU, escrito em Rust, um único exe pequeno.</p>
   <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="Estrelas no GitHub"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 e 11">
   <a href="#prévia-para-linux"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux (beta)"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -20,11 +34,10 @@ Renderizado pela GPU, escrito em Rust, um único exe pequeno.</p>
   <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar, Windows: nº 1 em ascensão da semana"></picture></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <b>Português (Brasil)</b> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Arke exibindo uma pasta com o painel de visualização e o menu de contexto">
+  <source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/hero-dark.webp">
+  <img src="../../.github/assets/hero.webp" alt="Arke exibindo uma pasta com o painel de visualização e o menu de contexto">
 </picture>
 
 <div align="center">
@@ -66,7 +79,7 @@ Não sabe qual escolher? A maioria dos PCs é x64. É necessário o Windows 10 v
 - **Foi feito para várias pastas ao mesmo tempo.** Guias em uma barra lateral vertical, espaços de
   trabalho a um clique e duas pastas lado a lado.
 - **É seguro para o seu sistema.** Nada muda no Windows a menos que você peça ([o que pode mudar e
-  como é desfeito](docs/system-changes.md), em inglês). As extensões de shell de outros programas
+  como é desfeito](../system-changes.md), em inglês). As extensões de shell de outros programas
   rodam em um processo separado, então uma extensão com defeito não derruba o Arke.
 
 Se o Arke é útil para você, uma ⭐ no GitHub ajuda outras pessoas a encontrá-lo.
@@ -75,24 +88,24 @@ Se o Arke é útil para você, uma ⭐ no GitHub ajuda outras pessoas a encontr�
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/layout-editor-dark.webp"><img src=".github/assets/layout-editor.webp" alt="Arrastando o botão Excluir da barra de ferramentas para a lixeira do editor de layout"></picture><br><b>Editor de layout</b><br>Arraste os botões da barra de ferramentas e as seções da barra lateral direto na janela, e oculte o que você não usa.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/photos-dark.webp"><img src=".github/assets/photos.webp" alt="Rolando pela exibição de fotos, com os meses e os anos ao lado"></picture><br><b>Exibição de fotos</b><br>Imagens no formato original, sem cortes, com os meses e os anos ao lado.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/layout-editor-dark.webp"><img src="../../.github/assets/layout-editor.webp" alt="Arrastando o botão Excluir da barra de ferramentas para a lixeira do editor de layout"></picture><br><b>Editor de layout</b><br>Arraste os botões da barra de ferramentas e as seções da barra lateral direto na janela, e oculte o que você não usa.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/photos-dark.webp"><img src="../../.github/assets/photos.webp" alt="Rolando pela exibição de fotos, com os meses e os anos ao lado"></picture><br><b>Exibição de fotos</b><br>Imagens no formato original, sem cortes, com os meses e os anos ao lado.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/split-view-dark.webp"><img src=".github/assets/split-view.webp" alt="Duas pastas lado a lado, detalhes à esquerda e ícones à direita"></picture><br><b>Exibição dividida</b><br>Duas pastas lado a lado, para navegar em sincronia ou comparar. Com as guias na parte superior, cada lado tem as suas.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="Visualização rápida exibindo um arquivo Markdown"></picture><br><b>Visualização rápida</b><br>O Espaço mostra uma prévia de imagens, arquivos raw de câmera, PDF, Office, Markdown, código, arquivos compactados, vídeos e áudio.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/split-view-dark.webp"><img src="../../.github/assets/split-view.webp" alt="Duas pastas lado a lado, detalhes à esquerda e ícones à direita"></picture><br><b>Exibição dividida</b><br>Duas pastas lado a lado, para navegar em sincronia ou comparar. Com as guias na parte superior, cada lado tem as suas.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/quick-look-dark.webp"><img src="../../.github/assets/quick-look.webp" alt="Visualização rápida exibindo um arquivo Markdown"></picture><br><b>Visualização rápida</b><br>O Espaço mostra uma prévia de imagens, arquivos raw de câmera, PDF, Office, Markdown, código, arquivos compactados, vídeos e áudio.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/tags-dark.webp"><img src=".github/assets/tags.webp" alt="Ao apontar para uma etiqueta, os arquivos que a têm se destacam"></picture><br><b>Etiquetas</b><br>Quantas você quiser em um arquivo ou pasta, arrastando ou pelo menu. Aponte para uma etiqueta para ver quais itens a têm, ou pesquise por ela.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.webp"><img src=".github/assets/search.webp" alt="Resultados de todo o computador enquanto um nome é digitado"></picture><br><b>Pesquisa</b><br>Enquanto você digita, em uma pasta ou em todo o computador, com filtros de tipo, tamanho e data, e dentro de arquivos (<a href="docs/search.md">sintaxe de pesquisa</a>, em inglês).</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/tags-dark.webp"><img src="../../.github/assets/tags.webp" alt="Ao apontar para uma etiqueta, os arquivos que a têm se destacam"></picture><br><b>Etiquetas</b><br>Quantas você quiser em um arquivo ou pasta, arrastando ou pelo menu. Aponte para uma etiqueta para ver quais itens a têm, ou pesquise por ela.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/search-dark.webp"><img src="../../.github/assets/search.webp" alt="Resultados de todo o computador enquanto um nome é digitado"></picture><br><b>Pesquisa</b><br>Enquanto você digita, em uma pasta ou em todo o computador, com filtros de tipo, tamanho e data, e dentro de arquivos (<a href="../search.md">sintaxe de pesquisa</a>, em inglês).</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/shelf-dark.webp"><img src=".github/assets/shelf.webp" alt="Copiando dois arquivos da prateleira para a pasta aberta"></picture><br><b>Prateleira</b><br>Junte arquivos de pastas diferentes e solte todos de uma vez no destino.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/workspaces-dark.webp"><img src=".github/assets/workspaces.webp" alt="Alternando entre espaços de trabalho na parte inferior da barra lateral"></picture><br><b>Espaços de trabalho</b><br>Um grupo de guias guardado como um ícone. Um clique troca de grupo.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/shelf-dark.webp"><img src="../../.github/assets/shelf.webp" alt="Copiando dois arquivos da prateleira para a pasta aberta"></picture><br><b>Prateleira</b><br>Junte arquivos de pastas diferentes e solte todos de uma vez no destino.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/workspaces-dark.webp"><img src="../../.github/assets/workspaces.webp" alt="Alternando entre espaços de trabalho na parte inferior da barra lateral"></picture><br><b>Espaços de trabalho</b><br>Um grupo de guias guardado como um ícone. Um clique troca de grupo.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Menu de contexto do Arke"></picture><br><b>Um menu de contexto rápido</b><br>Na ordem que você quiser, com seus próprios programas e scripts. O menu completo do Windows fica a um clique de distância.</td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="Configurações de tema e cor de destaque, claro e escuro"></picture><br><b>Suas cores</b><br>Temas claro, escuro, cinza escuro e preto, cores de destaque e um matiz ou imagem de fundo.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/context-menu-dark.webp"><img src="../../.github/assets/context-menu.webp" alt="Menu de contexto do Arke"></picture><br><b>Um menu de contexto rápido</b><br>Na ordem que você quiser, com seus próprios programas e scripts. O menu completo do Windows fica a um clique de distância.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../../.github/assets/themes-dark.webp"><img src="../../.github/assets/themes.webp" alt="Configurações de tema e cor de destaque, claro e escuro"></picture><br><b>Suas cores</b><br>Temas claro, escuro, cinza escuro e preto, cores de destaque e um matiz ou imagem de fundo.</td>
   </tr>
 </table>
 
@@ -103,25 +116,25 @@ Se o Arke é útil para você, uma ⭐ no GitHub ajuda outras pessoas a encontr�
 - **Locais**: compartilhamentos de rede que falham rápido quando estão offline e recebem muitos
   arquivos pequenos ao mesmo tempo, status do OneDrive, celulares, SFTP, WebDAV e FTP (experimental), e arquivos zip, 7z, tar e RAR.
 - **Windows**: opcionalmente abre as pastas no lugar do Explorador de Arquivos, e scripts e
-  lançadores podem se comunicar com ele ([integração](docs/integration.md), em inglês).
+  lançadores podem se comunicar com ele ([integração](../integration.md), em inglês).
 - **Teclado e leitores de tela**: tudo pode ser alcançado pelo teclado, todos os atalhos podem ser
-  alterados ([guia de teclado](docs/keyboard.md), em inglês) e funciona com leitores de tela
+  alterados ([guia de teclado](../keyboard.md), em inglês) e funciona com leitores de tela
   (verificado com o NVDA).
 
-[Todos os recursos](docs/features.md) (em inglês) · [Changelog](CHANGELOG.md)
+[Todos os recursos](../features.md) (em inglês) · [Changelog](../../CHANGELOG.md)
 
 ## Desempenho
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Arke em uma pasta com 100.000 arquivos: rolando, invertendo a ordenação e abrindo a pesquisa enquanto a lista é montada, e depois informando um servidor offline enquanto a navegação continua (tempo real)"></p>
+<p align="center"><img src="../../.github/assets/responsive.gif" alt="Arke em uma pasta com 100.000 arquivos: rolando, invertendo a ordenação e abrindo a pesquisa enquanto a lista é montada, e depois informando um servidor offline enquanto a navegação continua (tempo real)"></p>
 
 Lado a lado, no mesmo PC e com os mesmos arquivos, cronometrado desde o aperto da tecla (os
 cronômetros mostram segundos reais):
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copiando uma pasta de 20.011 arquivos (154 MB) para outra pasta: Arke em 22,2 s, Explorador de Arquivos em 208,1 s (velocidade 8×; os cronômetros mostram segundos reais)"><br><sub>Copiando 20.011 arquivos (154 MB) para outra pasta · velocidade 8×</sub></p>
+<p align="center"><img src="../../.github/assets/copy-compare.gif" alt="Copiando uma pasta de 20.011 arquivos (154 MB) para outra pasta: Arke em 22,2 s, Explorador de Arquivos em 208,1 s (velocidade 8×; os cronômetros mostram segundos reais)"><br><sub>Copiando 20.011 arquivos (154 MB) para outra pasta · velocidade 8×</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="Enviando uma pasta de 20.011 arquivos para a Lixeira: Arke em 0,2 s, Explorador de Arquivos em 22,0 s (velocidade 2×; os cronômetros mostram segundos reais)"><br><sub>Enviando essa pasta para a Lixeira · velocidade 2×</sub></p>
+<p align="center"><img src="../../.github/assets/delete-compare.gif" alt="Enviando uma pasta de 20.011 arquivos para a Lixeira: Arke em 0,2 s, Explorador de Arquivos em 22,0 s (velocidade 2×; os cronômetros mostram segundos reais)"><br><sub>Enviando essa pasta para a Lixeira · velocidade 2×</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="Pesquisando mintty.exe em todo o C:, fora das pastas que o Windows Search indexa: o Arke o encontra em 3,4 s, o Explorador de Arquivos não tem resultado após 90 s (velocidade 6×; os cronômetros mostram segundos reais)"><br><sub>Encontrando um arquivo em qualquer lugar do C: · velocidade 6×</sub></p>
+<p align="center"><img src="../../.github/assets/search-compare.gif" alt="Pesquisando mintty.exe em todo o C:, fora das pastas que o Windows Search indexa: o Arke o encontra em 3,4 s, o Explorador de Arquivos não tem resultado após 90 s (velocidade 6×; os cronômetros mostram segundos reais)"><br><sub>Encontrando um arquivo em qualquer lugar do C: · velocidade 6×</sub></p>
 
 | | Arke 0.14 | Para comparação |
 | --- | --- | --- |
@@ -137,7 +150,7 @@ cronômetros mostram segundos reais):
 | Indexar do zero uma unidade ReFS (1,3 milhão de itens) | 10,2 s | Everything 1.4.1: 118 s |
 
 Tudo em um único PC com antivírus gerenciado pela empresa, que deixa todos os programas mais lentos.
-Só com o Microsoft Defender as diferenças são menores: [números de outro PC](docs/benchmarks.md#with-microsoft-defender-alone) (em inglês).<br>
+Só com o Microsoft Defender as diferenças são menores: [números de outro PC](../benchmarks.md#with-microsoft-defender-alone) (em inglês).<br>
 \* Fora das pastas que o Windows Search indexa; dentro delas, o Explorador de Arquivos é muito mais
 rápido.<br>
 † A janela do Arke levou de 2 a 4 s para aparecer a cada inicialização enquanto o antivírus a
@@ -146,7 +159,7 @@ Arquivos 5,3 s.<br>
 ‡ Um compartilhamento do Windows em um notebook via Wi-Fi (cerca de 20 MB/s). O Arke copia vários
 arquivos ao mesmo tempo e pede compressão SMB, que ajuda mais com texto; arquivos já compactados
 ganham menos.<br>
-[Como isso foi medido](docs/benchmarks.md) (em inglês)
+[Como isso foi medido](../benchmarks.md) (em inglês)
 
 ## Instalação
 
@@ -194,7 +207,7 @@ uma rede); usá-lo, inclusive dentro de uma empresa, não traz nenhuma.
 
 Nada, a menos que você peça. O instalador, o serviço de pesquisa opcional e a configuração opcional
 "Abrir pastas no Arke" gravam no registro, e cada um é desfeito quando você o remove ou desativa.
-[What Arke changes on your system](docs/system-changes.md) (em inglês) lista cada chave e cada
+[What Arke changes on your system](../system-changes.md) (em inglês) lista cada chave e cada
 arquivo. Configurações › Sobre e atualizações › **Remover o Arke deste computador** remove tudo.
 
 </details>
@@ -226,10 +239,10 @@ Arke pode rodar lá, mas ainda não há data
 ## O que o Arke não vai fazer
 
 Esses pedidos aparecem com frequência e a resposta já está definida; [os motivos e o que usar no
-lugar](docs/what-arke-wont-do.md) (em inglês).
+lugar](../what-arke-wont-do.md) (em inglês).
 
 - **Plugins que rodam dentro do Arke.** Outros programas trabalham com ele pela
-  [API de integração](docs/integration.md) (em inglês).
+  [API de integração](../integration.md) (em inglês).
 - **Colocar código em outros programas por padrão.** Substituir as caixas de diálogo Abrir e Salvar
   deles exigiria isso; [situação atual](https://github.com/Koimsurai/Arke/discussions/1288).
 - **Rodar como administrador por conta própria.** Só a operação que precisa disso pede.
@@ -268,8 +281,8 @@ cargo arke                     # run
 cargo nextest run --workspace  # tests
 ```
 
-O [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês) traz as convenções e o processo de lançamento, e o
-[docs/architecture.md](docs/architecture.md) (em inglês) como o código está organizado.
+O [CONTRIBUTING.md](../contributing/CONTRIBUTING.md) (em inglês) traz as convenções e o processo de lançamento, e o
+[docs/architecture.md](../architecture.md) (em inglês) como o código está organizado.
 
 ## Política de assinatura de código (Code signing policy)
 
@@ -292,7 +305,7 @@ O Arke não coleta nem envia nenhum dado sobre você ou seus arquivos. Ele só s
 para consultar o GitHub por uma nova versão (pode ser desativado), para baixá-la e para acessar os
 locais de rede que você usa. Com "Pesquisar neste computador" ativado, ele também indexa suas unidades
 de rede e os compartilhamentos abertos recentemente, a menos que você desative isso
-([política de privacidade](docs/privacy.md), [detalhes](docs/system-changes.md#network-access), em
+([política de privacidade](../privacy.md), [detalhes](../system-changes.md#network-access), em
 inglês).
 
 ## Agradecimentos
@@ -334,11 +347,11 @@ vez que vir um duplo. O nome também é uma homenagem ao navegador Arc.
 
 ## Licença
 
-[AGPL-3.0](LICENSE). Os avisos de terceiros estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md),
-e os textos de licença das dependências em [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+[AGPL-3.0](../../LICENSE). Os avisos de terceiros estão em [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md),
+e os textos de licença das dependências em [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).
 
 Você pode fazer um fork do Arke e modificá-lo. Se publicar uma versão modificada, mantenha o aviso de
-copyright, diga que ela foi modificada e dê a ela nome e logotipo próprios: veja [NOTICE](NOTICE) e
-[TRADEMARK.md](TRADEMARK.md).
+copyright, diga que ela foi modificada e dê a ela nome e logotipo próprios: veja [NOTICE](../../NOTICE) e
+[TRADEMARK.md](../../TRADEMARK.md).
 
-Copyright © 2026 Koimsurai ([NOTICE](NOTICE))
+Copyright © 2026 Koimsurai ([NOTICE](../../NOTICE))

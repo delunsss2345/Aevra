@@ -6,7 +6,7 @@
 //! checked against it. A new language that one of them lacks is reported by name, here and in
 //! `cargo xtask i18n check`, instead of being found by a user.
 //!
-//! - **The READMEs.** A language with `readme: true` has `README.<code>.md` (`README.md` for
+//! - **The READMEs.** A language with `readme: true` has `docs/readme/README.<code>.md` (`README.md` for
 //!   English), and every README's language line links to every one of them, its own in bold. The
 //!   README is a document someone writes, not a text the tool can make.
 //! - **`.typos.toml`.** The rule that stops the spell checker from reading the locale files'
@@ -49,13 +49,20 @@ fn readme_name(code: &str) -> String {
     if code == arke_lang::FALLBACK {
         "README.md".to_owned()
     } else {
-        format!("README.{code}.md")
+        format!("docs/readme/README.{code}.md")
     }
 }
 
 /// A language's link in the READMEs' language line, and its own, in bold.
-fn link(code: &str, native: &str) -> String {
-    format!("<a href=\"{}\">{native}</a>", readme_name(code))
+fn link(from: &str, code: &str, native: &str) -> String {
+    let href = if from == arke_lang::FALLBACK {
+        readme_name(code)
+    } else if code == arke_lang::FALLBACK {
+        "../../README.md".to_owned()
+    } else {
+        format!("README.{code}.md")
+    };
+    format!("<a href=\"{href}\">{native}</a>")
 }
 
 fn bold(native: &str) -> String {
@@ -85,8 +92,9 @@ fn readmes(root: &Path, found: &mut Vec<String>) {
         };
         // The line of links to the READMEs: the others `<p align="center">` are the logo and
         // the badges.
-        let is_line =
-            |l: &&str| l.starts_with("<p align=\"center\">") && l.contains("href=\"README");
+        let is_line = |l: &&str| {
+            l.starts_with("<p align=\"center\">") && l.contains("href=\"") && l.contains("README.")
+        };
         let Some(line) = text.lines().find(is_line) else {
             found.push(format!("{name}: no line of links to the READMEs"));
             continue;
@@ -95,7 +103,7 @@ fn readmes(root: &Path, found: &mut Vec<String>) {
             let want = if other.code == lang.code {
                 bold(other.native)
             } else {
-                link(other.code, other.native)
+                link(lang.code, other.code, other.native)
             };
             if !line.contains(&want) {
                 found.push(format!("{name}: the language line lacks {want}"));
@@ -175,12 +183,13 @@ mod tests {
     use super::*;
 
     /// A tree with just the files this reads, in the shape the repository has them.
-    fn tree(readme_line: &str, typos: &str, iss: &str) -> tempfile::TempDir {
+    fn tree(typos: &str, iss: &str) -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
         for lang in LANGS.iter().filter(|lang| lang.readme) {
-            let own = readme_line.replace(&link(lang.code, lang.native), &bold(lang.native));
-            write(&readme_name(lang.code), &own);
+            let name = readme_name(lang.code);
+            std::fs::create_dir_all(dir.path().join(&name).parent().unwrap()).unwrap();
+            write(&name, &line(lang.code));
         }
         write(".typos.toml", typos);
         std::fs::create_dir_all(dir.path().join("installer")).unwrap();
@@ -188,11 +197,17 @@ mod tests {
         dir
     }
 
-    fn line() -> String {
+    fn line(from: &str) -> String {
         let links: Vec<String> = LANGS
             .iter()
             .filter(|lang| lang.readme)
-            .map(|lang| link(lang.code, lang.native))
+            .map(|lang| {
+                if lang.code == from {
+                    bold(lang.native)
+                } else {
+                    link(from, lang.code, lang.native)
+                }
+            })
             .collect();
         format!("<p align=\"center\">{}</p>", links.join(" · "))
     }
@@ -212,14 +227,14 @@ mod tests {
     #[test]
     fn a_tree_that_follows_the_list_has_no_problems() {
         let iss = "[Languages]\nName: \"en\"; x\nName: \"zhtw\"; x\n[Messages]\n";
-        let dir = tree(&line(), &typos_rule(), iss);
+        let dir = tree(&typos_rule(), iss);
         assert_eq!(problems(dir.path()).unwrap(), Vec::<String>::new());
     }
 
     #[test]
     fn names_the_place_that_lacks_a_language() {
         let typos = typos_rule().replace("|th", "");
-        let dir = tree(&line(), &typos, "[Languages]\nName: \"klingon\"; x\n");
+        let dir = tree(&typos, "[Languages]\nName: \"klingon\"; x\n");
         let found = problems(dir.path()).unwrap();
         let has = |start: &str| found.iter().any(|p| p.contains(start));
         assert!(has(".typos.toml: th should be"), "{found:?}");
@@ -227,7 +242,7 @@ mod tests {
         // A README whose language line lost its separators.
         let first = LANGS.iter().find(|lang| lang.readme).unwrap();
         let name = readme_name(first.code);
-        std::fs::write(dir.path().join(&name), line().replace(" · ", "")).unwrap();
+        std::fs::write(dir.path().join(&name), line(first.code).replace(" · ", "")).unwrap();
         let found = problems(dir.path()).unwrap();
         let has = |start: &str| found.iter().any(|p| p.contains(start));
         assert!(has(&format!("{name}: the language line")), "{found:?}");

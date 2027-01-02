@@ -213,7 +213,7 @@ pub const LANGS: &[Lang] = &[
         keys: AccessKeys::InWord,
         plural: Plural::Single,
         text_locale: None,
-        readme: false,
+        readme: true,
     },
     Lang {
         code: "it",

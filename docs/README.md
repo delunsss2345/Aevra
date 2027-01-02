@@ -1,4 +1,6 @@
-# Arke's documentation
+# Documentation
+
+For Aevra: [English README](../README.md) · [Contributing](../.github/CONTRIBUTING.md) · [Preview build](aevra-preview-build.md). The following pages are retained from upstream Arke.
 
 Start with the [README](../README.md); these pages go into more detail.
 
@@ -20,7 +22,7 @@ Start with the [README](../README.md); these pages go into more detail.
 
 | Page | What it covers |
 | --- | --- |
-| [Contributing](../CONTRIBUTING.md) | Issues, translations, and why pull requests are closed for now |
+| [Contributing](contributing/CONTRIBUTING.md) | Issues, translations, and why pull requests are closed for now |
 | [Security](../SECURITY.md) | Official downloads, and how to report a security problem privately |
 
 ## Working on Arke
