@@ -330,7 +330,7 @@ impl RenderOnce for Dialog {
                     .rounded(theme::scaled_px(11.))
                     .text_center()
                     .text_size(theme::fs_13())
-                    .when(!theme::is_dark(), |d| d.bg(gpui::rgba(0xf5f5f5cc)))
+                    .bg(theme::aevra_alert_surface())
             })
             .children(header_icon.map(|(icon, color)| {
                 let icon_size = theme::scaled_px(if kit_alert { 55. } else { 36. });

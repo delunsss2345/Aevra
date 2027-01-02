@@ -38,6 +38,57 @@ fn listed(_ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<(PathBuf, 
         .collect()
 }
 
+/// Hover only the card under the mouse; leaving/folding the section clears its target.
+#[gpui::test]
+fn quick_access_hover_follows_the_pointer_and_respects_reduced_motion(cx: &mut TestAppContext) {
+    struct Motion;
+    impl Drop for Motion {
+        fn drop(&mut self) {
+            crate::motion::force_for_test(false);
+        }
+    }
+    let _motion = Motion;
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\w", vec![dir("a"), dir("b")]);
+    fs.insert_dir(p("a"), Vec::new());
+    fs.insert_dir(p("b"), Vec::new());
+    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    change(cx, |st| st.favorites = Some(vec![p("a"), p("b")]));
+    open_home(cx, false);
+    refresh(cx);
+    let a = cx
+        .debug_bounds("home-favorite a")
+        .expect("first card")
+        .center();
+    let b = cx
+        .debug_bounds("home-favorite b")
+        .expect("second card")
+        .center();
+    let hovered = |cx: &mut VisualTestContext, name| {
+        ws.update(cx, |ws, cx| ws.home_quick_hover_for_test(&p(name), cx))
+    };
+    cx.simulate_mouse_move(a, None, gpui::Modifiers::none());
+    refresh(cx);
+    assert_eq!(
+        hovered(cx, "a"),
+        None,
+        "no animation state with reduced motion"
+    );
+    crate::motion::force_for_test(true);
+    cx.simulate_mouse_move(b, None, gpui::Modifiers::none());
+    refresh(cx);
+    assert_eq!(hovered(cx, "b"), Some(true));
+    cx.simulate_mouse_move(a, None, gpui::Modifiers::none());
+    refresh(cx);
+    assert_eq!(hovered(cx, "a"), Some(true));
+    assert_ne!(hovered(cx, "b"), Some(true));
+    crate::motion::force_for_test(false);
+    refresh(cx);
+    assert_eq!(hovered(cx, "a"), None);
+}
+
 /// Home lists the sidebar's favorites in its order with the names given to them, and follows
 /// edits made in the sidebar without reopening.
 #[gpui::test]

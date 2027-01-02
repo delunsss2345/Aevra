@@ -102,6 +102,78 @@ fn recording(cx: &mut VisualTestContext) -> Option<(&'static str, bool)> {
     Some((id, taken))
 }
 
+/// The location picker fits a compact Spotlight-sized column, rather than spanning the window.
+#[gpui::test]
+fn location_palette_is_compact_and_keeps_the_keyboard(cx: &mut TestAppContext) {
+    let (ws, cx) = start(cx);
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(800.)));
+    cx.simulate_keystrokes("ctrl-t");
+    cx.run_until_parked();
+    let panel = cx.debug_bounds("location-palette").expect("picker");
+    assert_eq!(panel.size.width, crate::theme::width_for_text(500.));
+    let row = cx.debug_bounds("palette-row-0").expect("current folder");
+    assert_eq!(row.size.height, crate::theme::h_row());
+    let footer = cx.debug_bounds("palette-footer").expect("shortcuts");
+    for selector in [
+        "palette-key-Enter",
+        "palette-key-Shift+Enter",
+        "palette-key-Esc",
+    ] {
+        let bounds = cx.debug_bounds(selector).expect("key hint");
+        assert!(bounds.left() >= footer.left() && bounds.right() <= footer.right());
+    }
+    let picker = palette(&ws, cx);
+    let focus = picker.read_with(cx, gpui::Focusable::focus_handle);
+    assert!(cx.update(|window, _| focus.is_focused(window)));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(ws.update(cx, |ws, _| ws.palette.open.is_none()));
+}
+
+/// In a short window the command results scroll, not the input or the contextual footer.
+#[gpui::test]
+fn spotlight_palette_scrolls_the_highlight_without_hiding_shortcuts(cx: &mut TestAppContext) {
+    let (ws, cx) = start(cx);
+    cx.simulate_resize(gpui::size(gpui::px(500.), gpui::px(300.)));
+    cx.simulate_keystrokes("ctrl-shift-p");
+    cx.run_until_parked();
+    let picker = palette(&ws, cx);
+    let panel = cx.debug_bounds("location-palette").expect("picker");
+    let results = cx.debug_bounds("palette-results").expect("results");
+    let footer = cx.debug_bounds("palette-footer").expect("shortcuts");
+    assert!(panel.top() >= gpui::px(0.) && panel.bottom() <= gpui::px(300.));
+    assert!(
+        results.bottom() <= footer.top(),
+        "footer is below the results"
+    );
+    assert!(
+        results.size.height < crate::theme::h_row() * 10.,
+        "results must scroll"
+    );
+    assert!(
+        cx.debug_bounds("palette-key-Shift+Enter").is_none(),
+        "commands cannot split"
+    );
+
+    for _ in 0..9 {
+        cx.simulate_keystrokes("down");
+    }
+    cx.run_until_parked();
+    assert_eq!(picker.update(cx, |p, _| p.highlighted), 9);
+    let last = cx
+        .debug_bounds("palette-row-9")
+        .expect("highlighted command");
+    assert!(last.top() >= results.top() && last.bottom() <= results.bottom());
+
+    cx.simulate_input("new tab here");
+    cx.run_until_parked();
+    assert_eq!(picker.update(cx, |p, _| p.highlighted), 0);
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(ws.update(cx, |ws, _| ws.palette.open.is_none()));
+    assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 2);
+}
+
 /// Every default key runs its command in each place it is bound in: none is written in a way that
 /// can't be read, and no key bound elsewhere (`bind_fixed`) is the same one in the same place.
 #[gpui::test]

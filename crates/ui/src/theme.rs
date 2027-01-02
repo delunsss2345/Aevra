@@ -1740,6 +1740,15 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 
 // --- Semantic: surfaces ---
 
+/// Translucent light surface for Aevra's compact alert; dark mode retains the normal overlay.
+pub fn aevra_alert_surface() -> Rgba {
+    if is_dark() {
+        overlay()
+    } else {
+        alpha(hex(0xf5f5f5), 0.8)
+    }
+}
+
 /// Presentation colors read from the original Big Sur kit's 12px Lights symbol.
 /// The actual controls retain native Windows hit targets and operation semantics.
 pub const fn aevra_caption_close() -> Rgba {

@@ -24,7 +24,8 @@ use std::sync::Arc;
 use arke_core::filter::rank_paths;
 use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, HighlightStyle,
-    KeyBinding, SharedString, StyledText, Subscription, Window, actions, div, prelude::*, svg,
+    KeyBinding, ScrollHandle, SharedString, StyledText, Subscription, Window, actions, div,
+    prelude::*, svg,
 };
 
 use crate::a11y::A11yExt as _;
@@ -124,6 +125,7 @@ pub(crate) struct LocationPalette {
     command_mode: bool,
     shell: Arc<dyn Shell>,
     rows: Vec<Row>,
+    scroll: ScrollHandle,
     pub(crate) highlighted: usize,
     _subscriptions: Vec<Subscription>,
 }
@@ -154,6 +156,7 @@ impl LocationPalette {
             command_mode: false,
             shell,
             rows: Vec::new(),
+            scroll: ScrollHandle::new(),
             highlighted: 0,
             _subscriptions: vec![subscription],
         };
@@ -207,6 +210,7 @@ impl LocationPalette {
             })
             .collect();
         self.highlighted = 0;
+        self.scroll.scroll_to_item(0);
         cx.notify();
     }
 
@@ -273,6 +277,7 @@ impl LocationPalette {
         );
         self.rows = rows;
         self.highlighted = 0;
+        self.scroll.scroll_to_item(0);
         cx.notify();
     }
 
@@ -292,11 +297,13 @@ impl LocationPalette {
 
     fn up(&mut self, _: &PaletteUp, _: &mut Window, cx: &mut Context<Self>) {
         self.highlighted = self.highlighted.saturating_sub(1);
+        self.scroll.scroll_to_item(self.highlighted);
         cx.notify();
     }
 
     fn down(&mut self, _: &PaletteDown, _: &mut Window, cx: &mut Context<Self>) {
         self.highlighted = (self.highlighted + 1).min(self.rows.len().saturating_sub(1));
+        self.scroll.scroll_to_item(self.highlighted);
         cx.notify();
     }
 
@@ -334,28 +341,29 @@ impl LocationPalette {
             ..HighlightStyle::default()
         };
         let (name, parent) = row_text(row, mark);
-        let height = theme::s_32() + theme::s_4();
         div()
             .id(("palette-row", ix))
+            .debug_selector(move || format!("palette-row-{ix}"))
             .a11y_lazy(gpui::Role::ListBoxOption, || {
                 crate::a11y::item_label(&row.candidate.label, &[tag.as_ref()])
             })
             .aria_selected(on)
             .aria_position_in_set(ix)
             .relative()
-            .h(height)
+            .h(theme::h_row())
+            .flex_none()
             .mx(theme::s_4())
-            .px(theme::s_12())
+            .px(theme::s_8())
             .flex()
             .items_center()
-            .gap(theme::s_12())
+            .gap(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
             // The panel owns the keyboard, so the highlighted row looks like a focused list's
             // selection: the accent wash.
             .when(on, |d| d.bg(theme::list_selection(true)))
             .when(!on, |d| d.hover(|s| s.bg(theme::wash())))
-            .child(icon)
+            .child(div().flex_none().child(icon))
             .child(
                 div()
                     .flex_1()
@@ -381,15 +389,18 @@ impl LocationPalette {
                             .whitespace_nowrap()
                             .text_ellipsis_start()
                             .text_size(theme::fs_12())
-                            .text_color(theme::text_subtle())
+                            .text_color(theme::text_subtle_raised())
                             .child(parent)
                     })),
             )
             .child(
                 div()
-                    .flex_none()
+                    .flex_shrink(1.)
+                    .min_w_0()
+                    .max_w(theme::width_for_text(132.))
+                    .truncate()
                     .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
+                    .text_color(theme::text_subtle_raised())
                     .child(tag.to_string()),
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -400,27 +411,42 @@ impl LocationPalette {
 }
 
 impl LocationPalette {
-    /// Footer: key hints, plus a pointer to where file search lives.
-    fn render_footer(commands: bool, cx: &App) -> impl IntoElement {
-        let hint = |key: &'static str, text: String| {
+    /// Shortcuts stay in the footer, while the file-search hint lives by the search glyph.
+    fn render_footer(commands: bool) -> impl IntoElement {
+        let hint = |key: &'static str, text: String, grow: bool| {
             div()
-                .flex_none()
+                .id(key)
+                .debug_selector(move || format!("palette-key-{key}"))
+                .when(grow, |d| d.flex_1())
+                .when(!grow, |d| d.flex_none().max_w(theme::width_for_text(84.)))
+                .min_w_0()
                 .flex()
                 .items_center()
-                .gap(theme::s_6())
+                .gap(theme::s_4())
+                .a11y_text_only(|| format!("{key}: {text}"))
+                .tooltip(crate::workspace::tooltip(text.clone()))
                 .child(crate::components::Keycap::new(key))
-                .child(text)
+                .child(
+                    div()
+                        .when(grow, |d| d.flex_1())
+                        .min_w_0()
+                        .truncate()
+                        .child(text),
+                )
         };
         div()
-            .h(theme::s_32() + theme::s_4())
-            .px(theme::s_16())
+            .id("palette-footer")
+            .debug_selector(|| "palette-footer".to_owned())
+            .h(theme::height_for_text(32., 1., 12.))
+            .flex_none()
+            .px(theme::s_12())
             .flex()
             .items_center()
-            .gap(theme::s_16())
+            .gap(theme::s_8())
             .border_t_1()
             .border_color(theme::line())
             .text_size(theme::fs_12())
-            .text_color(theme::text_subtle())
+            .text_color(theme::text_subtle_raised())
             .child(hint(
                 "Enter",
                 if commands {
@@ -429,26 +455,16 @@ impl LocationPalette {
                     t!("palette.hint_open")
                 }
                 .to_string(),
+                true,
             ))
             .when(!commands, |d| {
-                d.child(hint("Shift+Enter", t!("palette.hint_split").to_string()))
+                d.child(hint(
+                    "Shift+Enter",
+                    t!("palette.hint_split").to_string(),
+                    true,
+                ))
             })
-            .child(hint("Esc", t!("palette.hint_close").to_string()))
-            // File search is in the search box at the top right.
-            .when(!commands, |d| {
-                d.child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .text_right()
-                        .child(crate::commands::with_key(
-                            t!("palette.find_files_hint"),
-                            "focus_filter",
-                            cx,
-                        )),
-                )
-            })
+            .child(hint("Esc", t!("palette.hint_close").to_string(), false))
     }
 }
 
@@ -539,6 +555,12 @@ impl Render for LocationPalette {
             .map(|(ix, row)| self.render_row(ix, row, cx).into_any_element())
             .collect();
         let count = self.rows.len();
+        let header_h = theme::height_for_text(48., 1., 20.);
+        let footer_h = theme::height_for_text(32., 1., 12.);
+        let results_h = (window.viewport_size().height - header_h - footer_h - theme::s_16())
+            .max(theme::h_row());
+        let search_hint =
+            crate::commands::with_key(t!("palette.find_files_hint"), "focus_filter", cx);
         div()
             .id("location-palette")
             .debug_selector(|| "location-palette".to_owned())
@@ -551,7 +573,7 @@ impl Render for LocationPalette {
             .on_action(cx.listener(Self::up))
             .on_action(cx.listener(Self::down))
             .on_action(cx.listener(Self::split))
-            .w(crate::theme::width_for_text(640.))
+            .w(theme::width_for_text(500.))
             .max_w(window.viewport_size().width - theme::s_16() * 2.)
             .flex()
             .flex_col()
@@ -560,32 +582,43 @@ impl Render for LocationPalette {
             .shadow(theme::elev_3())
             .overflow_hidden()
             .ui_font()
-            .text_size(theme::fs_14())
+            .text_size(theme::fs_13())
             .text_color(theme::text())
             // Clicks on the panel don't close it (only the backdrop does).
             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 div()
-                    .h(crate::theme::height_for_text(52., 1., 15.))
-                    .px(theme::s_16())
+                    .h(header_h)
+                    .flex_none()
+                    .px(theme::s_12())
                     .flex()
                     .items_center()
-                    .gap(theme::s_12())
-                    .text_size(theme::fs_15())
+                    .gap(theme::s_8())
+                    .text_size(theme::fs_20())
                     .border_b_1()
                     .border_color(theme::line())
                     .child(
-                        svg()
-                            .path(Icon::Search.path())
-                            .size(theme::icon())
+                        div()
+                            .id("palette-search-glyph")
                             .flex_none()
-                            .text_color(theme::text_subtle()),
+                            .a11y_text_only(|| search_hint.clone())
+                            .tooltip(crate::workspace::tooltip(search_hint))
+                            .child(
+                                svg()
+                                    .path(Icon::Search.path())
+                                    .size(theme::icon())
+                                    .text_color(theme::text_muted()),
+                            ),
                     )
                     .child(div().flex_1().min_w_0().child(self.input.clone())),
             )
             .child(
                 div()
                     .id("palette-results")
+                    .debug_selector(|| "palette-results".to_owned())
+                    .max_h(results_h)
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
                     .role(gpui::Role::ListBox)
                     .aria_label(t!("a11y.results"))
                     .aria_size_of_set(count)
@@ -595,17 +628,19 @@ impl Render for LocationPalette {
                     .when(rows.is_empty(), |d| {
                         d.child(
                             div()
-                                .h(theme::s_32() + theme::s_4())
-                                .px(theme::s_16())
+                                .min_h(theme::h_row())
+                                .flex_none()
+                                .px(theme::s_12())
                                 .flex()
                                 .items_center()
-                                .text_color(theme::text_subtle())
+                                .text_color(theme::text_subtle_raised())
+                                .py(theme::s_8())
                                 .child(t!("palette.no_match").to_string()),
                         )
                     })
                     .children(rows),
             )
-            .child(Self::render_footer(self.command_mode, cx))
+            .child(Self::render_footer(self.command_mode))
     }
 }
 
