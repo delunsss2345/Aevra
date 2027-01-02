@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<defs><linearGradient id="film" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#A9AED8"/><stop offset="1" stop-color="#888EC2"/></linearGradient></defs>
+<rect x="2.8" y="9.55" width="42.4" height="31.8" rx="4.7" fill="#413F71" opacity=".11"/>
+<rect x="2.4" y="8.15" width="43.2" height="31.7" rx="4.6" fill="url(#film)" stroke="#787FAF" stroke-width=".95"/>
+<rect x="6" y="13.5" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<rect x="6" y="22" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<rect x="6" y="30.5" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<rect x="38" y="13.5" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<rect x="38" y="22" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<rect x="38" y="30.5" width="4" height="4" rx="1.15" fill="#F3F4FF" opacity=".9"/>
+<path d="M19.5 17.6Q19.5 15.3 21.55 16.53L31.5 22.76Q33.4 24 31.5 25.24L21.55 31.47Q19.5 32.7 19.5 30.4Z" fill="#FFFDF9" />
+</svg>

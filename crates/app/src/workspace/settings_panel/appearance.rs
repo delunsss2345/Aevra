@@ -116,6 +116,29 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+pub(super) fn artwork_options() -> [(bool, Cow<'static, str>); 2] {
+    [
+        (false, Cow::Borrowed("Aevra")),
+        (true, Cow::Borrowed("Paper 2")),
+    ]
+}
+
+/// Artwork packs are process-wide so the glyph and rendered-icon caches cannot mix them.
+pub(super) fn artwork(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Folder,
+        t!("settings.icon_artwork"),
+        Some(t!("settings.icon_artwork_desc")),
+        choice(
+            "icon-artwork",
+            &artwork_options(),
+            p.s.paper2_icons,
+            |st, v| st.paper2_icons = v,
+            p.ui,
+        ),
+    )
+}
+
 /// The materials of the sidebar and the top bar (Windows 11 only).
 pub(super) fn material_options() -> [(Material, Cow<'static, str>); 4] {
     [

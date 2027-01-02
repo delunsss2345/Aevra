@@ -3065,6 +3065,42 @@ settings.file_icons_desc:
   uk: Файли, папки та диски
   sk: Súbory, priečinky a jednotky
   cs: Soubory, složky a disky
+settings.icon_artwork:
+  en: Icon set
+  zh-TW: 圖示套件
+  zh-CN: 图标套件
+  de: Symbolsatz
+  es: Colección de iconos
+  pt-BR: Conjunto de ícones
+  ja: アイコンセット
+  ru: Набор значков
+  fr: Jeu d’icônes
+  ko: 아이콘 세트
+  th: ชุดไอคอน
+  vi: Bộ biểu tượng
+  it: Set di icone
+  pl: Zestaw ikon
+  uk: Набір піктограм
+  sk: Sada ikon
+  cs: Sada ikon
+settings.icon_artwork_desc:
+  en: Takes effect after restarting Aevra
+  zh-TW: 重新啟動 Aevra 後生效
+  zh-CN: 重启 Aevra 后生效
+  de: Wird nach einem Neustart von Aevra wirksam
+  es: Se aplica al reiniciar Aevra
+  pt-BR: Entra em vigor ao reiniciar o Aevra
+  ja: Aevra の再起動後に適用
+  ru: Вступает в силу после перезапуска Aevra
+  fr: Prend effet après le redémarrage d’Aevra
+  ko: Aevra를 다시 시작하면 적용됩니다
+  th: มีผลหลังจากเริ่ม Aevra ใหม่
+  vi: Áp dụng sau khi khởi động lại Aevra
+  it: Si applica dopo il riavvio di Aevra
+  pl: Zaczyna działać po ponownym uruchomieniu Aevra
+  uk: Набуває чинності після перезапуску Aevra
+  sk: Prejaví sa po reštarte Aevra
+  cs: Projeví se po restartování Aevra
 settings.file_icons_system:
   en: Windows
   zh-TW: Windows

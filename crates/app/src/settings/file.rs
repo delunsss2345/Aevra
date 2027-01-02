@@ -126,6 +126,23 @@ pub(crate) fn redirection_guard_by_policy() -> bool {
     file_switch("redirection_guard_by_policy")
 }
 
+/// Read just the startup pack choice on the icon worker. A corrupt/oversized or unavailable
+/// settings file retains the original embedded fallback rather than blocking the UI thread.
+pub(crate) fn paper2_icons_at_start() -> bool {
+    use std::io::Read as _;
+    const MAX: u64 = 1024 * 1024;
+    let Some(path) = default_path() else {
+        return false;
+    };
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut bytes = Vec::new();
+    file.take(MAX + 1).read_to_end(&mut bytes).is_ok()
+        && bytes.len() as u64 <= MAX
+        && switch(&bytes, "paper2_icons")
+}
+
 /// One on/off setting from the settings file, without loading the rest. Off when the file is
 /// missing or unreadable.
 fn file_switch(key: &str) -> bool {

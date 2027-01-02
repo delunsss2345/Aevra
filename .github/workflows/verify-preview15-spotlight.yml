@@ -1,4 +1,4 @@
-name: Aevra Preview 15 Spotlight, Quick Access and image viewer
+name: Aevra Preview 15 Paper 2 and UI verification
 on:
   push:
     branches: [verify/preview15-spotlight]
@@ -58,10 +58,28 @@ jobs:
             'embeds_the_license_texts',
             'the_built_in_notes_cover_this_version_in_every_language',
             'packages_name_their_package_manager',
-            'swaps_in_the_program_of_a_release_tarball'
+            'swaps_in_the_program_of_a_release_tarball',
+            'paper2_artwork_is_opt_in_and_persists_independently_of_system_icons',
+            'paper2_artwork_dropdown_changes_only_the_saved_pack_choice'
           )
           foreach ($test in $tests) {
             cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - name: Paper 2 and local icon loader tests
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          $tests = @(
+            'paper2_assets_are_static_safe_and_render_at_ui_size',
+            'paper2_never_opens_the_private_pack',
+            'runtime_cache_is_bounded_and_rejects_truncation_traversal_and_duplicates',
+            'runtime_pack_only_loads_known_valid_assets_and_skips_missing',
+            'generated_icon_indices_match_the_allowlist'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-ui --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
           }
@@ -119,10 +137,10 @@ jobs:
           "$($file.Length) bytes" | Tee-Object out/size.txt
           "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
           @(
-            'Preview 15: Spotlight picker, Quick Access hover and in-app image viewing; unsigned portable test build.'
-            'Includes source-licensed fallback artwork, not the personal icon pack.'
+            'Preview 15: Paper 2 icon choice, Spotlight picker, Quick Access hover and in-app image viewing; unsigned portable test build.'
+            'Includes source-licensed fallback and Aevra Paper 2 artwork; no personal icon pack.'
             'Optional existing aevra-icons/pack.bin beside Aevra.exe may be used locally.'
-            "Source: https://github.com/delunsss2345/Aevra/tree/e04508a883d625fd66566e03a149aead17b2d6ea"
+            "Source: https://github.com/delunsss2345/Aevra/tree/9fb0972c60742d1224ccc3c4f00f77d3b802837b"
           ) | Set-Content out/README.txt
       - uses: actions/upload-artifact@v4
         if: always()

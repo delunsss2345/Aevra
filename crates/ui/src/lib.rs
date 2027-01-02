@@ -35,6 +35,7 @@ mod linux_popup;
 pub mod motion;
 #[cfg(not(any(windows, target_os = "linux", target_family = "wasm")))]
 mod other_popup;
+mod paper2;
 pub mod place_art;
 pub mod popup;
 pub mod press;
