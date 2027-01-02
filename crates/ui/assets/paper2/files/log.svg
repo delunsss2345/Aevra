@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<defs>
+  <linearGradient id="logpage" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFE"/><stop offset="1" stop-color="#F4F6F8"/></linearGradient>
+  <linearGradient id="logfold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E6EDF3"/><stop offset="1" stop-color="#D3DBE5"/></linearGradient>
+</defs>
+<path d="M7 7.5Q7 3 11.5 3H28.15Q29.8 3 31 4.2L39.8 13Q41 14.2 41 15.85V40.5Q41 45 36.5 45H11.5Q7 45 7 40.5Z" fill="#203958" opacity=".095" transform="translate(0 1.2)"/>
+<path d="M7 7.5Q7 3 11.5 3H28.15Q29.8 3 31 4.2L39.8 13Q41 14.2 41 15.85V40.5Q41 45 36.5 45H11.5Q7 45 7 40.5Z" fill="url(#logpage)" stroke="#ADB9C6" stroke-width="1.12"/>
+<path d="M29.1 3.8L40.4 15.3V17H32.7Q28.3 17 28.3 12.5Z" fill="#375372" opacity=".07"/>
+<path d="M28.85 3.65V10.8Q28.85 15.15 33.2 15.15H40.35Z" fill="url(#logfold)" stroke="#C2CED9" stroke-width=".75" stroke-linejoin="round"/>
+<circle cx="14" cy="19" r="1.55" fill="#579887"/><rect x="18" y="17.8" width="15" height="2.4" rx="1.2" fill="#7589A0" /><circle cx="14" cy="25" r="1.55" fill="#D49A51"/><rect x="18" y="23.8" width="12" height="2.4" rx="1.2" fill="#7589A0" /><circle cx="14" cy="31" r="1.55" fill="#C96D63"/><rect x="18" y="29.8" width="17" height="2.4" rx="1.2" fill="#7589A0" /><circle cx="14" cy="37" r="1.55" fill="#579887"/><rect x="18" y="35.8" width="11" height="2.4" rx="1.2" fill="#7589A0" />
+</svg>

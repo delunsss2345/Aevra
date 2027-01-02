@@ -1235,3 +1235,33 @@ fn the_drag_default_dropdown_shows_and_changes_the_setting(cx: &mut TestAppConte
         "Enter closes the list"
     );
 }
+
+/// Artwork has an independent restart-only choice: picking it must not change the system
+/// file icons setting or swap the process-wide renderer cache under an existing window.
+#[gpui::test]
+fn paper2_artwork_dropdown_changes_only_the_saved_pack_choice(cx: &mut TestAppContext) {
+    use crate::settings::{FileIcons, SettingsStore};
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(5000.)));
+    cx.update(|_, cx| {
+        SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.file_icons = FileIcons::System, cx);
+        });
+    });
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.appearance"));
+    let current_artwork = arke_ui::icon_pack::is_paper2();
+    click_drawn_with(cx, "icon-artwork", gpui::Modifiers::none());
+    cx.simulate_keystrokes("down enter");
+    cx.run_until_parked();
+    assert!(settings(cx).paper2_icons);
+    assert_eq!(settings(cx).file_icons, FileIcons::System);
+    assert_eq!(arke_ui::icon_pack::is_paper2(), current_artwork);
+    click_drawn_with(cx, "icon-artwork", gpui::Modifiers::none());
+    cx.simulate_keystrokes("up enter");
+    cx.run_until_parked();
+    assert!(!settings(cx).paper2_icons);
+}

@@ -28,6 +28,12 @@ use crate::theme;
 
 macro_rules! art {
     ($($variant:ident => $name:literal),* $(,)?) => {
+        const fn paper2_name(art: Art) -> &'static str {
+            match art {
+                $(Art::$variant => $name,)*
+            }
+        }
+
         /// The template of `art`, small or large.
         const fn template(art: Art, small: bool) -> &'static str {
             match (art, small) {
@@ -95,13 +101,37 @@ art![
 /// unknown document instead of inventing a new drawing or misleading type badge.
 #[must_use]
 pub fn kit_picture(look: &Look, extension: &str) -> Option<&'static str> {
+    if crate::icon_pack::is_paper2() {
+        // Lettered types retain their own cache key and get the supplied blank page with
+        // the existing compact format label in svg(), not an indistinguishable type icon.
+        if !look.label.as_str().is_empty() {
+            return None;
+        }
+        let name = match look.art {
+            Art::Sheet => "numbers",
+            Art::Slides => "keynote",
+            art => paper2_name(art),
+        };
+        return crate::icon_pack::picture(name).map(|_| name);
+    }
     let preferred = match (look.art, extension) {
         (Art::Sheet, "numbers") => "numbers",
         (Art::Slides, "key") => "keynote",
         (Art::Photo, "png") => "photo",
         (Art::Video, "mov") => "video",
-        (Art::Doc | Art::Text | Art::Log | Art::Markdown | Art::Csv | Art::Code
-            | Art::Data | Art::Config | Art::Script | Art::Subtitle, _) => "text",
+        (
+            Art::Doc
+            | Art::Text
+            | Art::Log
+            | Art::Markdown
+            | Art::Csv
+            | Art::Code
+            | Art::Data
+            | Art::Config
+            | Art::Script
+            | Art::Subtitle,
+            _,
+        ) => "text",
         _ => "unknown",
     };
     if crate::icon_pack::picture(preferred).is_some() {
@@ -114,8 +144,27 @@ pub fn kit_picture(look: &Look, extension: &str) -> Option<&'static str> {
 /// `look`'s icon as an SVG, small (lists) or large.
 #[must_use]
 pub fn svg(look: &Look, small: bool) -> String {
-    if let Some(svg) = kit_picture(look, "").and_then(|name| crate::icon_pack::file_svg(name, small)) {
+    if let Some(svg) =
+        kit_picture(look, "").and_then(|name| crate::icon_pack::file_svg(name, small))
+    {
         return svg;
+    }
+    if crate::icon_pack::is_paper2()
+        && !look.label.as_str().is_empty()
+        && let Some(page) = crate::icon_pack::file_svg("blank", small)
+        && let Some(base) = page.trim_end().strip_suffix("</svg>")
+    {
+        let mut out = base.to_owned();
+        let color = tone(look.color, "ink");
+        if small {
+            out.push_str(r#"<g transform="translate(0 -2)">"#);
+            pixel_letters(&mut out, look.short.as_str(), &color);
+            out.push_str("</g>");
+        } else {
+            letters(&mut out, look.label.as_str(), &color);
+        }
+        out.push_str("</svg>");
+        return out;
     }
     let mut rest = template(look.art, small);
     let mut out = String::with_capacity(rest.len() + 1024);

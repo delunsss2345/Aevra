@@ -43,28 +43,64 @@ fn key_index(key: &str) -> Option<usize> {
     }
 }
 
-static LOCAL: OnceLock<Pack> = OnceLock::new();
+// Prepared on a startup worker, installed once before the first frame. Keeping the choice
+// immutable preserves GPUI's asset keys and the rendered file-icon cache.
+/// The pack prepared on a startup worker, before any icon is painted.
+pub struct PreparedPack {
+    paper2: bool,
+    local: Option<Pack>,
+}
 
-/// Loads an optional user-owned icon pack once, before rendering begins. No path in a document
-/// is used as a file path or network address. Missing or invalid assets retain the normal icon.
-/// Restart the app after changing the pack.
-pub fn initialize_local_pack() -> usize {
-    LOCAL
-        .get_or_init(|| {
-            #[cfg(target_family = "wasm")]
-            return Pack::new();
-            #[cfg(not(target_family = "wasm"))]
-            {
-                let Some(root) = std::env::current_exe()
-                    .ok()
-                    .and_then(|exe| exe.parent().map(|dir| dir.join(PACK_DIR)))
-                else {
-                    return Pack::new();
-                };
-                load_pack(&root)
-            }
-        })
-        .len()
+impl PreparedPack {
+    /// If startup settings could not be read before the first window, keep the embedded default.
+    pub fn fallback() -> Self {
+        Self {
+            paper2: false,
+            local: None,
+        }
+    }
+}
+
+static SELECTED: OnceLock<PreparedPack> = OnceLock::new();
+
+/// Resolve the requested artwork on a startup worker. Paper 2 needs no disk reads at all;
+/// the optional private pack is loaded only for the original Aevra choice.
+pub fn prepare(paper2: bool) -> PreparedPack {
+    if paper2 {
+        return PreparedPack {
+            paper2,
+            local: None,
+        };
+    }
+    #[cfg(target_family = "wasm")]
+    return PreparedPack::fallback();
+    #[cfg(not(target_family = "wasm"))]
+    {
+        let local = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.join(PACK_DIR)))
+            .map(|root| load_pack(&root));
+        PreparedPack { paper2, local }
+    }
+}
+
+/// Install the startup choice. Later settings changes take effect on the next app launch.
+pub fn initialize(pack: PreparedPack) -> usize {
+    SELECTED
+        .get_or_init(|| pack)
+        .local
+        .as_ref()
+        .map_or(0, Pack::len)
+}
+
+/// The built-in Paper 2 artwork is selected for this process.
+pub fn is_paper2() -> bool {
+    SELECTED.get().is_some_and(|pack| pack.paper2)
+}
+
+/// Paper 2's full-color place picture, when selected.
+pub(crate) fn place(name: &str) -> Option<&'static str> {
+    is_paper2().then(|| crate::paper2::place(name)).flatten()
 }
 
 fn plain_dir(path: &Path) -> bool {
@@ -259,19 +295,26 @@ fn valid_svg(svg: &str, file_picture: bool) -> bool {
 }
 
 fn svg_at(index: usize) -> Option<&'static str> {
-    LOCAL
+    SELECTED
         .get()
+        .and_then(|pack| pack.local.as_ref())
         .and_then(|pack| pack.0[index].as_deref())
         .or_else(|| imported_svg(ALLOWED_KEYS[index]))
 }
 
 /// A navigation glyph from the locally imported pack.
 pub fn glyph(name: &str) -> Option<&'static [u8]> {
+    if is_paper2() {
+        return crate::paper2::glyph(name).map(str::as_bytes);
+    }
     svg_at(glyph_index(name)?).map(str::as_bytes)
 }
 
 /// A file picture from the locally imported pack.
 pub fn picture(name: &str) -> Option<&'static str> {
+    if is_paper2() {
+        return crate::paper2::picture(name);
+    }
     svg_at(picture_index(name)?)
 }
 
@@ -290,6 +333,15 @@ pub fn file_svg(name: &str, small: bool) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paper2_never_opens_the_private_pack() {
+        let prepared = prepare(true);
+        assert!(prepared.paper2 && prepared.local.is_none());
+        let fallback = PreparedPack::fallback();
+        assert!(!fallback.paper2 && fallback.local.is_none());
+        assert_eq!(ALLOWED_KEYS.len(), 76);
+    }
 
     #[test]
     fn missing_assets_fall_back() {

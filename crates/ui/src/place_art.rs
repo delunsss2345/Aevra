@@ -16,6 +16,13 @@ use crate::theme::{self, PlaceColors};
 
 macro_rules! places {
     ($($variant:ident => $name:literal),* $(,)?) => {
+        const fn paper2_name(icon: Icon) -> Option<&'static str> {
+            match icon {
+                $(Icon::$variant => Some($name),)*
+                _ => None,
+            }
+        }
+
         /// The template of `icon`.
         const fn template(icon: Icon) -> Option<&'static str> {
             match icon {
@@ -56,6 +63,9 @@ places![
 /// `icon` in `colors`.
 #[must_use]
 pub fn svg(icon: Icon, colors: PlaceColors) -> Option<String> {
+    if let Some(svg) = paper2_name(icon).and_then(crate::icon_pack::place) {
+        return Some(svg.to_owned());
+    }
     let hex = |color: gpui::Rgba| {
         let part = |v: f32| (v.clamp(0., 1.) * 255.).round() as u8;
         format!(

@@ -250,10 +250,20 @@ pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
     let args = text_args();
     if crate::platform::paths::PREVIEW_ONLY
-        && args.get(1).is_some_and(|arg| matches!(arg.as_str(),
-            "--indexd" | "--uninstall" | "--register-elevated" |
-            "--unregister-elevated" | "--restore-explorer" | "--com-check" |
-            "-Embedding" | "--from-setup" | "--after-update"))
+        && args.get(1).is_some_and(|arg| {
+            matches!(
+                arg.as_str(),
+                "--indexd"
+                    | "--uninstall"
+                    | "--register-elevated"
+                    | "--unregister-elevated"
+                    | "--restore-explorer"
+                    | "--com-check"
+                    | "-Embedding"
+                    | "--from-setup"
+                    | "--after-update"
+            )
+        })
     {
         return std::process::ExitCode::FAILURE;
     }
@@ -438,10 +448,15 @@ fn app_main(mut args: Args) {
     }
     let launched_unix_ms = unix_ms_now();
     crashlog::init();
-    let icon_count = arke_ui::icon_pack::initialize_local_pack();
-    if icon_count != 0 {
-        log::info!("Aevra local icon pack loaded: {icon_count} assets");
-    }
+    // Read artwork before any frame, concurrently with startup's device work. The selected
+    // source stays immutable until the next process, so no stale rendered icon is reused.
+    let (icon_tx, icon_rx) = flume::bounded(1);
+    let _ = std::thread::Builder::new()
+        .name("icon-pack-load".into())
+        .spawn(move || {
+            let paper2 = settings::paper2_icons_at_start();
+            let _ = icon_tx.send(arke_ui::icon_pack::prepare(paper2));
+        });
     // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
     // the taskbar starts a plain Arke, not this process's command line (#589).
     platform::sys::take_taskbar_identity();
@@ -609,7 +624,9 @@ fn app_main(mut args: Args) {
         .filter(|_| !background && bench.is_none())
         .and_then(explorer::ahead::ColdStart::begin);
     // The folder verbs may call the resident Arke over COM (#340).
-    if resident && bench.is_none() && !crate::platform::paths::PREVIEW_ONLY
+    if resident
+        && bench.is_none()
+        && !crate::platform::paths::PREVIEW_ONLY
         && platform::takeover::registration_allowed()
     {
         let _ = platform::takeover::serve();
@@ -636,6 +653,14 @@ fn app_main(mut args: Args) {
     let startup_failed = std::rc::Rc::new(std::cell::Cell::new(false));
     let startup_failure_in_app = startup_failed.clone();
     app.run(move |cx: &mut App| {
+        let pack = startup_wait::for_read(&icon_rx)
+            .unwrap_or_else(arke_ui::icon_pack::PreparedPack::fallback);
+        let icon_count = arke_ui::icon_pack::initialize(pack);
+        if arke_ui::icon_pack::is_paper2() {
+            log::info!("Aevra Paper 2 icon pack selected");
+        } else if icon_count != 0 {
+            log::info!("Aevra local icon pack loaded: {icon_count} assets");
+        }
         #[cfg(target_family = "wasm")]
         web::load_fonts(cx);
         if elevated && !resident {

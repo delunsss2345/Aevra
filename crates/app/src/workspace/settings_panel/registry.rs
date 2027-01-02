@@ -749,6 +749,17 @@ pub(super) static ROWS: &[Row] = &[
         &s.file_icons
     ))),
     Row::new(
+        (P::Appearance, G::Colors, 71),
+        "icon-artwork",
+        "settings.icon_artwork",
+        appearance::artwork,
+    )
+    .words(&["Paper 2", "icon set", "local icons", "restart"])
+    .holds(plain!(paper2_icons, |s| label_of(
+        &appearance::artwork_options(),
+        &s.paper2_icons
+    ))),
+    Row::new(
         (P::Appearance, G::Type, 10),
         "font",
         "settings.font",
