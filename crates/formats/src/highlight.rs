@@ -297,6 +297,48 @@ const LUA: Lang = Lang {
     ignore_case: false,
 };
 
+// PlantUML source fallback: no evaluation of macros or directives, just syntax coloring.
+const PLANTUML: Lang = Lang {
+    line_comments: &["'"],
+    block_comment: Some(("/'", "'/")),
+    quotes: &['"'],
+    keywords: &[
+        "startuml",
+        "enduml",
+        "participant",
+        "actor",
+        "boundary",
+        "control",
+        "entity",
+        "database",
+        "collections",
+        "queue",
+        "as",
+        "title",
+        "alt",
+        "else",
+        "end",
+        "opt",
+        "loop",
+        "group",
+        "par",
+        "activate",
+        "deactivate",
+        "create",
+        "destroy",
+        "note",
+        "class",
+        "interface",
+        "enum",
+        "package",
+        "component",
+        "skinparam",
+        "include",
+        "includeurl",
+    ],
+    ignore_case: true,
+};
+
 /// Language for an extension (no dot, any case); `None` means no coloring.
 pub fn lang_for(ext: &str) -> Option<&'static Lang> {
     let ext = ext.to_ascii_lowercase();
@@ -319,6 +361,7 @@ pub fn lang_for(ext: &str) -> Option<&'static Lang> {
         | "resx" | "plist" => &MARKUP,
         "css" | "scss" | "less" => &CSS,
         "lua" => &LUA,
+        "puml" | "plantuml" => &PLANTUML,
         _ => return None,
     })
 }
@@ -483,6 +526,25 @@ mod tests {
             .into_iter()
             .map(|(r, t)| (&text[r], t))
             .collect()
+    }
+
+    #[test]
+    fn plantuml_source_tokens() {
+        for ext in ["PUML", "plantuml"] {
+            assert_eq!(
+                tokens(
+                    "participant \"Gateway\" as A\n' comment\n!include file",
+                    ext
+                ),
+                [
+                    ("participant", Token::Keyword),
+                    ("\"Gateway\"", Token::String),
+                    ("as", Token::Keyword),
+                    ("' comment", Token::Comment),
+                    ("include", Token::Keyword),
+                ],
+            );
+        }
     }
 
     #[test]

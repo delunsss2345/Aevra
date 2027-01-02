@@ -550,7 +550,15 @@ impl PreviewPane {
     /// pages, item count, encoding), then the modified date.
     pub(super) fn look_meta(&self, preview: &Preview) -> String {
         let entry = &preview.entry;
-        let mut parts = vec![type_label(entry)];
+        let mut parts = vec![if matches!(entry.extension(), "puml" | "plantuml") {
+            match preview.body {
+                PreviewBody::Image { .. } => t!("preview.plantuml_sequence").into_owned(),
+                PreviewBody::Text { .. } => t!("preview.plantuml_source").into_owned(),
+                _ => type_label(entry),
+            }
+        } else {
+            type_label(entry)
+        }];
         match &preview.body {
             PreviewBody::Folder { total, .. } => {
                 parts.push(tn!("info.items", *total).into_owned());

@@ -76,6 +76,7 @@ mod markdown_view;
 mod office;
 mod pane;
 mod pdf_pane;
+mod plantuml;
 mod quick_look;
 mod select;
 mod text;

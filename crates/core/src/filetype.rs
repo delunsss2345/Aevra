@@ -127,7 +127,9 @@ pub fn kind_for_extension(ext: &str) -> FileKind {
         | "js" | "mjs" | "cjs" | "ts" | "tsx" | "jsx" | "vue" | "svelte" | "html" | "htm"
         | "css" | "scss" | "less" | "json" | "jsonc" | "toml" | "yaml" | "yml" | "xml" | "sql"
         | "sh" | "bash" | "ps1" | "psm1" | "bat" | "cmd" | "lua" | "php" | "swift" | "dart"
-        | "zig" | "proto" | "graphql" | "ini" | "cfg" | "conf" | "lock" => FileKind::Code,
+        | "zig" | "proto" | "graphql" | "ini" | "cfg" | "conf" | "lock" | "puml" | "plantuml" => {
+            FileKind::Code
+        }
         ext if is_program_code(ext) => FileKind::Code,
         "txt" | "log" | "md" | "markdown" | "rst" | "csv" | "tsv" | "rtf" | "nfo" => FileKind::Text,
         "pdf" => FileKind::Pdf,
@@ -1193,6 +1195,14 @@ mod tests {
     fn classifies_by_extension_case_insensitively() {
         assert_eq!(file_kind(&file("Photo.JPG", 1)), FileKind::Image);
         assert_eq!(file_kind(&file("main.rs", 1)), FileKind::Code);
+        for name in ["diagram.PUML", "sequence.plantuml"] {
+            let entry = file(name, 100);
+            assert_eq!(file_kind(&entry), FileKind::Code);
+            assert!(
+                !can_handler_thumbnail(&entry),
+                "PlantUML stays in the native preview"
+            );
+        }
         assert_eq!(file_kind(&file("Report.docx", 1)), FileKind::Document);
         assert_eq!(file_kind(&file("README", 1)), FileKind::Other);
         assert_eq!(file_kind(&file(".gitignore", 1)), FileKind::Other);

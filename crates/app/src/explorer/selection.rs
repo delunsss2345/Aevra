@@ -771,7 +771,7 @@ impl Explorer {
         if is_dir {
             self.navigate(path, NavKind::New, cx);
         } else if !self.quick_look.open && self.quick_look_file_at(ix) {
-            // Open pictures, PDFs and Office files in Aevra's existing Quick Look viewer.
+            // Open supported pictures and documents in Aevra's existing Quick Look viewer.
             // Open and Open with still launch an external app, even if the preview fails.
             if self.current_cursor() != Some(ix) {
                 self.select_index(ix, cx);
@@ -799,6 +799,7 @@ impl Explorer {
         let quick = |entry: &Entry| {
             matches!(file_kind(entry), FileKind::Image | FileKind::Pdf)
                 || arke_core::office::office_kind(&entry.name).is_some()
+                || matches!(entry.extension(), "md" | "markdown" | "puml" | "plantuml")
         };
         if self.search.mode {
             self.search_hit(Some(ix))

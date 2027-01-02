@@ -7336,3 +7336,40 @@ tabs.all:
   uk: Усі вкладки
   sk: Všetky karty
   cs: Všechny karty
+
+preview.plantuml_sequence:
+  en: PlantUML · Basic sequence preview
+  zh-TW: PlantUML · 基本循序圖預覽
+  zh-CN: PlantUML · 基本时序图预览
+  de: PlantUML · Einfache Sequenzvorschau
+  es: PlantUML · Vista previa de secuencia básica
+  pt-BR: PlantUML · Prévia de sequência básica
+  ja: PlantUML · 基本シーケンスプレビュー
+  ru: PlantUML · Предпросмотр простой диаграммы последовательности
+  fr: PlantUML · Aperçu de séquence simple
+  ko: PlantUML · 기본 시퀀스 미리 보기
+  th: PlantUML · ตัวอย่างแผนภาพลำดับพื้นฐาน
+  vi: PlantUML · Xem trước biểu đồ tuần tự cơ bản
+  it: PlantUML · Anteprima di sequenza semplice
+  pl: PlantUML · Podgląd prostej sekwencji
+  uk: PlantUML · Перегляд простої діаграми послідовності
+  sk: PlantUML · Náhľad jednoduchej sekvencie
+  cs: PlantUML · Náhled jednoduché sekvence
+preview.plantuml_source:
+  en: PlantUML · Source (diagram not rendered)
+  zh-TW: PlantUML · 原始碼（未繪製圖形）
+  zh-CN: PlantUML · 源码（未呈现图形）
+  de: PlantUML · Quelltext (kein Diagramm)
+  es: PlantUML · Código fuente (sin diagrama)
+  pt-BR: PlantUML · Código-fonte (sem diagrama)
+  ja: PlantUML · ソース（図は未描画）
+  ru: PlantUML · Исходный код (без диаграммы)
+  fr: PlantUML · Source (diagramme non rendu)
+  ko: PlantUML · 소스 (다이어그램 미렌더링)
+  th: PlantUML · ซอร์สโค้ด (ไม่ได้แสดงแผนภาพ)
+  vi: PlantUML · Mã nguồn (chưa dựng biểu đồ)
+  it: PlantUML · Sorgente (diagramma non renderizzato)
+  pl: PlantUML · Źródło (bez diagramu)
+  uk: PlantUML · Вихідний код (без діаграми)
+  sk: PlantUML · Zdroj (bez diagramu)
+  cs: PlantUML · Zdroj (bez diagramu)

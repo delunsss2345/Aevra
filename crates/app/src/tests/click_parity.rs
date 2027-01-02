@@ -417,6 +417,129 @@ fn opening_office_files_uses_read_only_quick_look(cx: &mut TestAppContext) {
     assert_eq!(*shell.opened.lock(), [base.join("d.xls")]);
 }
 
+/// Markdown uses the existing rendered document; bounded basic sequence diagrams use the
+/// native image stage. Unsupported diagrams preserve their source without invoking PlantUML.
+/// Ordinary text files keep their normal external association.
+#[gpui::test]
+fn opening_markdown_and_plantuml_uses_local_quick_look(cx: &mut TestAppContext) {
+    use crate::explorer::PreviewBody;
+    single_click(false, cx);
+    let fs = FakeFs::new();
+    let files = [
+        ("a.MD", "# Markdown\n\n**Bold** body".as_bytes()),
+        ("b.markdown", "# Other Markdown".as_bytes()),
+        ("c.PUML", "@startuml\nA -> B: hello\n@enduml".as_bytes()),
+        (
+            "d.plantuml",
+            "@startuml\n!include https://example.invalid/include.puml\nA -> B: hi\n@enduml"
+                .as_bytes(),
+        ),
+        ("e.txt", b"external text".as_slice()),
+    ];
+    let base = Path::new(r"C:\q");
+    fs.insert_dir(
+        r"C:\q",
+        files
+            .iter()
+            .map(|(name, body)| file(name, body.len() as u64))
+            .collect(),
+    );
+    for (name, body) in files {
+        fs.set_content(base.join(name), body.to_vec());
+    }
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = |n: f32| point(bounds.left() + px(60.), bounds.top() + row * (n + 0.5));
+    for (ix, name) in ["a.MD", "b.markdown", "c.PUML", "d.plantuml"]
+        .into_iter()
+        .enumerate()
+    {
+        let path = base.join(name);
+        click(cx, at(ix as f32), Modifiers::none(), 1);
+        assert!(!view.update(cx, |v, _| v.quick_look.open));
+        click(cx, at(ix as f32), Modifiers::none(), 2);
+        wait_until_app(cx, &view, "native document preview", |v, cx| {
+            v.quick_look.open
+                && v.preview.read(cx).shown().is_some_and(|p| {
+                    p.path == path
+                        && match &p.body {
+                            PreviewBody::Markdown(doc) if ix < 2 => {
+                                doc.text_for_test().contains("Markdown")
+                            }
+                            PreviewBody::Image { width, height, .. } if ix == 2 => {
+                                *width > 0 && *height > 0
+                            }
+                            PreviewBody::Text { doc, .. } if ix == 3 => doc
+                                .line_for_test(1)
+                                .is_some_and(|line| line.starts_with("!include")),
+                            _ => false,
+                        }
+                })
+        });
+        assert!(shell.opened.lock().is_empty());
+        cx.simulate_keystrokes("escape");
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    }
+
+    // Enter while Quick Look is open still launches the explicit external association.
+    click(cx, at(3.), Modifiers::none(), 1);
+    cx.simulate_keystrokes("enter");
+    wait_until_app(cx, &view, "PlantUML opens on Enter", |v, cx| {
+        v.quick_look.open
+            && v.preview.read(cx).shown().is_some_and(|p| {
+                p.path == base.join("d.plantuml") && matches!(p.body, PreviewBody::Text { .. })
+            })
+    });
+    cx.simulate_keystrokes("enter");
+    wait_shell_in(cx, "explicit external Open", || {
+        !shell.opened.lock().is_empty()
+    });
+    assert_eq!(*shell.opened.lock(), [base.join("d.plantuml")]);
+    cx.executor().advance_clock(Duration::from_secs(1));
+    cx.run_until_parked();
+    click(cx, at(4.), Modifiers::none(), 2);
+    wait_shell_in(cx, "ordinary text opens normally", || {
+        shell.opened.lock().len() == 2
+    });
+    assert_eq!(
+        *shell.opened.lock(),
+        [base.join("d.plantuml"), base.join("e.txt")]
+    );
+}
+
+/// Single-click mode follows the same activation path without changing ordinary selection.
+#[gpui::test]
+fn single_click_markdown_opens_native_reading_preview(cx: &mut TestAppContext) {
+    single_click(true, cx);
+    let body = b"# Single-click Markdown";
+    let fs = FakeFs::new();
+    let base = Path::new(r"C:\q");
+    fs.insert_dir(r"C:\q", vec![file("notes.md", body.len() as u64)]);
+    fs.set_content(base.join("notes.md"), body.to_vec());
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
+    click(cx, at, Modifiers::none(), 1);
+    wait_until_app(cx, &view, "Markdown preview", |v, cx| {
+        v.quick_look.open
+            && v.preview
+                .read(cx)
+                .shown()
+                .is_some_and(|p| matches!(p.body, crate::explorer::PreviewBody::Markdown(_)))
+    });
+    assert!(shell.opened.lock().is_empty());
+    single_click(false, cx);
+}
+
 /// Middle click on a folder opens it in a background tab; with Ctrl it opens and switches to it
 /// (#591).
 #[gpui::test]

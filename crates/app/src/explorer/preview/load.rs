@@ -576,7 +576,7 @@ pub(super) fn shows_pixel_size(path: &Path, entry: &Entry) -> bool {
     !matches!(kind, FileKind::Video | FileKind::Audio | FileKind::Font)
         // A type Arke doesn't know shows the picture its program makes, unless it holds one.
         && (kind == FileKind::Image || !arke_core::filetype::is_unknown_type(entry))
-        && ext != "svg"
+        && !matches!(ext, "svg" | "puml" | "plantuml")
         && (!arke_core::filetype::is_shell_image_extension(ext)
             || arke_core::filetype::is_jxl_extension(ext))
         && arke_core::filetype::design_file(ext).is_none()
@@ -832,7 +832,7 @@ pub(super) fn load(
             .ok()
             .flatten()
             .map_or(PreviewData::Nothing, picture_data),
-        FileKind::Text | FileKind::Code => load_text(fs, shell, path, entry),
+        FileKind::Text | FileKind::Code => load_text(fs, shell, path, entry, svg),
         _ => PreviewData::Nothing,
     }
 }
@@ -857,7 +857,13 @@ fn handler_picture(
 }
 
 /// The start of a text file, its code colored.
-fn load_text(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> PreviewData {
+fn load_text(
+    fs: &dyn Fs,
+    shell: &dyn Shell,
+    path: &Path,
+    entry: &Entry,
+    svg: &gpui::SvgRenderer,
+) -> PreviewData {
     let Ok(bytes) = fs.read_head(path, TEXT_HEAD) else {
         return PreviewData::Nothing;
     };
@@ -889,6 +895,20 @@ fn load_text(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> Prev
             rest: goes_on.then(|| path.to_path_buf()),
         });
     }
+    // A small supported sequence diagram becomes a picture. Unsupported, oversized, truncated
+    // or unreadable diagrams keep the normal source preview. Never open any referenced file or
+    // start an external rendering process. The generated SVG contains only escaped text/shapes.
+    if matches!(entry.extension(), "puml" | "plantuml")
+        && !goes_on
+        && entry.size == bytes.len() as u64
+        && (bytes.len() as u64) < TEXT_HEAD
+        && !off_disk(path)
+        && !arke_core::fs::is_network_path(path)
+        && let Some(picture) =
+            super::plantuml::sequence_svg(&text).and_then(|diagram| render_plantuml(svg, diagram))
+    {
+        return picture;
+    }
     let lang = path
         .extension()
         .and_then(|e| e.to_str())
@@ -910,6 +930,34 @@ fn load_text(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> Prev
             encoding,
             lang,
         }),
+    })
+}
+
+/// Render a generated diagram once, into a bounded raster with no intermediate oversized frame.
+fn render_plantuml(
+    renderer: &gpui::SvgRenderer,
+    diagram: super::plantuml::DiagramSvg,
+) -> Option<PreviewData> {
+    use gpui::{DevicePixels, SvgSize};
+    let max_side = diagram.width.max(diagram.height);
+    let side = max_side.saturating_mul(2).min(IMAGE_SIDE);
+    let scaled = |n: u32| {
+        let px = (u64::from(n) * u64::from(side) / u64::from(max_side)).max(1);
+        DevicePixels(i32::try_from(px).unwrap_or(i32::MAX))
+    };
+    let parsed = renderer.parse_svg(&diagram.bytes).ok()?;
+    let image = renderer
+        .render_parsed(
+            &parsed,
+            SvgSize::ExactSize(gpui::size(scaled(diagram.width), scaled(diagram.height))),
+        )
+        .ok()?;
+    let rendered = image.size(0);
+    Some(PreviewData::Image {
+        width: u32::try_from(rendered.width.0).ok()?,
+        height: u32::try_from(rendered.height.0).ok()?,
+        image,
+        info: None,
     })
 }
 
