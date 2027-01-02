@@ -434,7 +434,6 @@ fn opening_markdown_and_plantuml_uses_local_quick_look(cx: &mut TestAppContext) 
             "@startuml\n!include https://example.invalid/include.puml\nA -> B: hi\n@enduml"
                 .as_bytes(),
         ),
-        ("e.txt", b"external text".as_slice()),
     ];
     let base = Path::new(r"C:\q");
     fs.insert_dir(
@@ -500,16 +499,34 @@ fn opening_markdown_and_plantuml_uses_local_quick_look(cx: &mut TestAppContext) 
         !shell.opened.lock().is_empty()
     });
     assert_eq!(*shell.opened.lock(), [base.join("d.plantuml")]);
-    cx.executor().advance_clock(Duration::from_secs(1));
+}
+
+/// Ordinary text activation remains external, with an independent view. The explicit
+/// external Open path may leave the preview's selection/focus active; do not reuse it
+/// as the starting state of the ordinary-file regression.
+#[gpui::test]
+fn ordinary_text_activation_stays_external(cx: &mut TestAppContext) {
+    single_click(false, cx);
+    let fs = FakeFs::new();
+    let base = Path::new(r"C:\q");
+    let body = b"external text";
+    fs.insert_dir(r"C:\q", vec![file("notes.txt", body.len() as u64)]);
+    fs.set_content(base.join("notes.txt"), body.to_vec());
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.run_until_parked();
-    click(cx, at(4.), Modifiers::none(), 2);
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
+    click(cx, at, Modifiers::none(), 1);
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    click(cx, at, Modifiers::none(), 2);
     wait_shell_in(cx, "ordinary text opens normally", || {
-        shell.opened.lock().len() == 2
+        !shell.opened.lock().is_empty()
     });
-    assert_eq!(
-        *shell.opened.lock(),
-        [base.join("d.plantuml"), base.join("e.txt")]
-    );
+    assert_eq!(*shell.opened.lock(), [base.join("notes.txt")]);
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
 }
 
 /// Single-click mode follows the same activation path without changing ordinary selection.
