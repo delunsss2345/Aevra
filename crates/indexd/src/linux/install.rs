@@ -6,9 +6,9 @@
 //! removing it (`uninstall`).
 //!
 //! - The program systemd starts as root must be one only root can change, or whoever could
-//!   change it would run what they like as root at the next boot. A package's `/usr/bin/arke`
+//!   change it would run what they like as root at the next boot. A package's `/usr/bin/aevra`
 //!   is used where it is (an update of the package updates the service at its next start);
-//!   another copy, in a home folder say, is copied to `/usr/local/sbin/arke-indexd` first.
+//!   another copy, in a home folder say, is copied to `/usr/local/sbin/aevra-indexd` first.
 //! - Under SELinux (Fedora, RHEL) a service runs confined as `init_t`, which may not mark file
 //!   systems for fanotify, unless its program is labeled as one (`bin_t`, what the folders of
 //!   programs are), which moves it to `unconfined_service_t`. So the program is used where it is
@@ -22,10 +22,10 @@ use std::process::Command;
 
 use super::service::Config;
 
-pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/arke-indexd.service";
-const UNIT_NAME: &str = "arke-indexd.service";
+pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/aevra-indexd.service";
+const UNIT_NAME: &str = "aevra-indexd.service";
 /// Where a program that isn't root's, or not in a folder of programs, is copied to.
-const COPY_PATH: &str = "/usr/local/sbin/arke-indexd";
+const COPY_PATH: &str = "/usr/local/sbin/aevra-indexd";
 /// The folders of programs, labeled `bin_t` under SELinux.
 const PROGRAM_DIRS: [&str; 6] = [
     "/usr/bin",
@@ -46,10 +46,10 @@ pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     format!(
         "\
 [Unit]
-Description=Arke index service: keeps whole-computer search up to date
-Documentation=https://github.com/Koimsurai/Arke/blob/main/docs/change-journal.md
+Description=Aevra index service: keeps whole-computer search up to date
+Documentation=https://github.com/delunsss2345/Aevra/blob/main/docs/change-journal.md
 After=local-fs.target
-# Arke removed without removing the service first (packages run no scripts): nothing to start.
+# Aevra removed without removing the service first (packages run no scripts): nothing to start.
 ConditionPathExists={program}
 
 [Service]
@@ -57,9 +57,9 @@ ExecStart={command}
 Restart=on-failure
 RestartSec=5
 # The journals, and the socket with the service's own mounts.
-StateDirectory=arke-indexd
+StateDirectory=aevra-indexd
 StateDirectoryMode=0755
-RuntimeDirectory=arke-indexd
+RuntimeDirectory=aevra-indexd
 RuntimeDirectoryMode=0755
 # fanotify and btrfs mounts; folder handles to paths; checking paths as each user.
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID
@@ -160,9 +160,7 @@ fn not_nixos() -> io::Result<()> {
     if nixos() {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "on NixOS, turn the service on in the system's configuration: \
-             programs.arke.searchService.enable = true; from github:Koimsurai/arke-packages \
-             (see its README)",
+            "on NixOS, configure the Aevra index service through the system configuration",
         ))
     } else {
         Ok(())
@@ -254,9 +252,9 @@ mod tests {
 
     #[test]
     fn the_unit_runs_the_program_with_few_rights() {
-        let text = unit(Path::new("/usr/bin/arke"), Some("--indexd"));
+        let text = unit(Path::new("/usr/bin/aevra"), Some("--indexd"));
         assert!(
-            text.contains("ExecStart=\"/usr/bin/arke\" --indexd run\n"),
+            text.contains("ExecStart=\"/usr/bin/aevra\" --indexd run\n"),
             "{text}"
         );
         assert!(text.contains(
@@ -264,7 +262,7 @@ mod tests {
         ));
         assert!(text.contains("WantedBy=multi-user.target"));
         assert!(
-            text.contains("ConditionPathExists=/usr/bin/arke\n"),
+            text.contains("ConditionPathExists=/usr/bin/aevra\n"),
             "removed with Arke"
         );
         let text = unit(Path::new("/opt/x/arke-indexd"), None);

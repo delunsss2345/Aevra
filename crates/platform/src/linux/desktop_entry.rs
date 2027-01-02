@@ -22,7 +22,7 @@ pub use super::APP_ID;
 pub const ICON_SIZES: [u32; 3] = [48, 128, 256];
 
 /// Arke's name in the application menu, the same in every language.
-const NAME: &str = "Arke";
+const NAME: &str = "Aevra";
 
 /// The words of the entry in one language. The app hands them in from its locale files, one
 /// `Words` per language, the one without a `locale` first.
@@ -394,15 +394,17 @@ mod tests {
         };
         assert_eq!(
             h.menu_file(),
-            Path::new("/h/.local/share/applications/io.github.koimsurai.Arke.desktop")
+            Path::new("/h/.local/share/applications/io.github.delunsss2345.Aevra.desktop")
         );
         assert_eq!(
             h.autostart_file(),
-            Path::new("/h/.config/autostart/io.github.koimsurai.Arke.desktop")
+            Path::new("/h/.config/autostart/io.github.delunsss2345.Aevra.desktop")
         );
         assert_eq!(
             h.icon_file(128),
-            Path::new("/h/.local/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png")
+            Path::new(
+                "/h/.local/share/icons/hicolor/128x128/apps/io.github.delunsss2345.Aevra.png"
+            )
         );
     }
 
@@ -446,16 +448,16 @@ mod tests {
     fn the_menu_entry_has_what_the_spec_asks() {
         let text = menu_entry(Path::new("/opt/Arke App/arke"), &words()).unwrap();
         assert!(text.starts_with("[Desktop Entry]\nType=Application\n"));
-        assert!(text.contains("\nName=Arke\n"));
+        assert!(text.contains("\nName=Aevra\n"));
         assert!(text.contains("\nGenericName=File Manager\nGenericName[de]=Dateimanager\n"));
         assert!(text.contains("\nComment=Browse files\nComment[de]=Dateien\\\\Ordner\n"));
         assert!(text.contains("\nExec=\"/opt/Arke App/arke\" %U\n"));
-        assert!(text.contains("\nIcon=io.github.koimsurai.Arke\n"));
+        assert!(text.contains("\nIcon=io.github.delunsss2345.Aevra\n"));
         assert!(text.contains("\nTerminal=false\n"));
         assert!(text.contains("\nCategories=System;FileTools;FileManager;\n"));
         assert!(text.contains("\nMimeType=inode/directory;\n"));
         assert!(text.contains("\nStartupNotify=true\n"));
-        assert!(text.contains("\nStartupWMClass=io.github.koimsurai.Arke\n"));
+        assert!(text.contains("\nStartupWMClass=io.github.delunsss2345.Aevra\n"));
         assert!(text.contains("\nActions=new-window;\n"));
         assert!(text.contains("\n[Desktop Action new-window]\n"));
         assert!(text.contains("\nExec=\"/opt/Arke App/arke\" --new-window %U\n"));
@@ -469,7 +471,7 @@ mod tests {
     #[test]
     fn the_autostart_entry_starts_in_the_background() {
         let text = autostart_entry(Path::new("/usr/bin/arke"), &words()).unwrap();
-        assert!(text.contains("\nName=Arke\nComment=Browse files\nComment[de]="));
+        assert!(text.contains("\nName=Aevra\nComment=Browse files\nComment[de]="));
         assert!(text.contains("\nExec=/usr/bin/arke --background\n"));
         assert!(text.contains("\nX-GNOME-Autostart-enabled=true\n"));
         assert!(text.contains("\nTerminal=false\n"));
@@ -544,11 +546,11 @@ mod tests {
         let root = dir.path();
         let icon = format!("icons/hicolor/48x48/apps/{APP_ID}.png");
         // A bundle with nothing in it but what the installer looks for.
-        let app = root.join("bundle/arke.app");
-        script(&app.join("bin"), "arke", "echo arke 0.0.0");
+        let app = root.join("bundle/aevra.app");
+        script(&app.join("bin"), "aevra", "echo aevra 0.0.0");
         for (file, text) in [
             (icon.clone(), "png"),
-            (format!("applications/{APP_ID}.desktop"), "Exec=arke %U\n"),
+            (format!("applications/{APP_ID}.desktop"), "Exec=aevra %U\n"),
         ] {
             let path = app.join("share").join(file);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -560,12 +562,19 @@ mod tests {
             .arg(&tarball)
             .arg("-C")
             .arg(root.join("bundle"))
-            .arg("arke.app")
+            .arg("aevra.app")
             .status()
             .unwrap();
         assert!(packed.success());
 
         let home = root.join("home");
+        let upstream_entry =
+            home.join(".local/share/applications/io.github.koimsurai.Arke.desktop");
+        fs::create_dir_all(upstream_entry.parent().unwrap()).unwrap();
+        fs::write(&upstream_entry, "Name=Arke").unwrap();
+        let upstream_bin = home.join(".local/bin/arke");
+        fs::create_dir_all(upstream_bin.parent().unwrap()).unwrap();
+        fs::write(&upstream_bin, "upstream").unwrap();
         let theme = home.join(".local/share/icons/hicolor");
         let calls = root.join("calls");
         // Writes down what it was asked and whether the icon was there, then fails.
@@ -591,7 +600,7 @@ mod tests {
                 .args(args)
                 .env("HOME", &home)
                 .env("PATH", &path)
-                .env("ARKE_BUNDLE_PATH", &tarball)
+                .env("AEVRA_BUNDLE_PATH", &tarball)
                 .env_remove("XDG_DATA_HOME")
                 .output()
                 .unwrap();
@@ -608,6 +617,8 @@ mod tests {
             run(&["--uninstall"]),
             format!("{installed}-f -t {} no\n", theme.display())
         );
+        assert_eq!(fs::read_to_string(&upstream_entry).unwrap(), "Name=Arke");
+        assert_eq!(fs::read_to_string(&upstream_bin).unwrap(), "upstream");
     }
 
     fn ico(entries: &[(u8, &[u8])]) -> Vec<u8> {

@@ -18,18 +18,18 @@ dist=$(cd "$1" && pwd)
 version=${2:-}
 arch=${3:-$(uname -m)}
 here=$(cd "$(dirname "$0")" && pwd)
-app_id=io.github.koimsurai.Arke
+app_id=io.github.delunsss2345.Aevra
 if [ -z "$version" ]; then
-    for tarball in "$dist"/arke-*-linux-"$arch".tar.gz; do
+    for tarball in "$dist"/aevra-*-linux-"$arch".tar.gz; do
         [ -z "$version" ] || {
             echo "smoke-test: more than one tarball for $arch in $dist; name the version" >&2
             exit 2
         }
-        version=${tarball##*/arke-}
+        version=${tarball##*/aevra-}
         version=${version%-linux-"$arch".tar.gz}
     done
 fi
-name="arke-$version-linux-$arch"
+name="aevra-$version-linux-$arch"
 [ -f "$dist/$name.tar.gz" ] || {
     echo "smoke-test: no $name.tar.gz in $dist" >&2
     exit 2
@@ -52,13 +52,13 @@ check_video_host() {
         *) fail "$1 ended with $status" ;;
     esac
 }
-# `arke --version` starts and names this build.
+# `aevra --version` starts and names this build.
 check_version() {
     out=$("$@" --version) || fail "$* --version failed"
     echo "$out"
     case "$out" in
-        "arke $version" | "arke $version "*) ;;
-        *) fail "$* --version said '$out', not arke $version" ;;
+        "aevra $version" | "aevra $version "*) ;;
+        *) fail "$* --version said '$out', not aevra $version" ;;
     esac
 }
 
@@ -93,12 +93,12 @@ case "$family" in
         marker=archlinux
         ;;
 esac
-check_version arke
-check_video_host /usr/bin/arke-video-host
+check_version aevra
+check_video_host /usr/bin/aevra-video-host
 # Through /usr/sbin where that is a link to /usr/bin (Arch, Fedora).
-[ "$(readlink -f "$(command -v arke)")" = "$(readlink -f /usr/bin/arke)" ] ||
-    fail "arke is $(command -v arke), not /usr/bin/arke"
-[ "$(cat /usr/share/arke/packaged-by)" = "$marker" ] || fail "packaged-by isn't $marker"
+[ "$(readlink -f "$(command -v aevra)")" = "$(readlink -f /usr/bin/aevra)" ] ||
+    fail "aevra is $(command -v aevra), not /usr/bin/aevra"
+[ "$(cat /usr/share/aevra/packaged-by)" = "$marker" ] || fail "packaged-by isn't $marker"
 for file in "/usr/share/applications/$app_id.desktop" \
     "/usr/share/icons/hicolor/256x256/apps/$app_id.png" \
     "/usr/share/icons/hicolor/scalable/apps/$app_id.svg" \
@@ -106,8 +106,8 @@ for file in "/usr/share/applications/$app_id.desktop" \
     "/usr/share/metainfo/$app_id.metainfo.xml"; do
     [ -f "$file" ] || fail "the package has no $file"
 done
-grep -q '^Exec=arke %U$' "/usr/share/applications/$app_id.desktop" ||
-    fail "the package's menu entry doesn't start arke"
+grep -q '^Exec=aevra %U$' "/usr/share/applications/$app_id.desktop" ||
+    fail "the package's menu entry doesn't start aevra"
 
 step "install the tarball for a user"
 # Every desktop has tar and gzip; the smallest container images may not.
@@ -125,24 +125,24 @@ if command -v setpriv >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
     chown 65534:65534 "$home"
     as_user() { setpriv --reuid=65534 --regid=65534 --clear-groups env "$@"; }
 fi
-user_env="HOME=$home PATH=/usr/local/bin:/usr/bin:/bin ARKE_BUNDLE_PATH=$dist/$name.tar.gz"
+user_env="HOME=$home PATH=/usr/local/bin:/usr/bin:/bin AEVRA_BUNDLE_PATH=$dist/$name.tar.gz"
 # shellcheck disable=SC2086 # the words of user_env are separate on purpose
 as_user $user_env sh "$here/install.sh"
 # Again: an update or repair over the copy that is there.
 # shellcheck disable=SC2086
 as_user $user_env sh "$here/install.sh"
 # shellcheck disable=SC2086
-check_version as_user $user_env "$home/.local/bin/arke"
-[ -x "$home/.local/arke.app/bin/arke" ] || fail "no ~/.local/arke.app/bin/arke"
-check_video_host "$home/.local/arke.app/bin/arke-video-host"
-[ ! -e "$home/.local/arke.app/share/arke/packaged-by" ] || fail "the tarball says it is a package"
+check_version as_user $user_env "$home/.local/bin/aevra"
+[ -x "$home/.local/aevra.app/bin/aevra" ] || fail "no ~/.local/aevra.app/bin/aevra"
+check_video_host "$home/.local/aevra.app/bin/aevra-video-host"
+[ ! -e "$home/.local/aevra.app/share/aevra/packaged-by" ] || fail "the tarball says it is a package"
 entry="$home/.local/share/applications/$app_id.desktop"
-grep -q "^Exec=$home/.local/arke.app/bin/arke %U\$" "$entry" ||
-    fail "the menu entry doesn't start ~/.local/arke.app/bin/arke: $(grep '^Exec=' "$entry")"
+grep -q "^Exec=$home/.local/aevra.app/bin/aevra %U\$" "$entry" ||
+    fail "the menu entry doesn't start ~/.local/aevra.app/bin/aevra: $(grep '^Exec=' "$entry")"
 [ -f "$home/.local/share/icons/hicolor/256x256/apps/$app_id.png" ] || fail "no icon"
 # shellcheck disable=SC2086
 as_user $user_env sh "$here/install.sh" --uninstall
-for gone in "$home/.local/arke.app" "$home/.local/bin/arke" "$entry" \
+for gone in "$home/.local/aevra.app" "$home/.local/bin/aevra" "$entry" \
     "$home/.local/share/icons/hicolor/256x256/apps/$app_id.png"; do
     [ ! -e "$gone" ] || fail "--uninstall left $gone"
 done
@@ -150,12 +150,12 @@ rm -rf "$home"
 
 step "remove the package"
 case "$family" in
-    deb) DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq arke ;;
-    dnf) dnf -y -q remove arke ;;
-    zypper) zypper -n -q remove arke ;;
-    archlinux) pacman -R --noconfirm arke ;;
+    deb) DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq aevra ;;
+    dnf) dnf -y -q remove aevra ;;
+    zypper) zypper -n -q remove aevra ;;
+    archlinux) pacman -R --noconfirm aevra ;;
 esac
-[ ! -e /usr/bin/arke ] || fail "/usr/bin/arke is still there"
-[ ! -e /usr/bin/arke-video-host ] || fail "/usr/bin/arke-video-host is still there"
-[ ! -e /usr/share/arke/packaged-by ] || fail "/usr/share/arke/packaged-by is still there"
+[ ! -e /usr/bin/aevra ] || fail "/usr/bin/aevra is still there"
+[ ! -e /usr/bin/aevra-video-host ] || fail "/usr/bin/aevra-video-host is still there"
+[ ! -e /usr/share/aevra/packaged-by ] || fail "/usr/share/aevra/packaged-by is still there"
 step "passed"

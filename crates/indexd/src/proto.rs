@@ -125,7 +125,7 @@ pub const PIPE_NAME: &str = r"\\.\pipe\aevra-indexd";
 pub const SERVICE_NAME: &str = "AevraIndex";
 /// Socket the installed service listens on (systemd's `RuntimeDirectory`).
 #[cfg(target_os = "linux")]
-pub const SOCKET_PATH: &str = "/run/arke-indexd/socket";
+pub const SOCKET_PATH: &str = "/run/aevra-indexd/socket";
 /// Maximum message length.
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 

@@ -51,7 +51,7 @@
 //! ```
 //!
 //! On Linux `build` makes this machine's architecture (`--arch x86_64|aarch64`):
-//! `arke-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
+//! `aevra-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
 //! same program (`packaging/linux/bundle.sh`, see `packaging/linux/README.md`) with its video
 //! host `arke-video-host` beside it, and copies install.sh next to them; `publish --prebuilt`
 //! uploads the Linux files it finds in dist/.
@@ -945,7 +945,7 @@ const LINUX_FILES: [&str; 4] = [".tar.gz", ".deb", ".rpm", ".pkg.tar.zst"];
 fn linux_names(version: &str, arch: Arch) -> Vec<String> {
     LINUX_FILES
         .iter()
-        .map(|ext| format!("arke-{version}{}{ext}", arch.suffix))
+        .map(|ext| format!("aevra-{version}{}{ext}", arch.suffix))
         .collect()
 }
 
@@ -1017,7 +1017,7 @@ fn setup_name(version: &str, arch: Arch) -> String {
 /// `https://github.com/<repo>/releases/latest/download/<name>` links use: (name with the version,
 /// name without it), `arke-0.12.0-setup.exe` and `arke-setup.exe`, `arke-0.12.0-arm64.exe` and
 /// `arke-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
-/// release. The Linux tarballs too (`arke-linux-x86_64.tar.gz`), for install.sh.
+/// release. The Linux tarballs too (`aevra-linux-x86_64.tar.gz`), for install.sh.
 fn latest_names(version: &str) -> Vec<(String, String)> {
     let windows = ARCHES.iter().flat_map(|arch| {
         [
@@ -1031,7 +1031,7 @@ fn latest_names(version: &str) -> Vec<(String, String)> {
     let linux = LINUX_ARCHES.iter().map(|arch| {
         (
             linux_names(version, *arch).swap_remove(0),
-            format!("arke{}.tar.gz", arch.suffix),
+            format!("aevra{}.tar.gz", arch.suffix),
         )
     });
     windows.chain(linux).collect()
@@ -1779,12 +1779,12 @@ mod tests {
                     "arke-arm64.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-x86_64.tar.gz".to_owned(),
-                    "arke-linux-x86_64.tar.gz".to_owned()
+                    "aevra-0.12.0-linux-x86_64.tar.gz".to_owned(),
+                    "aevra-linux-x86_64.tar.gz".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-aarch64.tar.gz".to_owned(),
-                    "arke-linux-aarch64.tar.gz".to_owned()
+                    "aevra-0.12.0-linux-aarch64.tar.gz".to_owned(),
+                    "aevra-linux-aarch64.tar.gz".to_owned()
                 ),
             ]
         );
@@ -1799,10 +1799,10 @@ mod tests {
         assert_eq!(
             linux_names("0.13.0-rc.1", arm),
             [
-                "arke-0.13.0-rc.1-linux-aarch64.tar.gz",
-                "arke-0.13.0-rc.1-linux-aarch64.deb",
-                "arke-0.13.0-rc.1-linux-aarch64.rpm",
-                "arke-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
+                "aevra-0.13.0-rc.1-linux-aarch64.tar.gz",
+                "aevra-0.13.0-rc.1-linux-aarch64.deb",
+                "aevra-0.13.0-rc.1-linux-aarch64.rpm",
+                "aevra-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
             ]
         );
         assert!(linux_arch(&args(&["stable", "--arch", "x64"])).is_err());
@@ -1833,10 +1833,10 @@ mod tests {
         assert_eq!(
             names,
             [
-                "arke-0.13.0-linux-x86_64.tar.gz",
-                "arke-0.13.0-linux-x86_64.deb",
-                "arke-0.13.0-linux-x86_64.rpm",
-                "arke-0.13.0-linux-x86_64.pkg.tar.zst",
+                "aevra-0.13.0-linux-x86_64.tar.gz",
+                "aevra-0.13.0-linux-x86_64.deb",
+                "aevra-0.13.0-linux-x86_64.rpm",
+                "aevra-0.13.0-linux-x86_64.pkg.tar.zst",
                 "install.sh",
             ]
         );
@@ -1935,14 +1935,14 @@ mod tests {
         assert_eq!(
             linux,
             format!(
-                "| **Linux** | [tar.gz]({base}/arke-0.12.0-linux-x86_64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-x86_64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-x86_64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-x86_64.pkg.tar.zst) | \
-                 [tar.gz]({base}/arke-0.12.0-linux-aarch64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-aarch64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-aarch64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-aarch64.pkg.tar.zst) |"
+                "| **Linux** | [tar.gz]({base}/aevra-0.12.0-linux-x86_64.tar.gz) · \
+                 [.deb]({base}/aevra-0.12.0-linux-x86_64.deb) · \
+                 [.rpm]({base}/aevra-0.12.0-linux-x86_64.rpm) · \
+                 [Arch]({base}/aevra-0.12.0-linux-x86_64.pkg.tar.zst) | \
+                 [tar.gz]({base}/aevra-0.12.0-linux-aarch64.tar.gz) · \
+                 [.deb]({base}/aevra-0.12.0-linux-aarch64.deb) · \
+                 [.rpm]({base}/aevra-0.12.0-linux-aarch64.rpm) · \
+                 [Arch]({base}/aevra-0.12.0-linux-aarch64.pkg.tar.zst) |"
             )
         );
     }

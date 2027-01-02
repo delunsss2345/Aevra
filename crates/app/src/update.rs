@@ -168,17 +168,26 @@ pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
 /// Whether `name` is the release asset for `version` that ends in `suffix` (what follows
 /// `arke-<version>`: `.exe`, `-arm64-setup.exe`, `-linux-x86_64.tar.gz`, see [`asset_suffix`]).
 fn is_exe_for(name: &str, version: &str, suffix: &str) -> bool {
-    name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}"))
+    name.eq_ignore_ascii_case(&format!("{}{version}{suffix}", asset_prefix(suffix)))
+}
+
+/// Linux packages use Aevra's own public identity. Existing Windows asset names are separate.
+fn asset_prefix(suffix: &str) -> &'static str {
+    if suffix.ends_with(TARBALL_EXTENSION) {
+        "aevra-"
+    } else {
+        "arke-"
+    }
 }
 
 /// The end of a Linux release tarball's name; the program in it is [`TARBALL_PROGRAM`].
 const TARBALL_EXTENSION: &str = ".tar.gz";
 
 /// The program inside a release tarball (`packaging/linux/bundle.sh` lays it out).
-const TARBALL_PROGRAM: &str = "arke.app/bin/arke";
+const TARBALL_PROGRAM: &str = "aevra.app/bin/aevra";
 
 /// The video host inside a release tarball, which goes beside the program (`video_host.rs`).
-const TARBALL_VIDEO_HOST: &str = "arke.app/bin/arke-video-host";
+const TARBALL_VIDEO_HOST: &str = "aevra.app/bin/aevra-video-host";
 
 /// Whether a downloaded update is a release tarball rather than the program itself.
 pub(crate) fn is_tarball(path: &Path) -> bool {
@@ -397,7 +406,7 @@ fn pick_from_feed_for(
             continue;
         }
         let number = tag.strip_prefix('v').unwrap_or(tag);
-        let exe_name = format!("arke-{number}{suffix}");
+        let exe_name = format!("{}{number}{suffix}", asset_prefix(suffix));
         let exe_url = format!("https://github.com/{repo}/releases/download/{tag}/{exe_name}");
         let content = entry
             .split_once("<content type=\"html\">")
@@ -493,7 +502,7 @@ fn asset_extension(name: &str) -> &'static str {
 }
 
 /// Where `target` downloads to until it is complete: `arke-0.5.0.part` for `arke-0.5.0.exe`,
-/// `arke-0.5.0-linux-x86_64.part` for `arke-0.5.0-linux-x86_64.tar.gz`.
+/// `aevra-0.5.0-linux-x86_64.part` for `aevra-0.5.0-linux-x86_64.tar.gz`.
 fn part_path(target: &Path) -> PathBuf {
     let name = target
         .file_name()
@@ -826,8 +835,8 @@ fn program_lost(exe: &Path) {
 /// the same protocol. A host running meanwhile keeps the file it started from. A tarball without
 /// one leaves things as they are, and a failure costs only videos (logged).
 fn swap_in_video_host(tarball: &Path, exe: &Path) {
-    let host = exe.with_file_name("arke-video-host");
-    let staged = exe.with_file_name("arke-video-host.new");
+    let host = exe.with_file_name("aevra-video-host");
+    let staged = exe.with_file_name("aevra-video-host.new");
     let placed = extract_program(tarball, TARBALL_VIDEO_HOST, &staged)
         .and_then(|()| std::fs::rename(&staged, &host));
     match placed {
@@ -844,7 +853,7 @@ fn extract_program(tarball: &Path, member: &str, to: &Path) -> std::io::Result<(
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(file));
     for entry in archive.entries()? {
         let mut entry = entry?;
-        // `tar` run as `tar -C dir -czf x .` names it `./arke.app/bin/arke`.
+        // `tar` run as `tar -C dir -czf x .` names it `./aevra.app/bin/aevra`.
         let is_program = entry.header().entry_type().is_file()
             && entry
                 .path()?
@@ -988,7 +997,9 @@ pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
 
 /// [`downloaded_version`] as written in the name (`0.4.0-rc.2`).
 pub(crate) fn downloaded_number<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
-    let version = name.strip_prefix("arke-")?.strip_suffix(suffix)?;
+    let version = name
+        .strip_prefix(asset_prefix(suffix))?
+        .strip_suffix(suffix)?;
     // `arke-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
     if version.ends_with(SETUP_SUFFIX) || version.ends_with("-arm64") {
         return None;
@@ -1120,11 +1131,11 @@ impl PackageManager {
         match self {
             Self::Scoop => "scoop update arke",
             Self::Winget => "winget upgrade Koimsurai.Arke",
-            Self::Apt => "sudo apt install --only-upgrade arke",
-            Self::Dnf => "sudo dnf upgrade arke",
-            Self::Zypper => "sudo zypper update arke",
+            Self::Apt => "sudo apt install --only-upgrade aevra",
+            Self::Dnf => "sudo dnf upgrade aevra",
+            Self::Zypper => "sudo zypper update aevra",
             Self::Pacman => "sudo pacman -Syu",
-            Self::Nix => "nix profile upgrade arke",
+            Self::Nix => "nix profile upgrade aevra",
             Self::NixOs => "sudo nixos-rebuild switch --upgrade",
             // The usual AUR helpers (yay, paru) take pacman's options.
             Self::Aur => "yay -Syu",
@@ -1140,13 +1151,13 @@ impl PackageManager {
         match self {
             Self::Scoop => "scoop uninstall arke",
             Self::Winget => "winget uninstall Koimsurai.Arke",
-            Self::Apt => "sudo apt remove arke",
-            Self::Dnf => "sudo dnf remove arke",
-            Self::Zypper => "sudo zypper remove arke",
-            Self::Pacman => "sudo pacman -R arke",
-            Self::Nix => "nix profile remove arke",
+            Self::Apt => "sudo apt remove aevra",
+            Self::Dnf => "sudo dnf remove aevra",
+            Self::Zypper => "sudo zypper remove aevra",
+            Self::Pacman => "sudo pacman -R aevra",
+            Self::Nix => "nix profile remove aevra",
             Self::NixOs => "sudo nixos-rebuild switch",
-            Self::Aur => "sudo pacman -R arke-bin",
+            Self::Aur => "sudo pacman -R aevra-bin",
         }
     }
 }
@@ -1179,7 +1190,7 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
 }
 
 /// Arke's own package repositories (github.com/Koimsurai/arke-packages): how to add them.
-pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/arke-packages#readme";
+pub(crate) const REPOSITORY_URL: &str = "https://github.com/delunsss2345/Aevra/releases";
 
 /// Whether this Arke is one of its releases' own packages, installed with no Arke package
 /// repository set up: its package manager then never sees a new version. A distribution's own
@@ -1196,7 +1207,7 @@ pub(crate) fn repository_missing() -> bool {
 /// instructions add them. `true` for a manager they don't serve.
 fn has_repository(manager: PackageManager, root: &Path) -> bool {
     let names = |file: &Path| {
-        std::fs::read_to_string(file).is_ok_and(|text| text.contains("arke-packages"))
+        std::fs::read_to_string(file).is_ok_and(|text| text.contains("aevra-packages"))
     };
     let any_in = |dir: &str| {
         std::fs::read_dir(root.join(dir))
@@ -1236,7 +1247,7 @@ fn nix_profiles(home: Option<&Path>) -> Vec<PathBuf> {
 fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager {
     let exe = std::fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
     let in_profile = profiles.iter().any(|profile| {
-        std::fs::canonicalize(profile.join("bin/arke")).is_ok_and(|program| program == exe)
+        std::fs::canonicalize(profile.join("bin/aevra")).is_ok_and(|program| program == exe)
     });
     if nixos && !in_profile {
         PackageManager::NixOs
@@ -1252,9 +1263,9 @@ fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager 
 const PACKAGED_BY: Option<&str> = option_env!("ARKE_PACKAGED_BY");
 
 /// The file a package puts next to its program's `share` folder to name its kind
-/// (`/usr/share/arke/packaged-by` for `/usr/bin/arke`; `packaging/linux/nfpm.yaml` writes it).
+/// (`/usr/share/aevra/packaged-by` for `/usr/bin/arke`; `packaging/linux/nfpm.yaml` writes it).
 /// A tarball install has none and updates itself.
-const PACKAGED_BY_FILE: &str = "share/arke/packaged-by";
+const PACKAGED_BY_FILE: &str = "share/aevra/packaged-by";
 
 /// The package manager for `exe` on Linux: the one Arke was compiled for (`built`), else the one
 /// named in the [`PACKAGED_BY_FILE`] of its prefix. `zypper` tells openSUSE's `.rpm` from
@@ -2176,7 +2187,7 @@ mod tests {
             entry(
                 "v0.6.2-rc.1",
                 "&lt;a href=&quot;https://github.com/o/r/releases/download/v0.6.2-rc.1/\
-                 arke-0.6.2-rc.1-linux-x86_64.tar.gz&quot;&gt;tar.gz&lt;/a&gt;"
+                 aevra-0.6.2-rc.1-linux-x86_64.tar.gz&quot;&gt;tar.gz&lt;/a&gt;"
             ),
             entry("v0.6.1", notes),
         );
@@ -2185,8 +2196,8 @@ mod tests {
         assert_eq!(
             (tarball.exe_name.as_str(), tarball.sig_url.as_str()),
             (
-                "arke-0.6.2-rc.1-linux-x86_64.tar.gz",
-                "https://github.com/o/r/releases/download/v0.6.2-rc.1/arke-0.6.2-rc.1-linux-x86_64.tar.gz.minisig"
+                "aevra-0.6.2-rc.1-linux-x86_64.tar.gz",
+                "https://github.com/o/r/releases/download/v0.6.2-rc.1/aevra-0.6.2-rc.1-linux-x86_64.tar.gz.minisig"
             )
         );
         assert!(pick_from_feed_for(&feed, "o/r", Channel::Stable, &v("0.6.1"), ".exe").is_none());
@@ -2430,7 +2441,7 @@ mod tests {
         );
         let linux = "-linux-x86_64.tar.gz";
         assert_eq!(
-            at("arke-0.4.0-rc.2-linux-x86_64.tar.gz", linux),
+            at("aevra-0.4.0-rc.2-linux-x86_64.tar.gz", linux),
             Some((0, 4, 0))
         );
         // Another copy's kind of download isn't this one's.
@@ -2439,8 +2450,8 @@ mod tests {
         assert_eq!(at("arke-0.4.0.exe", "-setup.exe"), None);
         assert_eq!(at("arke-0.4.0.part", ".exe"), None);
         assert_eq!(at("notes.txt", ".exe"), None);
-        assert_eq!(at("arke-0.4.0-linux-aarch64.tar.gz", linux), None);
-        assert_eq!(at("arke-0.4.0-linux-x86_64.tar.gz", ".exe"), None);
+        assert_eq!(at("aevra-0.4.0-linux-aarch64.tar.gz", linux), None);
+        assert_eq!(at("aevra-0.4.0-linux-x86_64.tar.gz", ".exe"), None);
     }
 
     /// Each system updates from its own kind of file: Linux from the tarball for its processor.
@@ -2468,10 +2479,10 @@ mod tests {
         let json = r#"[
           {"tag_name":"v0.14.0","draft":false,"body":"","html_url":"p",
            "assets":[{"name":"arke-0.14.0.exe","browser_download_url":"x","size":1},
-                     {"name":"arke-0.14.0-linux-aarch64.tar.gz","browser_download_url":"a","size":2},
-                     {"name":"arke-0.14.0-linux-x86_64.tar.gz","browser_download_url":"t","size":3},
-                     {"name":"arke-0.14.0-linux-x86_64.tar.gz.sha256","browser_download_url":"ts"},
-                     {"name":"arke-0.14.0-linux-x86_64.deb","browser_download_url":"d","size":4}]}
+                     {"name":"aevra-0.14.0-linux-aarch64.tar.gz","browser_download_url":"a","size":2},
+                     {"name":"aevra-0.14.0-linux-x86_64.tar.gz","browser_download_url":"t","size":3},
+                     {"name":"aevra-0.14.0-linux-x86_64.tar.gz.sha256","browser_download_url":"ts"},
+                     {"name":"aevra-0.14.0-linux-x86_64.deb","browser_download_url":"d","size":4}]}
         ]"#;
         let tarball =
             pick_for(json, Channel::Stable, &v("0.13.0"), "-linux-x86_64.tar.gz").unwrap();
@@ -2495,9 +2506,9 @@ mod tests {
             )
             .is_none()
         );
-        assert!(is_tarball(Path::new("/u/arke-0.14.0-linux-x86_64.tar.gz")));
+        assert!(is_tarball(Path::new("/u/aevra-0.14.0-linux-x86_64.tar.gz")));
         assert!(!is_tarball(Path::new(r"C:\u\arke-0.14.0.exe")));
-        assert!(!is_setup(Path::new("/u/arke-0.14.0-linux-x86_64.tar.gz")));
+        assert!(!is_setup(Path::new("/u/aevra-0.14.0-linux-x86_64.tar.gz")));
     }
 
     /// A Linux copy that a distribution package put in place leaves updates to the package
@@ -2506,11 +2517,19 @@ mod tests {
     fn packages_name_their_package_manager() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let usr = tmp_dir.path().join("usr");
-        let exe = usr.join("bin").join("arke");
+        let exe = usr.join("bin").join("aevra");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(&exe, b"").unwrap();
         // A tarball install has no such file: it updates itself.
         assert_eq!(packaged_by(&exe, None, false), None);
+        let upstream_marker = usr.join("share/arke/packaged-by");
+        std::fs::create_dir_all(upstream_marker.parent().unwrap()).unwrap();
+        std::fs::write(&upstream_marker, "deb").unwrap();
+        assert_eq!(
+            packaged_by(&exe, None, false),
+            None,
+            "Arke is a separate package"
+        );
         let marker = usr.join(PACKAGED_BY_FILE);
         std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
         for (word, zypper, manager) in [
@@ -2538,7 +2557,7 @@ mod tests {
         // In the Nix store: read-only, so Nix's even with no file saying so.
         assert_eq!(
             packaged_by(
-                Path::new("/nix/store/0abc-arke-0.13.0/bin/arke"),
+                Path::new("/nix/store/0abc-aevra-0.13.0/bin/aevra"),
                 None,
                 false
             ),
@@ -2582,22 +2601,22 @@ mod tests {
         );
         assert!(!has_repository(PackageManager::Pacman, root));
         assert!(!has_repository(PackageManager::Apt, root));
-        let site = "https://koimsurai.github.io/arke-packages";
+        let site = "https://delunsss2345.github.io/aevra-packages";
         write(
-            "etc/apt/sources.list.d/arke.sources",
+            "etc/apt/sources.list.d/aevra.sources",
             &format!("URIs: {site}/deb\n"),
         );
         write(
-            "etc/yum.repos.d/arke-rc.repo",
+            "etc/yum.repos.d/aevra-rc.repo",
             &format!("baseurl={site}/rpm/rc\n"),
         );
         write(
-            "etc/zypp/repos.d/arke-rc.repo",
+            "etc/zypp/repos.d/aevra-rc.repo",
             &format!("baseurl={site}/rpm/rc\n"),
         );
         write(
             "etc/pacman.conf",
-            &format!("[arke]\nServer = {site}/arch/rc/$arch\n"),
+            &format!("[aevra]\nServer = {site}/arch/rc/$arch\n"),
         );
         for manager in managers {
             assert!(has_repository(manager, root), "{manager:?} set up");
@@ -2620,7 +2639,7 @@ mod tests {
         assert_eq!(nix_install(&exe, true, &profiles), PackageManager::NixOs);
         assert_eq!(nix_install(&exe, false, &profiles), PackageManager::Nix);
         std::fs::create_dir_all(profile.join("bin")).unwrap();
-        std::os::unix::fs::symlink(&exe, profile.join("bin/arke")).unwrap();
+        std::os::unix::fs::symlink(&exe, profile.join("bin/aevra")).unwrap();
         assert_eq!(nix_install(&exe, true, &profiles), PackageManager::Nix);
         assert_eq!(nix_profiles(None), Vec::<PathBuf>::new());
     }
@@ -2631,15 +2650,15 @@ mod tests {
     fn swaps_in_the_program_of_a_release_tarball() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let tarball = dir.join("arke-0.14.0-linux-x86_64.tar.gz");
+        let tarball = dir.join("aevra-0.14.0-linux-x86_64.tar.gz");
         {
             let file = std::fs::File::create(&tarball).unwrap();
             let gz = flate2::write::GzEncoder::new(file, flate2::Compression::fast());
             let mut builder = tar::Builder::new(gz);
             for (path, data) in [
-                ("./arke.app/share/doc/arke/LICENSE", &b"license"[..]),
-                ("./arke.app/bin/arke", &b"new program"[..]),
-                ("./arke.app/bin/arke-video-host", &b"new host"[..]),
+                ("./aevra.app/share/doc/aevra/LICENSE", &b"license"[..]),
+                ("./aevra.app/bin/aevra", &b"new program"[..]),
+                ("./aevra.app/bin/aevra-video-host", &b"new host"[..]),
             ] {
                 let mut header = tar::Header::new_gnu();
                 header.set_size(data.len() as u64);
@@ -2650,14 +2669,14 @@ mod tests {
             builder.into_inner().unwrap().finish().unwrap();
         }
         let exe = dir.join("arke");
-        let host = dir.join("arke-video-host");
+        let host = dir.join("aevra-video-host");
         std::fs::write(&exe, b"old program").unwrap();
         std::fs::write(&host, b"old host").unwrap();
         swap_in(&tarball, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new program");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old program");
         assert_eq!(std::fs::read(&host).unwrap(), b"new host");
-        assert!(!dir.join("arke-video-host.new").exists());
+        assert!(!dir.join("aevra-video-host.new").exists());
         // The download goes once it is in (`install`), not here.
         assert!(tarball.exists());
         #[cfg(unix)]
@@ -2669,7 +2688,7 @@ mod tests {
             }
         }
         // A tarball without the program changes nothing.
-        let empty = dir.join("arke-0.15.0-linux-x86_64.tar.gz");
+        let empty = dir.join("aevra-0.15.0-linux-x86_64.tar.gz");
         {
             let file = std::fs::File::create(&empty).unwrap();
             let gz = flate2::write::GzEncoder::new(file, flate2::Compression::fast());
@@ -2695,8 +2714,8 @@ mod tests {
             dir.join("arke-0.5.0.part")
         );
         assert_eq!(
-            part_path(&dir.join("arke-0.5.0-linux-x86_64.tar.gz")),
-            dir.join("arke-0.5.0-linux-x86_64.part")
+            part_path(&dir.join("aevra-0.5.0-linux-x86_64.tar.gz")),
+            dir.join("aevra-0.5.0-linux-x86_64.part")
         );
     }
 
@@ -2744,17 +2763,17 @@ mod tests {
         // The same for Linux's tarballs.
         let linux = "-linux-x86_64.tar.gz";
         for name in [
-            "arke-0.5.0-linux-x86_64.tar.gz",
-            "arke-0.5.0-linux-x86_64.tar.gz.minisig",
-            "arke-0.3.0-linux-x86_64.tar.gz.minisig",
-            "arke-0.6.0-linux-x86_64.part",
-            "arke-0.3.0-linux-x86_64.part",
+            "aevra-0.5.0-linux-x86_64.tar.gz",
+            "aevra-0.5.0-linux-x86_64.tar.gz.minisig",
+            "aevra-0.3.0-linux-x86_64.tar.gz.minisig",
+            "aevra-0.6.0-linux-x86_64.part",
+            "aevra-0.3.0-linux-x86_64.part",
         ] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         assert_eq!(
             keep_pending(&dir, &v("0.4.0"), linux),
-            Some(dir.join("arke-0.5.0-linux-x86_64.tar.gz"))
+            Some(dir.join("aevra-0.5.0-linux-x86_64.tar.gz"))
         );
         let mut left: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
@@ -2764,9 +2783,9 @@ mod tests {
         assert_eq!(
             left,
             [
-                "arke-0.5.0-linux-x86_64.tar.gz",
-                "arke-0.5.0-linux-x86_64.tar.gz.minisig",
-                "arke-0.6.0-linux-x86_64.part"
+                "aevra-0.5.0-linux-x86_64.tar.gz",
+                "aevra-0.5.0-linux-x86_64.tar.gz.minisig",
+                "aevra-0.6.0-linux-x86_64.part"
             ]
         );
     }
@@ -3006,9 +3025,9 @@ mod tests {
         );
         assert!(check_download_with(&setup, "-setup.exe", &verify).is_ok());
         let tarball = signed(
-            "arke-0.9.0-linux-x86_64.tar.gz",
+            "aevra-0.9.0-linux-x86_64.tar.gz",
             b"tarball",
-            ("arke-0.9.0-linux-x86_64.tar.gz", "0.9.0"),
+            ("aevra-0.9.0-linux-x86_64.tar.gz", "0.9.0"),
         );
         assert!(check_download_with(&tarball, "-linux-x86_64.tar.gz", &verify).is_ok());
 

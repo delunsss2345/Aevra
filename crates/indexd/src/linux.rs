@@ -17,10 +17,10 @@
 //!   `CAP_DAC_READ_SEARCH` to turn fanotify's folder handles into paths, `CAP_SETUID` and
 //!   `CAP_SETGID` to check paths as the connected user ([`privacy`]).
 //! - Never reads a file's contents; its journal holds paths.
-//! - Each disk's journal is saved under `/var/lib/arke-indexd` and taken up again after a clean
+//! - Each disk's journal is saved under `/var/lib/aevra-indexd` and taken up again after a clean
 //!   stop. After a crash, or a disk changed while the service wasn't following it, its journal
 //!   starts anew under a new ID, and Arke rebuilds that disk's index ([`changelog`]).
-//! - Arke connects over `/run/arke-indexd/socket` ([`server`]). Only the users who installed or
+//! - Arke connects over `/run/aevra-indexd/socket` ([`server`]). Only the users who installed or
 //!   were added get an answer, and each only paths they could list themselves: root sees every
 //!   user's files, the journal holds them all.
 
@@ -37,6 +37,6 @@ mod service;
 
 /// Where the service keeps its journals, the disks to follow and the users it answers
 /// (systemd's `StateDirectory`).
-pub(crate) const STATE_DIR: &str = "/var/lib/arke-indexd";
+pub(crate) const STATE_DIR: &str = "/var/lib/aevra-indexd";
 /// Where the socket and the service's own mounts are (systemd's `RuntimeDirectory`).
-pub(crate) const RUNTIME_DIR: &str = "/run/arke-indexd";
+pub(crate) const RUNTIME_DIR: &str = "/run/aevra-indexd";
