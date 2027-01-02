@@ -1,0 +1,77 @@
+name: Aevra Preview 17 native startup artifact verification
+on:
+  push:
+    branches: [verify/icon-artwork-startup]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  startup:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53245266028
+          artifact-ids: 18445071100
+          path: out
+      - name: Check previous optimized binary hash
+        shell: pwsh
+        run: |
+          if (!(Test-Path out/Aevra.exe) -or !(Test-Path out/SHA256SUMS.txt)) { throw 'Missing previous build' }
+          $expected = (Get-Content out/SHA256SUMS.txt).Split(' ')[0]
+          $actual = (Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw 'Artifact EXE digest mismatch' }
+          Get-ChildItem out/artwork-start-*.log | Remove-Item
+          "Verified previous artifact EXE SHA256: $actual"
+      - name: Verify actual native startup selects or migrates each artwork
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "aevra-preview17-artwork"
+          $folder = Join-Path $root "sample"
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          [IO.File]::WriteAllText((Join-Path $folder 'sample.txt'), 'native artwork startup')
+          $cases = @(
+            @{ Name = 'fresh'; Config = $null; Expect = 'Aevra Paper 2 icon pack selected' },
+            @{ Name = 'legacy-without-key'; Config = '{}'; Expect = 'Aevra Paper 2 icon pack selected' },
+            @{ Name = 'legacy-original'; Config = '{"paper2_icons":false}'; Expect = 'Aevra original icon pack selected' },
+            @{ Name = 'legacy-paper2'; Config = '{"paper2_icons":true}'; Expect = 'Aevra Paper 2 icon pack selected' },
+            @{ Name = 'paper'; Config = '{"icon_artwork":"paper","paper2_icons":true}'; Expect = 'Aevra Paper icon pack selected' },
+            @{ Name = 'original'; Config = '{"icon_artwork":"original","paper2_icons":true}'; Expect = 'Aevra original icon pack selected' },
+            @{ Name = 'paper2'; Config = '{"icon_artwork":"paper2","paper2_icons":false}'; Expect = 'Aevra Paper 2 icon pack selected' }
+          )
+          $results = @()
+          foreach ($case in $cases) {
+            $dir = Join-Path $root $case.Name
+            $data = Join-Path $dir 'aevra-data'
+            New-Item -ItemType Directory -Force -Path $data | Out-Null
+            Copy-Item out/Aevra.exe (Join-Path $dir 'Aevra.exe')
+            if ($null -ne $case.Config) {
+              [IO.File]::WriteAllText((Join-Path $data 'settings.json'), $case.Config)
+            }
+            $report = Join-Path $dir 'startup.txt'
+            $p = Start-Process -FilePath (Join-Path $dir 'Aevra.exe') -ArgumentList @(('"' + $folder + '"'),'--bench','startup','--bench-out',('"' + $report + '"'),'--no-resident') -PassThru
+            if (!$p.WaitForExit(30000)) {
+              $p.Kill()
+              throw "Startup timed out: $($case.Name)"
+            }
+            if ($p.ExitCode -ne 0) { throw "Startup failed: $($case.Name), exit $($p.ExitCode)" }
+            $logs = @(Get-ChildItem $data -Recurse -File -Filter '*.log')
+            $log = "out/artwork-start-$($case.Name).log"
+            foreach ($file in $logs) { Get-Content $file.FullName | Add-Content $log }
+            if (!$logs -or !(Select-String -LiteralPath $log -SimpleMatch -Pattern $case.Expect)) {
+              throw "Wrong artwork at startup: $($case.Name), expected $($case.Expect)"
+            }
+            if (!(Test-Path $report)) { throw "No startup report: $($case.Name)" }
+            Copy-Item $report "out/artwork-start-$($case.Name).txt"
+            $results += [pscustomobject]@{ profile=$case.Name; choice=$case.Expect; exit=$p.ExitCode; benchmark=(Test-Path $report) }
+          }
+          $results | Export-Csv out/artwork-startup.csv -NoTypeInformation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview17-startup-verification
+          path: out/
+          if-no-files-found: warn
+
