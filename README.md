@@ -23,6 +23,13 @@ icons.
 > The optional per-user folder integration is not yet validated on a real Windows
 > test machine; the original Explorer choices can be restored from Settings.
 
+### Preview 17 download size
+
+- Windows x64 Setup: approximately 19.5 MiB (20.5 MB), compressed.
+- Installed `Aevra.exe`: approximately 69.1 MiB (72.5 MB), excluding optional icon packs and cached data.
+
+[Preview 17 release](https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.17)
+
 ## Screenshots
 
 <p align="center"><img src="docs/screenshots/alternate-icons.webp" width="100%" alt="Aevra detailed file list with alternate folder and file icons; filenames, dates and sizes anonymized"></p>
