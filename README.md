@@ -23,12 +23,12 @@ icons.
 > The optional per-user folder integration is not yet validated on a real Windows
 > test machine; the original Explorer choices can be restored from Settings.
 
-### Preview 17 download size
+### Preview 18 download size
 
-- Windows x64 Setup: approximately 19.5 MiB (20.5 MB), compressed.
+- Windows x64 Setup: approximately 19.4 MiB (20.3 MB), compressed.
 - Installed `Aevra.exe`: approximately 69.1 MiB (72.5 MB), excluding optional icon packs and cached data.
 
-[Preview 17 release](https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.17)
+[Preview 18 release](https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.18)
 
 ## What's different in Aevra?
 
@@ -41,7 +41,7 @@ experience.
 - Three switchable [icon sets](#icon-artwork-sets): **Aevra**, **Paper**, and
   **Paper 2** (the default). Personal artwork can be loaded locally.
 - Native Quick Look for images and PDFs, with bounded page and thumbnail caches.
-- Preview 18 (available in source): double-click `.docx`, `.xlsx`, and `.pptx`
+- Preview 18: double-click `.docx`, `.xlsx`, and `.pptx`
   for read-only Office previews, with the existing external Open action retained.
   Search options are also more compact.
 - Optional, reversible per-user folder integration. Win+E, explicit Explorer
@@ -58,6 +58,10 @@ account sign-in and full Windows resource usage are not yet verified. Cloud
 Drives is not part of the current public release.
 
 ## Screenshots
+
+<p align="center"><img src="docs/screenshots/office-quick-look.webp" width="100%" alt="Read-only Word document Quick Look in Aevra"></p>
+
+*Office Quick Look. Actual document preview cropped to remove surrounding personal folders.*
 
 <p align="center"><img src="docs/screenshots/alternate-icons.webp" width="100%" alt="Aevra detailed file list with alternate folder and file icons; filenames, dates and sizes anonymized"></p>
 
