@@ -81,6 +81,7 @@ pub struct Remotes {
     /// What the devices said they let be done, as last asked (`hub/phone.rs`).
     phones: Arc<AccessBook>,
     cache_dir: PathBuf,
+    cloud: Mutex<HashMap<String, Arc<crate::cloud::OneDrive>>>,
     /// Passwords typed this session, by origin.
     session: Mutex<HashMap<String, String>>,
     /// SFTP key files, by origin.
@@ -147,6 +148,7 @@ impl Remotes {
             portable: config.portable,
             phones: Arc::default(),
             cache_dir: config.cache_dir,
+            cloud: Mutex::default(),
             session: Mutex::default(),
             key_files: Mutex::default(),
             insecure: Mutex::default(),
@@ -155,6 +157,36 @@ impl Remotes {
             ftp: Mutex::default(),
             name_encoding: OnceLock::new(),
         })
+    }
+
+    /// Begin explicit Microsoft device authentication with a registered app ID.
+    pub fn begin_onedrive(&self, client_id: &str) -> RemoteResult<crate::cloud::DeviceCode> {
+        crate::cloud::DeviceCode::begin(&*self.transport, client_id)
+    }
+
+    /// Finish authentication and attach a session to the account's own root, never a different
+    /// saved account. Session tokens never go through the password manager or settings.
+    pub fn connect_onedrive(
+        &self,
+        code: crate::cloud::DeviceCode,
+        expected: Option<&str>,
+        cancelled: impl Fn() -> bool,
+    ) -> RemoteResult<RemoteUrl> {
+        let session = code.complete(Arc::clone(&self.transport), &cancelled)?;
+        if expected.is_some_and(|host| host != session.host()) || cancelled() {
+            return Err(RemoteError::Cancelled);
+        }
+        let url = RemoteUrl::from_path(Path::new(&format!("onedrive://{}", session.host())))
+            .ok_or(RemoteError::LoginFailed)?;
+        self.cloud.lock().insert(url.origin(), Arc::new(session));
+        Ok(url)
+    }
+    fn cloud_session(&self, url: &RemoteUrl) -> RemoteResult<Arc<crate::cloud::OneDrive>> {
+        self.cloud
+            .lock()
+            .get(&url.origin())
+            .cloned()
+            .ok_or(RemoteError::NeedsLogin)
     }
 
     /// The encoding of the system's language (`None`: it has none but UTF-8), which an FTP
@@ -254,6 +286,9 @@ impl Remotes {
         secret: Option<String>,
         remember: bool,
     ) -> RemoteResult<Entry> {
+        if url.scheme.is_cloud_drive() {
+            return Err(RemoteError::NeedsLogin);
+        }
         let origin = url.origin();
         let previous = {
             let mut session = self.session.lock();
@@ -283,6 +318,9 @@ impl Remotes {
     /// connections close, so the next request signs in with it. Whether a server that doesn't
     /// encrypt may have it is still asked.
     pub fn use_typed_password(&self, url: &RemoteUrl, password: String) {
+        if url.scheme.is_cloud_drive() {
+            return;
+        }
         self.session.lock().insert(url.origin(), password);
         self.disconnect(url);
     }
@@ -296,6 +334,9 @@ impl Remotes {
 
     /// Closes the connections to the server, if any.
     pub fn disconnect(&self, url: &RemoteUrl) {
+        if url.scheme.is_cloud_drive() {
+            self.cloud.lock().remove(&url.origin());
+        }
         self.conns.lock().remove(&url.origin());
         self.ftp.lock().remove(&url.origin());
     }
@@ -450,6 +491,9 @@ impl Remotes {
     /// The small picture a phone has of one of its photos or videos (#1009), without downloading
     /// the file; `None` when it has none, and for servers.
     pub fn thumbnail(&self, url: &RemoteUrl) -> RemoteResult<Option<Vec<u8>>> {
+        if url.scheme.is_cloud_drive() {
+            return self.cloud_session(url)?.thumbnail(&url.path);
+        }
         if url.scheme.is_mtp() {
             self.portable.thumbnail(&url.host, &url.path)
         } else {
@@ -473,6 +517,9 @@ impl Remotes {
 
     /// The folder's items as the server or device gives them.
     fn list_as_given(&self, url: &RemoteUrl) -> RemoteResult<Vec<Entry>> {
+        if url.scheme.is_cloud_drive() {
+            return self.cloud_session(url)?.list(&url.path);
+        }
         if url.scheme.is_mtp() {
             let objects = self.portable.list(&url.host, &url.path);
             if matches!(objects, Err(RemoteError::DeviceGone)) {
@@ -497,6 +544,9 @@ impl Remotes {
 
     /// One item.
     pub fn stat(&self, url: &RemoteUrl) -> RemoteResult<Entry> {
+        if url.scheme.is_cloud_drive() {
+            return self.cloud_session(url)?.stat(&url.path);
+        }
         if url.scheme.is_mtp() {
             return Ok(self.portable.stat(&url.host, &url.path)?.entry());
         }
@@ -515,6 +565,9 @@ impl Remotes {
 
     /// Up to `len` bytes from the start of a file (text previews).
     pub fn read_head(&self, url: &RemoteUrl, len: u64) -> RemoteResult<Vec<u8>> {
+        if url.scheme.is_cloud_drive() {
+            return self.cloud_session(url)?.read_head(&url.path, len);
+        }
         if url.scheme.is_mtp() {
             let mut out = Vec::new();
             self.portable
@@ -538,6 +591,9 @@ impl Remotes {
 
     /// Creates a folder.
     pub fn mkdir(&self, url: &RemoteUrl) -> RemoteResult<()> {
+        if url.scheme.is_cloud_drive() {
+            return Err(RemoteError::ReadOnly);
+        }
         if url.scheme.is_mtp() {
             return self.phone_mkdir(url);
         }
@@ -566,6 +622,9 @@ impl Remotes {
     /// can't move between its folders itself ([`Self::moves_on_device`]), a move is refused
     /// ([`RemoteError::Unsupported`]): the caller copies by way of the PC.
     pub fn rename(&self, from: &RemoteUrl, to: &RemoteUrl) -> RemoteResult<()> {
+        if from.scheme.is_cloud_drive() || to.scheme.is_cloud_drive() {
+            return Err(RemoteError::ReadOnly);
+        }
         if from.scheme.is_mtp() {
             return self.phone_rename(from, to);
         }
@@ -588,6 +647,9 @@ impl Remotes {
     /// Deletes permanently (folders with everything in them). There is no recycle bin on a
     /// server: the caller must have confirmed.
     pub fn delete(&self, url: &RemoteUrl, sink: &dyn TransferSink) -> RemoteResult<()> {
+        if url.scheme.is_cloud_drive() {
+            return Err(RemoteError::ReadOnly);
+        }
         if url.scheme.is_mtp() {
             self.phone_may_delete(url)?;
         }
@@ -710,6 +772,9 @@ impl Remotes {
         out: &mut dyn std::io::Write,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
+        if url.scheme.is_cloud_drive() {
+            return self.cloud_session(url)?.download(&url.path, out, sink);
+        }
         if url.scheme.is_mtp() {
             return self
                 .portable
@@ -761,6 +826,9 @@ impl Remotes {
         len: u64,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
+        if url.scheme.is_cloud_drive() {
+            return Err(RemoteError::ReadOnly);
+        }
         let modified = (!source.as_os_str().is_empty())
             .then(|| std::fs::metadata(source).and_then(|m| m.modified()).ok())
             .flatten();
@@ -778,6 +846,9 @@ impl Remotes {
     /// Dates an item on an SFTP or FTP server (one with `MFMT`). WebDAV has no standard way to,
     /// and a phone is dated as its file is made. Best effort: the copy is whole without it.
     pub fn set_modified(&self, url: &RemoteUrl, time: SystemTime) {
+        if url.scheme.is_cloud_drive() {
+            return;
+        }
         if url.scheme.is_mtp() || url.scheme.is_dav() {
             return;
         }

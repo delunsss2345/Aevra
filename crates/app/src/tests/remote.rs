@@ -1112,3 +1112,31 @@ fn a_change_in_one_pane_reaches_the_other_pane_on_the_same_server_folder(cx: &mu
         names(v) == ["b.txt"]
     });
 }
+
+/// Cloud connection offers a public-client ID, not a password. Reject an invalid app ID locally.
+#[gpui::test]
+fn cloud_connect_dialog_validates_client_id_before_network(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    connect(cx);
+    cx.update(|window, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_net_dialog(NetDialogKind::Cloud, None, window, cx);
+        });
+    });
+    type_in(cx, "Application (client) ID", "invalid");
+    cx.simulate_keystrokes("enter");
+    wait(cx, "invalid client ID", &|cx| {
+        alerts(cx)
+            .iter()
+            .any(|a| a.contains("application (client) ID"))
+    });
+    assert_eq!(
+        view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
+        Some(PathBuf::from(r"C:\o"))
+    );
+    cx.simulate_keystrokes("escape");
+}
