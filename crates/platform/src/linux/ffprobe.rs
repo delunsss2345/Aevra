@@ -63,12 +63,22 @@ pub fn media_details(path: &Path) -> Option<MediaDetails> {
 pub fn video_host() -> Option<&'static Path> {
     static HOST: OnceLock<Option<PathBuf>> = OnceLock::new();
     HOST.get_or_init(|| {
-        let host = std::env::current_exe()
-            .ok()?
-            .with_file_name("arke-video-host");
+        let host = video_host_program()?;
         host.is_file().then_some(host)
     })
     .as_deref()
+}
+
+/// The installed Aevra host is distinct from upstream Arke's. Cargo's source binary retains
+/// its internal name, so a local cargo build still finds the companion Cargo target.
+pub fn video_host_program() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let name = if exe.file_name().is_some_and(|name| name == "arke") {
+        "arke-video-host"
+    } else {
+        "aevra-video-host"
+    };
+    Some(exe.with_file_name(name))
 }
 
 /// The details in `ffprobe`'s JSON (`-show_format -show_streams`): the first video stream's

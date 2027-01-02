@@ -4,12 +4,12 @@
 #
 #   ARKE_VERSION     0.13.0, 0.13.0-rc.1 (packaged as 0.13.0~rc.1, which sorts before 0.13.0)
 #   ARKE_NFPM_ARCH   amd64 or arm64
-#   ARKE_APP_DIR     the arke.app folder going into the tarball
+#   ARKE_APP_DIR     the aevra.app folder going into the tarball
 #   ARKE_PACKAGING   this folder
 #
-# /usr/share/arke/packaged-by tells Arke a package manager installed it, so it never replaces the
+# /usr/share/aevra/packaged-by tells Arke a package manager installed it, so it never replaces the
 # program itself and points at the package manager instead (update.rs, `package_manager`).
-name: arke
+name: aevra
 arch: ${ARKE_NFPM_ARCH}
 platform: linux
 version: ${ARKE_VERSION}
@@ -17,114 +17,114 @@ version_schema: semver
 release: "1"
 section: utils
 priority: optional
-maintainer: Koimsurai <132542914+Koimsurai@users.noreply.github.com>
+maintainer: Delunsss2345 <delunsss2345@users.noreply.github.com>
 description: |-
-  A file manager that never freezes
+  Aevra: a lightweight file manager, based on Arke
   GPU-rendered and written in Rust, with tabs, a preview pane and fast search;
   disks, networks and big folders never hold up the window.
-vendor: Koimsurai
-homepage: https://github.com/Koimsurai/Arke
+vendor: Delunsss2345
+homepage: https://github.com/delunsss2345/Aevra
 license: AGPL-3.0-only
 
 contents:
-  - src: ${ARKE_APP_DIR}/bin/arke
-    dst: /usr/bin/arke
+  - src: ${ARKE_APP_DIR}/bin/aevra
+    dst: /usr/bin/aevra
     expand: true
     file_info:
       mode: 0755
   # Quick Look's video player (crates/video-host): links GStreamer, which the packages only
   # recommend; Arke runs without it and shows videos' poster frames.
-  - src: ${ARKE_APP_DIR}/bin/arke-video-host
-    dst: /usr/bin/arke-video-host
+  - src: ${ARKE_APP_DIR}/bin/aevra-video-host
+    dst: /usr/bin/aevra-video-host
     expand: true
     file_info:
       mode: 0755
-  - src: ${ARKE_APP_DIR}/share/applications/io.github.koimsurai.Arke.desktop
-    dst: /usr/share/applications/io.github.koimsurai.Arke.desktop
+  - src: ${ARKE_APP_DIR}/share/applications/io.github.delunsss2345.Aevra.desktop
+    dst: /usr/share/applications/io.github.delunsss2345.Aevra.desktop
     expand: true
     file_info:
       mode: 0644
-  # What GNOME Software and KDE Discover show for Arke (AppStream).
-  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
-    dst: /usr/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
+  # What GNOME Software and KDE Discover show for Aevra (AppStream).
+  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.delunsss2345.Aevra.metainfo.xml
+    dst: /usr/share/metainfo/io.github.delunsss2345.Aevra.metainfo.xml
     expand: true
     file_info:
       mode: 0644
-  # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/arke
+  # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/aevra
   # --admin-helper (crates/app/src/platform/linux/admin.rs).
-  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Arke.policy
-    dst: /usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy
+  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.delunsss2345.Aevra.policy
+    dst: /usr/share/polkit-1/actions/io.github.delunsss2345.Aevra.policy
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.delunsss2345.Aevra.png
+    dst: /usr/share/icons/hicolor/48x48/apps/io.github.delunsss2345.Aevra.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.delunsss2345.Aevra.png
+    dst: /usr/share/icons/hicolor/128x128/apps/io.github.delunsss2345.Aevra.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.delunsss2345.Aevra.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.delunsss2345.Aevra.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
-    dst: /usr/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.delunsss2345.Aevra.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.delunsss2345.Aevra.svg
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/THIRD_PARTY_LICENSES.md
-    dst: /usr/share/doc/arke/THIRD_PARTY_LICENSES.md
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/THIRD_PARTY_LICENSES.md
+    dst: /usr/share/doc/aevra/THIRD_PARTY_LICENSES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/THIRD_PARTY_NOTICES.md
-    dst: /usr/share/doc/arke/THIRD_PARTY_NOTICES.md
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/THIRD_PARTY_NOTICES.md
+    dst: /usr/share/doc/aevra/THIRD_PARTY_NOTICES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/NOTICE
-    dst: /usr/share/doc/arke/NOTICE
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/NOTICE
+    dst: /usr/share/doc/aevra/NOTICE
     expand: true
     file_info:
       mode: 0644
   # Debian keeps the license as `copyright`; Arch under /usr/share/licenses.
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/doc/arke/copyright
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/LICENSE
+    dst: /usr/share/doc/aevra/copyright
     expand: true
     packager: deb
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/doc/arke/LICENSE
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/LICENSE
+    dst: /usr/share/doc/aevra/LICENSE
     expand: true
     packager: rpm
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/licenses/arke/LICENSE
+  - src: ${ARKE_APP_DIR}/share/doc/aevra/LICENSE
+    dst: /usr/share/licenses/aevra/LICENSE
     expand: true
     packager: archlinux
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/deb
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/aevra/packaged-by
     expand: true
     packager: deb
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/rpm
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/aevra/packaged-by
     expand: true
     packager: rpm
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/archlinux
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/aevra/packaged-by
     expand: true
     packager: archlinux
     file_info:
@@ -194,4 +194,4 @@ overrides:
       - "gst-libav: playing more kinds of video (H.264, H.265...)"
 
 archlinux:
-  packager: Koimsurai <132542914+Koimsurai@users.noreply.github.com>
+  packager: Delunsss2345 <delunsss2345@users.noreply.github.com>

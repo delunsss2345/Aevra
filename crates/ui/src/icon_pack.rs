@@ -1,4 +1,6 @@
+// Copyright (C) 2027 Aevra contributors
 // SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
 
 //! Optional local icon pack: immutable for a process, and never loaded during rendering.
 //! The public build has no third-party artwork. A matching user-owned pack beside the executable

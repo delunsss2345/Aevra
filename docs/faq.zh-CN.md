@@ -79,4 +79,4 @@ Windows 是 `%LOCALAPPDATA%\Arke\arke.log`，Linux 是 `~/.local/state/arke/arke
 
 ### 这个下载是真的 Arke 吗？
 
-只有 [安全说明 › 官方下载](../SECURITY.md#official-downloads)（英文）列出的才是 Arke 的。其他地方的副本曾被发现夹带恶意软件。
+只有 [安全说明 › 官方下载](../.github/SECURITY.md#official-downloads)（英文）列出的才是 Arke 的。其他地方的副本曾被发现夹带恶意软件。

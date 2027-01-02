@@ -46,7 +46,7 @@ jobs:
           if ($n -ne 16) { throw "Expected 16 precompiled shaders; found $n" }
           New-Item -ItemType Directory -Path out -Force | Out-Null
           Copy-Item target/release/arke.exe out/Aevra.exe
-          Copy-Item LICENSE,NOTICE,THIRD_PARTY_LICENSES.md,THIRD_PARTY_NOTICES.md,TRADEMARK.md out/
+          Copy-Item LICENSE,NOTICE,docs/legal/THIRD_PARTY_LICENSES.md,docs/legal/THIRD_PARTY_NOTICES.md,docs/legal/TRADEMARK.md out/
           Copy-Item build.log out/
           $file = Get-Item out/Aevra.exe
           "$($file.Length) bytes" | Tee-Object out/size.txt

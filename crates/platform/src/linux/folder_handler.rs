@@ -28,7 +28,7 @@ pub const FOLDER_TYPES: [&str; 2] = [super::mime::DIRECTORY, "x-directory/normal
 const DEFAULTS: &str = "[Default Applications]";
 
 /// The first line of an activation file Arke wrote: only such a file is Arke's to remove.
-const MARK: &str = "# Written by Arke, which answers for the file manager while \"Open folders in \
+const MARK: &str = "# Written by Aevra, which answers for the file manager while \"Open folders in \
                     Arke\" is on; it removes this file when that is turned off.";
 
 /// Where the registration goes: [`Places::user`] for this user; tests point it at a temp folder.
@@ -417,7 +417,7 @@ fn write_atomically(path: &Path, text: &str) -> io::Result<()> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no folder to write in"))?;
     std::fs::create_dir_all(dir)?;
     let mut temp = path.clone().into_os_string();
-    temp.push(".arke-new");
+    temp.push(".aevra-new");
     let temp = PathBuf::from(temp);
     let written = write_over(&temp, &path, text);
     if written.is_err() {
@@ -441,7 +441,7 @@ fn write_over(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    const ARKE: &str = "io.github.koimsurai.Arke.desktop";
+    const ARKE: &str = "io.github.delunsss2345.Aevra.desktop";
 
     fn places(root: &Path, desktops: &[&str]) -> Places {
         Places {

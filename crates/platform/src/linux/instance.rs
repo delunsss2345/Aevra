@@ -8,7 +8,7 @@
 //! read the reply (what they say is the app's, `crates/app/src/instance.rs`). One socket per user,
 //! per Arke (the folder its settings are in, so a portable copy or a test's profile is an Arke of
 //! its own, as on Windows) and per display (as Windows keys its pipe by session):
-//! `$XDG_RUNTIME_DIR/arke/arke[-dbg]-<key>.sock`, or `/tmp/arke-<uid>/...` without a runtime
+//! `$XDG_RUNTIME_DIR/arke/arke[-dbg]-<key>.sock`, or `/tmp/aevra-<uid>/...` without a runtime
 //! folder. The folder is used only when it is this user's and closed to everyone else, and only
 //! processes of this user are served (`SO_PEERCRED`).
 //!
@@ -45,7 +45,7 @@ const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(60);
 
 // ─── Where the socket is
 
-/// The folder Arke's sockets go in: `arke` in `$XDG_RUNTIME_DIR`, else `/tmp/arke-<uid>`. Made
+/// The folder Arke's sockets go in: `arke` in `$XDG_RUNTIME_DIR`, else `/tmp/aevra-<uid>`. Made
 /// when missing (mode 0700); an error when it isn't a folder of this user's closed to everyone
 /// else, so nothing is ever served from or sent to a place another user controls.
 pub fn socket_dir() -> io::Result<PathBuf> {
@@ -59,8 +59,8 @@ pub fn socket_dir() -> io::Result<PathBuf> {
 /// the XDG spec says.
 fn socket_dir_for(runtime: Option<OsString>, tmp: &Path, uid: u32) -> PathBuf {
     match runtime.map(PathBuf::from).filter(|dir| dir.is_absolute()) {
-        Some(runtime) => runtime.join("arke"),
-        None => tmp.join(format!("arke-{uid}")),
+        Some(runtime) => runtime.join("aevra"),
+        None => tmp.join(format!("aevra-{uid}")),
     }
 }
 
@@ -116,7 +116,7 @@ pub fn socket_name(debug: bool, config_dir: Option<&Path>, display: Option<&OsSt
     // A NUL between them, which neither holds, so no two pairs hash the same bytes.
     let key = fnv1a_more(fnv1a_more(fnv1a(config), b"\0"), display);
     let profile = if debug { "-dbg" } else { "" };
-    format!("arke{profile}-{key:016x}")
+    format!("aevra{profile}-{key:016x}")
 }
 
 /// Where one Arke's socket is, and the lock file saying which process serves it.
@@ -547,13 +547,16 @@ mod tests {
         let tmp = Path::new("/tmp");
         assert_eq!(
             socket_dir_for(Some("/run/user/1000".into()), tmp, 1000),
-            Path::new("/run/user/1000/arke")
+            Path::new("/run/user/1000/aevra")
         );
-        assert_eq!(socket_dir_for(None, tmp, 1000), Path::new("/tmp/arke-1000"));
+        assert_eq!(
+            socket_dir_for(None, tmp, 1000),
+            Path::new("/tmp/aevra-1000")
+        );
         // A relative value counts as unset.
         assert_eq!(
             socket_dir_for(Some("run/user".into()), tmp, 7),
-            Path::new("/tmp/arke-7")
+            Path::new("/tmp/aevra-7")
         );
     }
 
@@ -605,7 +608,7 @@ mod tests {
         let wayland = OsStr::new("wayland-0");
         let name = socket_name(false, Some(home), Some(wayland));
         assert!(
-            name.starts_with("arke-") && name.len() == "arke-".len() + 16,
+            name.starts_with("aevra-") && name.len() == "aevra-".len() + 16,
             "{name}"
         );
         // The same every time: later launches find it.
@@ -613,7 +616,7 @@ mod tests {
         assert_ne!(name, socket_name(false, Some(portable), Some(wayland)));
         assert_ne!(name, socket_name(false, Some(home), Some(OsStr::new(":0"))));
         assert_ne!(name, socket_name(false, Some(home), None));
-        assert!(socket_name(true, Some(home), Some(wayland)).starts_with("arke-dbg-"));
+        assert!(socket_name(true, Some(home), Some(wayland)).starts_with("aevra-dbg-"));
         // Short enough for a socket path in any runtime folder.
         let path = Endpoint::in_dir(Path::new("/run/user/4294967294/arke"), &name);
         assert!(path.socket().as_os_str().len() < 100);

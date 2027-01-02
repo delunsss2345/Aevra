@@ -676,9 +676,9 @@ fn marker(line: &str) -> Option<&'static str> {
 /// File name of the changelog in `lang`.
 pub fn changelog_file(lang: &str) -> &'static str {
     match lang {
-        "zh-TW" => "CHANGELOG.zh-TW.md",
-        "zh-CN" => "CHANGELOG.zh-CN.md",
-        _ => "CHANGELOG.md",
+        "zh-TW" => "docs/changelog/CHANGELOG.zh-TW.md",
+        "zh-CN" => "docs/changelog/CHANGELOG.zh-CN.md",
+        _ => "docs/changelog/CHANGELOG.md",
     }
 }
 

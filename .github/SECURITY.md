@@ -1,3 +1,11 @@
+# Security — Aevra
+
+Aevra is an independent fork. Use its [GitHub security page](https://github.com/delunsss2345/Aevra/security) for private vulnerability reporting when enabled. Do not disclose security-sensitive details in a public issue. Include the Aevra version, Windows version and reproduction steps, without private files or passwords. Current Aevra downloads: [GitHub Releases](https://github.com/delunsss2345/Aevra/releases); verify published checksums.
+
+The following upstream policy is preserved for historical reference. Its downloads and reporting links concern Arke, not Aevra.
+
+---
+
 # Security
 
 Please don't report security problems in public issues.
@@ -25,7 +33,7 @@ If you find a site like this, please report it on the
 
 - It sends no telemetry.
 - It changes the system only for what you turn on or install, and
-  [What Arke changes on your system](docs/system-changes.md) lists all of it: the folder handler
+  [What Arke changes on your system](../docs/system-changes.md) lists all of it: the folder handler
   for your account ("Open folders in Arke", backed up first and put back when you turn it off or
   run `arke --restore-explorer`), and with administrator approval its COM class for all users, the
   search service, and what an all-users install writes.

@@ -14,7 +14,7 @@
 //! - `crates/app/assets/brand/arke-96.png`: the About page mark (48 px at 2x)
 //! - `installer/wizard-*.bmp`: the installer's images (`installer/arke.iss`) at 100%-200% scaling,
 //!   32-bit with transparency so the wizard's light and dark backgrounds show through
-//! - `packaging/linux/icons/arke-<size>.png`: the Linux tarball's and packages' icons
+//! - `packaging/linux/icons/aevra-<size>.png`: the Linux tarball's and packages' icons
 //!
 //! The outputs are committed; rerun only after changing the SVGs.
 
@@ -107,14 +107,14 @@ fn main() {
 /// (`arke_platform::linux::desktop_entry::ICON_SIZES`).
 const LINUX_ICON_SIZES: [u32; 3] = [48, 128, 256];
 
-/// `packaging/linux/icons/arke-<size>.png`.
+/// `packaging/linux/icons/aevra-<size>.png`.
 fn linux_icons(tree: &usvg::Tree) {
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/linux/icons");
     std::fs::create_dir_all(&out).expect("create packaging/linux/icons/");
     for size in LINUX_ICON_SIZES {
         let png = render(tree, size);
         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&png));
-        let file = std::fs::File::create(out.join(format!("arke-{size}.png"))).expect("write PNG");
+        let file = std::fs::File::create(out.join(format!("aevra-{size}.png"))).expect("write PNG");
         image.write_png(file).expect("write PNG");
     }
 }

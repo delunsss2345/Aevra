@@ -60,8 +60,8 @@ cargo xtask change minor "..." --area tabs --issues 312,1199 --zh-TW "..." --zh-
 (and `--behavior`). `cargo xtask status` lists the ones still missing a translation. It fails, as
 `cargo xtask version` and the tests do, when a changeset has no area or an unknown one, a line in
 the front matter nothing reads, an issue number in a text, or a text of more than one sentence.
-`cargo xtask version` (which needs every translation) writes them into `CHANGELOG.md`,
-`CHANGELOG.zh-TW.md` and `CHANGELOG.zh-CN.md` and deletes them.
+`cargo xtask version` (which needs every translation) writes them into `docs/changelog/CHANGELOG.md`,
+`docs/changelog/CHANGELOG.zh-TW.md` and `docs/changelog/CHANGELOG.zh-CN.md` and deletes them.
 
 ## Highlights
 

@@ -71,14 +71,14 @@ fn entry_words() -> Vec<desktop_entry::Words> {
 }
 
 /// `arke --desktop-entry`: prints Arke's application menu entry for the program on the `PATH`
-/// (`Exec=arke`), in every language Arke has, and exits. The release tarball and the
+/// (`Exec=aevra`), in every language Arke has, and exits. The release tarball and the
 /// distribution packages ship it (`packaging/linux/bundle.sh`), so it says what the entry Arke
 /// writes itself says.
 pub(crate) const DESKTOP_ENTRY_ARG: &str = "--desktop-entry";
 
 /// What [`DESKTOP_ENTRY_ARG`] does.
 pub(crate) fn print_desktop_entry() -> std::process::ExitCode {
-    match desktop_entry::menu_entry(Path::new("arke"), &entry_words()) {
+    match desktop_entry::menu_entry(Path::new("aevra"), &entry_words()) {
         Ok(text) => {
             crate::bench_index::console::stdout(&text);
             std::process::ExitCode::SUCCESS

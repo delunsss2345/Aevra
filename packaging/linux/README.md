@@ -1,144 +1,46 @@
-# Linux packaging
+# Aevra on Linux
 
-One program, several wrappers. Each Linux release has, per architecture (`x86_64`, `aarch64`):
+Aevra comes from Arke (AGPL-3.0-only). Copyright and upstream license/notice files are included
+with every package. The distributions' native packages and the per-user bundle use separate
+paths so they can coexist with Arke; installing one never changes the default file manager.
 
-| File | Installs | Updates |
-| --- | --- | --- |
-| `arke-<version>-linux-<arch>.tar.gz` | `install.sh`, per user in `~/.local`, no root | Arke itself (signed, like the Windows exe) |
-| `arke-<version>-linux-<arch>.deb` | `apt install ./arke-….deb` | the package manager |
-| `arke-<version>-linux-<arch>.rpm` | `dnf install` / `zypper install` | the package manager |
-| `arke-<version>-linux-<arch>.pkg.tar.zst` | `pacman -U` | the package manager |
+## Build and package
 
-Every release, Linux or not, has `install.sh` itself, so Arke installs with
+On the target architecture, build the unchanged Rust crate and companion video host:
 
 ```sh
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+cargo build --locked --release -p arke-app -p arke-video-host
+ARKE_REQUIRE_PACKAGES=1 packaging/linux/bundle.sh <version> "$(uname -m)" target/release/arke dist
 ```
 
-`install.sh` installs the newest stable release that has Linux files, or the newest RC while none
-has (see [Preview](#preview)). It puts `arke.app/` in `~/.local/arke.app`, links
-`~/.local/bin/arke` to it and writes the menu entry and icons under `~/.local/share`. Running it
-again updates or repairs the install; `sh install.sh --uninstall` removes it.
-`ARKE_VERSION=<version>` picks a release, `ARKE_BUNDLE_PATH=<tarball>` installs a file you already
-have.
+Install nFPM first (without it only the tarball is made). `cargo xtask build` also invokes
+the packaging script and writes SHA-256 companions. Build dependencies are in
+`build-deps.sh`; actual desktop compatibility must be tested on the target Linux distribution.
+Quick Look's video host needs GStreamer; its absence does not stop the main application.
 
-With `--package` it installs for the whole system through the package manager instead, which
-then keeps Arke up to date:
+| Artifact format | Install |
+| --- | --- |
+| `aevra-<version>-linux-<arch>.tar.gz` | `AEVRA_BUNDLE_PATH=/path/to/bundle.tar.gz sh packaging/linux/install.sh` (current user only) |
+| `aevra-<version>-linux-<arch>.deb` | `sudo apt install ./aevra-….deb` |
+| `aevra-<version>-linux-<arch>.rpm` | `sudo dnf install ./aevra-….rpm` or `sudo zypper install ./aevra-….rpm` |
+| `aevra-<version>-linux-<arch>.pkg.tar.zst` | `sudo pacman -U ./aevra-….pkg.tar.zst` |
 
-```sh
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh -s -- --package
-```
+Packages install the program as `/usr/bin/aevra`, the separately named companion
+`/usr/bin/aevra-video-host`, their AppStream metadata and desktop entry
+`io.github.delunsss2345.Aevra.desktop` and matching icons. The tarball instead uses
+`~/.local/aevra.app` and links `~/.local/bin/aevra`; uninstall it with
+`sh packaging/linux/install.sh --uninstall`. Settings and caches use Aevra's XDG directories.
+The optional privileged operations policy uses Aevra's own action and only the system package's
+`/usr/bin/aevra`, never a user's writable installation. No privileged service is installed or
+enabled by the package. The packages' optional search service uses the separate
+`aevra-indexd` namespace if a user explicitly installs it.
 
-It finds apt, zypper, dnf or pacman, adds Arke's signed repository for it (see [Updates](#updates))
-with sudo, and installs the package `arke`. The repository's key is trusted only if its file's
-SHA-256 is the one `install.sh` names (no gpg needed; pacman's `--lsign-key` takes the
-fingerprint as well). The channel is stable once that has Arke for Linux, else rc;
-`ARKE_CHANNEL=stable|rc` picks one, and a channel with no Arke yet stops it before anything on
-the system changes.
+## Distribution and updates
 
-## Preview
-
-Until Linux leaves preview, only RCs (`v1.2.3-rc.N`) have Linux files: a stable tag publishes
-the Windows files alone, so Windows can have a stable release while Linux is still being tried.
-The release workflow builds Linux for RC tags, and for stable tags once the repository variable
-`LINUX_STABLE` is `true` (Settings › Secrets and variables › Actions › Variables).
-
-Linux users therefore install an RC, and an RC follows the RC update channel: it updates to the
-next RC, and to a stable release once one has the tarball (the updater skips releases without
-it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable release.
-
-## Files here
-
-- `bundle.sh`: lays out `arke.app/` (program, video host, menu entry, icons, license texts), makes the tarball
-  and, with [nFPM](https://nfpm.goreleaser.com), the three packages from `nfpm.yaml`.
-  `cargo xtask build <channel>` on Linux runs it after compiling and writes the `.sha256` files.
-- `install.sh`: the per-user installer (modelled on Zed's).
-- `nfpm.yaml`: the packages: the same program under `/usr`, and `/usr/share/arke/packaged-by`.
-- `io.github.koimsurai.Arke.metainfo.xml`: what GNOME Software and KDE Discover show (AppStream),
-  in `/usr/share/metainfo` of the packages; `bundle.sh` fills in the release. Check it with
-  `appstreamcli validate`.
-- `packaged-by/`: that file's text per package kind.
-- `icons/`: the PNG icons, generated by `cargo run -p genicon` with the others.
-- `build-deps.sh`: the build's libraries (AlmaLinux 9 in CI; Debian and Ubuntu work too).
-- `smoke-test.sh`: installs a package and the tarball in a container and checks they start
-  (release.yml's `smoke-linux` job: Debian 12, Ubuntu 22.04 and 24.04, Fedora, AlmaLinux 9,
-  Arch, openSUSE Tumbleweed).
-
-The AUR package's recipe and the Nix flake are in
-[Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages) with the repositories, as
-they are made from a release after it is out.
-
-The menu entry comes from the program (`arke --desktop-entry`), in all of Arke's languages, so
-`bundle.sh` runs the program it packages: build each architecture on its own kind of machine.
-So does the polkit action (`arke --polkit-policy`,
-`/usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy`), for "Continue as
-administrator": `pkexec` starts `/usr/bin/arke --admin-helper` as root, and the action gives its
-prompt Arke's words and keeps the permission a few minutes (`auth_admin_keep`). The tarball
-doesn't install it: the action names `/usr/bin/arke`, and a copy in `~/.local` is a program the
-user can replace, so root shouldn't trust it beyond what `pkexec` asks each time. There `pkexec`
-shows its own generic prompt, for every operation.
-
-## Which systems
-
-The release builds in an AlmaLinux 9 container, whose C library is glibc 2.34: the program asks
-for nothing newer (`objdump -T arke | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1` says
-`GLIBC_2.34`, and release.yml fails above that). So it runs on glibc 2.34 or later: AlmaLinux and
-Rocky 9, Ubuntu 22.04 and later, Debian 12 and later, current Fedora, Arch and openSUSE
-Tumbleweed. A build on a newer system asks for that system's glibc (on Ubuntu 24.04,
-`GLIBC_2.39`).
-
-It links to `libxcb`, `libxkbcommon` and `libxkbcommon-x11`, and loads the Wayland client library
-and Vulkan when it runs (EGL where Vulkan is missing). Every desktop has them; the packages
-depend on them.
-
-Quick Look plays videos in `arke-video-host` (`bin/` beside `arke`), which links GStreamer 1.x
-and nothing else of Arke's needs it. The packages only recommend GStreamer (its base plugins for
-the player, good and libav for the usual formats): without it the host doesn't start, Arke logs
-why once and shows videos' poster frames as before. Fedora's libav plugin leaves H.264 and AV1
-out, so the .rpm also recommends `gstreamer1-plugins-bad-free` (AV1, and the H.264 parser) and
-`gstreamer1-plugin-openh264`, from the `fedora-cisco-openh264` repository Fedora enables by
-default (RPM Fusion's `gstreamer1-libav` has H.264 too). It recommends openSUSE's
-`gstreamer-plugins-*` under their own names as well. The log names what a video lacks. The host
-also reads videos' details where `ffprobe` isn't installed, and makes their thumbnails where the
-desktop has no video thumbnailer.
-
-## Updates
-
-Arke's updater takes the tarball for its architecture from the release, checks its minisign
-signature and SHA-256 as it does the Windows exe, and swaps in the program and its video host
-from it (`crates/app/src/update.rs`). A program a package installed doesn't update itself: the package's
-`/usr/share/arke/packaged-by` (`deb`, `rpm` or `archlinux`) makes Settings › Updates point at
-the package manager instead. A distribution that builds Arke from source says the same at build
-time with `ARKE_PACKAGED_BY=deb|rpm|archlinux|apt|dnf|zypper|pacman|aur|nix`. A program in the Nix
-store (`/nix/store/...`) is always left to Nix, which keeps it read-only: a Nix package needs
-neither.
-
-The package manager sees new versions through Arke's signed package repositories
-([Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages)): APT, RPM (dnf and
-zypper) and pacman, a `stable` and an `rc` channel each. Within three hours of a release that
-has Linux packages, that repository's workflow downloads them, checks their SHA-256, signs and
-indexes them, and publishes them on GitHub Pages; its README has what users add. The signing
-key lives only in that repository's secrets (and the maintainer's offline backup), never in
-Arke's. A package installed from a release with no repository set up gets a line in Settings ›
-Updates saying how to add one.
-
-The same workflow keeps the official Nix flake (`nix profile install
-github:Koimsurai/arke-packages`) on each channel's newest release, after building it. Once
-Arke has an AUR account it also publishes each stable release there as `arke-bin` (its
-`packaged-by` says `aur`); until then nothing on the AUR is Arke's.
-
-## Official channels
-
-Arke is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
-the package repositories and the flake from Koimsurai/arke-packages; Scoop's
-Koimsurai bucket and winget (`Koimsurai.Arke`). Anyone may package Arke elsewhere (it is
-AGPL-3.0); such packages are their packagers'. A report about one is checked against an official
-build first: Settings › About › Report a problem says where Arke was installed from.
-
-## Still to do (maintainer)
-
-- **AUR**: an AUR account for `arke-bin` (new accounts are paused for now), then its SSH key as
-  arke-packages' `AUR_SSH_KEY` secret; until then that job skips.
-- **Flathub**: a manifest, and Flatpak's sandbox worked out (the whole file system, the file
-  manager's bus name, administrator operations); the metainfo it needs is here already.
-- **aarch64**: built and smoke-tested only in CI (`ubuntu-24.04-arm` runners).
+Use [Aevra's GitHub releases](https://github.com/delunsss2345/Aevra/releases) when Linux
+artifacts are published. Aevra does not currently provide an official signed APT/RPM/pacman
+repository; `install.sh --package` refuses rather than adding Arke's repository or signing key.
+For native packages, install new verified packages using your distribution's manager.
+The marker `/usr/share/aevra/packaged-by` prevents Aevra from replacing a package-owned binary.
+The tarball installer checks the published SHA-256 before extracting a download; verify the
+release's signature if one is available. No Linux release or compatibility claim is made here.

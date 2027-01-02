@@ -70,7 +70,7 @@ const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
 /// Linux's host program, next to Arke's.
 #[cfg(target_os = "linux")]
-const HOST_PROGRAM: &str = "arke-video-host";
+const HOST_PROGRAM: &str = "aevra-video-host";
 
 // ───────────────────────── Host side ─────────────────────────
 
@@ -327,7 +327,7 @@ pub(crate) fn available() -> bool {
 /// Linux's host program: `arke-video-host` next to the running program.
 #[cfg(target_os = "linux")]
 fn host_program() -> Option<std::path::PathBuf> {
-    Some(std::env::current_exe().ok()?.with_file_name(HOST_PROGRAM))
+    arke_platform::linux::ffprobe::video_host_program()
 }
 
 /// Opens `path` in a video host, on a thread of its own: the caller gets the session at once and
