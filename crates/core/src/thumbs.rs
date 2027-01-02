@@ -692,13 +692,21 @@ pub fn raw_photo(fs: &dyn crate::Fs, path: &std::path::Path, max_side: u32) -> O
     Some(photo)
 }
 
-/// A camera raw file's thumbnail: [`raw_photo`]'s picture. Background thread.
+/// A camera raw file's grid thumbnail. Use a smaller embedded JPEG where it is large enough;
+/// if decoding it fails, retain the full-preview fallback. Background thread.
 pub fn raw_thumbnail(
     fs: &dyn crate::Fs,
     path: &std::path::Path,
     max_side: u32,
 ) -> Option<Thumbnail> {
-    raw_photo(fs, path, max_side).map(|photo| photo.image)
+    let result = {
+        let mut file = fs.open(path).ok()?;
+        let preview = crate::raw::embedded_preview_for_thumbnail(&mut *file, max_side)?;
+        decode_photo_with(&preview.picture, max_side, preview.orientation)
+            .ok()
+            .map(|photo| photo.image)
+    };
+    result.or_else(|| raw_photo(fs, path, max_side).map(|photo| photo.image))
 }
 
 /// An embedded JPEG decoded and fitted within `max_side`, red and blue put back where they were
@@ -1186,6 +1194,110 @@ mod tests {
         assert_eq!((photo.width, photo.height), (200, 300));
         assert!(
             raw_thumbnail(fs.as_ref(), std::path::Path::new(r"C:\shots\none.nef"), 96).is_none()
+        );
+    }
+
+    #[test]
+    fn raw_thumbnail_uses_small_jpeg_and_preserves_rotation() {
+        let fs = crate::fake::FakeFs::new();
+        let small = jpeg_bytes(320, 240, None);
+        let large = jpeg_bytes(1600, 1200, None);
+        let path = std::path::Path::new(r"C:\shots\small.nef");
+        fs.set_content(path, crate::raw::fixtures::tiff_raw(6, &small, &large, &[]));
+        let result = raw_thumbnail(fs.as_ref(), path, 192).unwrap();
+        let expected = decode_photo_with(&small, 192, Some(6)).unwrap().image;
+        assert_eq!(result, expected);
+        assert_eq!((result.width, result.height), (144, 192));
+        assert_eq!(raw_photo(fs.as_ref(), path, 192).unwrap().width, 1200);
+    }
+
+    #[test]
+    fn raw_thumbnail_falls_back_if_small_jpeg_is_broken() {
+        let fs = crate::fake::FakeFs::new();
+        let small = jpeg_bytes(320, 240, None);
+        // Keep the SOF header but remove scan data.
+        let sos = small.windows(2).position(|w| w == [0xFF, 0xDA]).unwrap();
+        let mut broken = small[..sos].to_vec();
+        broken.resize(broken.len().max(512), 0);
+        let large = jpeg_bytes(1600, 1200, None);
+        let path = std::path::Path::new(r"C:\shots\broken.nef");
+        fs.set_content(
+            path,
+            crate::raw::fixtures::tiff_raw(6, &broken, &large, &[]),
+        );
+        assert_eq!(
+            raw_thumbnail(fs.as_ref(), path, 192),
+            raw_photo(fs.as_ref(), path, 192).map(|p| p.image)
+        );
+    }
+
+    /// Reproduce the grid's per-file RAW thumbnail decoder, excluding GUI and thumbnail cache.
+    /// Synthetic, distinct NEF-like files (25 MiB sparse on Linux, 2 MiB on Windows) with 320x240 and 4000x3000 JPEG previews.
+    /// Compare the original largest-preview path to the size-aware path. No actual camera sensor
+    /// image is decoded. Run alone; the heap probe measures the entire process.
+    #[test]
+    #[ignore = "performance benchmark; run alone with --ignored --nocapture --test-threads=1"]
+    fn benchmark_raw_thumbnail_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let small = jpeg_bytes(320, 240, None);
+        let large = jpeg_bytes(4000, 3000, None);
+        let bytes = crate::raw::fixtures::tiff_raw(6, &small, &large, &[]);
+        let logical_file_bytes = if cfg!(windows) { 2 } else { 25 } * 1024 * 1024;
+        let mut paths = Vec::new();
+        for index in 0..1000 {
+            let path = dir.path().join(format!("{index:04}.nef"));
+            std::fs::write(&path, &bytes).unwrap();
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_len(logical_file_bytes)
+                .unwrap();
+            paths.push(path);
+        }
+        let fs = crate::RealFs;
+        for side in [192, 384] {
+            // Warm up both decoders before timing. The files were just written; this is not a cold-disk benchmark.
+            for path in paths.iter().take(10) {
+                assert!(raw_photo(&fs, path, side).is_some());
+                assert!(raw_thumbnail(&fs, path, side).is_some());
+            }
+            for count in [100, 1000] {
+                let run =
+                    |round: usize,
+                     label: &str,
+                     decode: &dyn Fn(&std::path::Path) -> Option<Thumbnail>| {
+                        let start = std::time::Instant::now();
+                        let ((), peak) = crate::alloc_peak::during(|| {
+                            for path in paths.iter().take(count) {
+                                let thumb = decode(path).unwrap();
+                                assert_eq!(thumb.width.max(thumb.height), side);
+                                std::hint::black_box(thumb);
+                            }
+                        });
+                        println!(
+                            "RAW_BENCH round={round} side={side} count={count} path={label} elapsed_ms={:.3} peak_extra_heap_bytes={peak}",
+                            start.elapsed().as_secs_f64() * 1000.
+                        );
+                    };
+                let baseline = |path: &std::path::Path| raw_photo(&fs, path, side).map(|p| p.image);
+                let optimized = |path: &std::path::Path| raw_thumbnail(&fs, path, side);
+                for round in 0..3 {
+                    if round % 2 == 0 {
+                        run(round, "baseline", &baseline);
+                        run(round, "optimized", &optimized);
+                    } else {
+                        run(round, "optimized", &optimized);
+                        run(round, "baseline", &baseline);
+                    }
+                }
+            }
+        }
+        println!(
+            "RAW_FIXTURE small_jpeg_bytes={} full_jpeg_bytes={} logical_file_bytes={}",
+            small.len(),
+            large.len(),
+            logical_file_bytes
         );
     }
 

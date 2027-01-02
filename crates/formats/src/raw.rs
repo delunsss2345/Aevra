@@ -61,6 +61,23 @@ pub struct RawPreview {
 
 /// The preview `r` (a camera's raw file) holds; `None` when there is none this can find or show.
 pub fn embedded_preview<R: Read + Seek + ?Sized>(r: &mut R) -> Option<RawPreview> {
+    embedded_preview_sized(r, None)
+}
+
+/// Select an embedded picture for a grid thumbnail. TIFF-structured RAW files often contain
+/// multiple JPEGs; prefer the smallest one that still covers the requested size and preserves
+/// the larger preview's aspect ratio. Quick Look continues to use the largest preview.
+pub fn embedded_preview_for_thumbnail<R: Read + Seek + ?Sized>(
+    r: &mut R,
+    max_side: u32,
+) -> Option<RawPreview> {
+    embedded_preview_sized(r, Some(max_side.max(1)))
+}
+
+fn embedded_preview_sized<R: Read + Seek + ?Sized>(
+    r: &mut R,
+    max_side: Option<u32>,
+) -> Option<RawPreview> {
     let len = r.seek(SeekFrom::End(0)).ok()?;
     let head = read_at(r, 0, HEAD, len)?;
     if head.starts_with(b"FUJIFILMCCD-RAW") {
@@ -69,7 +86,7 @@ pub fn embedded_preview<R: Read + Seek + ?Sized>(r: &mut R) -> Option<RawPreview
     if head.get(4..8) == Some(&b"ftyp"[..]) {
         return cr3(r, &head, len);
     }
-    tiff(r, &head, len)
+    tiff(r, &head, len, max_side)
 }
 
 fn u32_be(bytes: &[u8], at: usize) -> Option<u32> {
@@ -77,10 +94,15 @@ fn u32_be(bytes: &[u8], at: usize) -> Option<u32> {
 }
 
 /// The largest viewable JPEG the directories point to, else the largest uncompressed small copy.
-fn tiff<R: Read + Seek + ?Sized>(r: &mut R, head: &[u8], len: u64) -> Option<RawPreview> {
+fn tiff<R: Read + Seek + ?Sized>(
+    r: &mut R,
+    head: &[u8],
+    len: u64,
+    max_side: Option<u32>,
+) -> Option<RawPreview> {
     let summary = exif::summary(head)?;
     let previews = exif::previews(r, head, len);
-    let picture = match largest_jpeg(r, len, previews.jpegs) {
+    let picture = match select_jpeg(r, len, previews.jpegs, max_side) {
         Some((offset, length)) => read_at(r, offset, length, len)?,
         None => previews
             .plain
@@ -100,13 +122,15 @@ fn tiff<R: Read + Seek + ?Sized>(r: &mut R, head: &[u8], len: u64) -> Option<Raw
     })
 }
 
-/// Where the largest of `candidates` an ordinary decoder can show lies.
-fn largest_jpeg<R: Read + Seek + ?Sized>(
+/// Locate the largest viewable JPEG, or a smaller one of sufficient resolution for a thumbnail.
+/// The aspect-ratio check avoids using cropped camera thumbnails for a different composition.
+fn select_jpeg<R: Read + Seek + ?Sized>(
     r: &mut R,
     len: u64,
     candidates: Vec<(u64, u64)>,
+    max_side: Option<u32>,
 ) -> Option<(u64, u64)> {
-    candidates
+    let candidates: Vec<_> = candidates
         .into_iter()
         .filter(|&(offset, length)| {
             (MIN_PREVIEW..=MAX_PREVIEW).contains(&length)
@@ -114,16 +138,35 @@ fn largest_jpeg<R: Read + Seek + ?Sized>(
         })
         .filter_map(|(offset, length)| {
             let info = jpeg_info(r, offset, offset + length)?;
-            info.viewable().then(|| {
-                (
-                    u64::from(info.width) * u64::from(info.height),
-                    offset,
-                    length,
-                )
-            })
+            (info.viewable() && info.width > 0 && info.height > 0).then_some((
+                info.width,
+                info.height,
+                offset,
+                length,
+            ))
         })
-        .max_by_key(|&(area, _, length)| (area, length))
-        .map(|(_, offset, length)| (offset, length))
+        .collect();
+    let key = |&(w, h, _, bytes): &(_, _, _, _)| (u64::from(w) * u64::from(h), bytes);
+    let &largest = candidates.iter().max_by_key(|candidate| key(candidate))?;
+    let (w, h, _, _) = largest;
+    let chosen = max_side
+        .and_then(|side| {
+            candidates
+                .iter()
+                .copied()
+                .filter(|&(cw, ch, _, _)| {
+                    if cw.max(ch) < side {
+                        return false;
+                    }
+                    let a = u64::from(cw) * u64::from(h);
+                    let b = u64::from(ch) * u64::from(w);
+                    // Accept up to 5% aspect-ratio difference, including rounding for small images.
+                    a.abs_diff(b) * 20 <= a.max(b)
+                })
+                .min_by_key(key)
+        })
+        .unwrap_or(largest);
+    Some((chosen.2, chosen.3))
 }
 
 /// How many bytes the pixels of `plain` take.
@@ -565,6 +608,41 @@ mod tests {
             "the bigger preview, not the sensor data"
         );
         assert_eq!(got.orientation, Some(8));
+    }
+
+    #[test]
+    fn raw_thumbnail_chooses_smallest_adequate_preview_and_keeps_largest_for_quick_look() {
+        let small = jpeg(320, 240);
+        let large = jpeg(4000, 3000);
+        let file = tiff_raw(6, &small, &large, &lossless(6000, 4000));
+        for side in [96, 192, 320] {
+            let got = embedded_preview_for_thumbnail(&mut Cursor::new(&file), side).unwrap();
+            assert_eq!(got.picture, small);
+            assert_eq!(got.orientation, Some(6));
+        }
+        assert_eq!(
+            embedded_preview_for_thumbnail(&mut Cursor::new(&file), 384)
+                .unwrap()
+                .picture,
+            large
+        );
+        assert_eq!(
+            embedded_preview(&mut Cursor::new(&file)).unwrap().picture,
+            large
+        );
+    }
+
+    #[test]
+    fn thumbnail_does_not_use_a_cropped_or_lossless_preview() {
+        let small = jpeg(320, 320);
+        let large = jpeg(4000, 3000);
+        let file = tiff_raw(1, &small, &large, &lossless(6000, 4000));
+        assert_eq!(
+            embedded_preview_for_thumbnail(&mut Cursor::new(&file), 192)
+                .unwrap()
+                .picture,
+            large
+        );
     }
 
     #[test]

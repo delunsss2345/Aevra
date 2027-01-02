@@ -1,12 +1,12 @@
-name: Aevra Google Drive DOCX and OneDrive preview verification
+name: Aevra Cloud Drives and RAW private preview verification
 on:
   push:
-    branches: [verify/google-drive-cloud]
+    branches: [verify/cloud-raw-preview]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: aevra-google-drive-cloud
+  group: aevra-cloud-raw-preview
   cancel-in-progress: true
 jobs:
   verify:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.20"
+      ARKE_VERSION: "0.1.0-preview.21"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -38,6 +38,15 @@ jobs:
           if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
           "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
           rustc -Vv
+      - name: RAW thumbnail regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          cargo test --locked -p arke-formats --lib raw::tests -- --test-threads=1 *>&1 | Tee-Object out/raw-format.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p arke-core --lib raw_thumbnail -- --test-threads=1 *>&1 | Tee-Object out/raw-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/raw-core.log -Pattern 'test result: ok. 2 passed; 0 failed')) { throw 'RAW tests not executed' }
       - name: Cloud API mock and UI regression tests
         shell: pwsh
         run: |
@@ -61,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview20-cloud-test-logs
+          name: aevra-preview21-cloud-test-logs
           path: out/
           if-no-files-found: warn
   build:
@@ -69,7 +78,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.20"
+      ARKE_VERSION: "0.1.0-preview.21"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
@@ -112,7 +121,7 @@ jobs:
           "$($file.Length) bytes" | Tee-Object out/size.txt
           "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
           @(
-            'Preview 20 experimental: read-only OneDrive and Google My Drive. Google Desktop OAuth client and Microsoft public client IDs required. Uploaded DOCX Quick Look. No personal pack.'
+            'Preview 21 experimental: read-only OneDrive and Google My Drive. Google Desktop OAuth client and Microsoft public client IDs required. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. No personal pack.'
             'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
             'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
             "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
@@ -165,7 +174,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview20-cloud-windows-x64
+          name: aevra-preview21-cloud-windows-x64
           path: out/
           if-no-files-found: warn
+
 
