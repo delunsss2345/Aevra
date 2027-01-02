@@ -108,53 +108,24 @@
   .showcase {width:92%}
 }
 
-/* A fixed artboard keeps each camera move aligned with the file thumbnails. */
-html:has(#tour[open]) {overflow:hidden}
-#tour {position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;
-  padding:0;background:#cce6f8;color:#13243a;backdrop-filter:none;box-shadow:none;animation:none}
-#tour::backdrop {background:#bed7ea;backdrop-filter:none}
-#tour:fullscreen {width:100vw;height:100vh}
-.film,.landscape,.evening,.cinema {position:absolute;inset:0;overflow:hidden}
-.landscape {background:url(assets/meadow.webp) center center / cover}
-.evening {background:linear-gradient(180deg,#20315aba,#a46a8c47 48%,#203049bf)}
-.cinema {margin:auto;width:1000px;height:728px;overflow:visible;transform-origin:50% 50%;inset:50% auto auto 50%}
-.wordmark,.film-heading,.film-window,.shot,.tour-photo,.tour-brand,.cursor,.film .swifts {position:absolute}
-.wordmark,.film-heading {width:100%;text-align:center}
-.wordmark {top:226px;font:700 152px/1 Manrope,sans-serif;letter-spacing:-.07em}
-.wordmark span {display:block;font:500 29px/1.4 'Segoe UI',sans-serif;letter-spacing:-.035em;margin-top:20px}
-.tour-brand {width:85px;top:130px;left:457px;filter:drop-shadow(0 5px 7px #1b314c22)}
-.film .swifts {top:115px;left:693px;width:152px;animation:none}
-.film-heading {top:48px;font:700 57px/1.2 Manrope,sans-serif;letter-spacing:-.05em}
-.film-heading.light {color:white;text-shadow:0 3px 18px #15284955}
-.film-window {left:30px;top:168px;width:940px;height:436px;border-radius:22px;background:#fbfdfff2;
-  border:1px solid #ffffffbf;box-shadow:0 28px 86px -16px #14294666,0 1px 5px #1d345533;overflow:hidden}
-.film-top,.film-side div,.film-query,.film-label {display:flex;align-items:center;gap:14px}
-.film-top {height:68px;border-bottom:1px solid #dce6f0;padding:0 24px;font-weight:600;font-size:18px;background:#f1f7fc}
-.film-top svg {width:21px;height:21px}
-.film-query {margin-left:auto;width:242px;height:40px;padding:0 13px;border-radius:10px;background:white;
-  border:1px solid #d8e3ee;gap:9px;color:#3a526a;font-size:16px;font-weight:400}
-.film-query b {font-weight:450}
-.film-query b:empty:after {content:'Search';color:#738498}
-.film-query b:not(:empty):after {content:'';border-right:2px solid #498adc;margin-left:2px}
-.film-body {position:relative;height:368px;display:flex;background:#fff}
-.film-side {width:184px;padding:25px 12px;background:#eff5fc;color:#37506b;font-size:16px}
-.film-side div {height:43px;padding:0 13px;border-radius:8px}
-.film-side svg {color:#3672b5}
-.film-side .chosen {background:#d5e7fa;color:#194f89}
-.film-drawer {position:absolute;inset:0 0 0 572px;border-left:1px solid #d7e2ed;background:#f5f9fd}
-.film-label {padding:22px 25px;font-size:17px;font-weight:600}
-.film-item {position:absolute;width:136px;height:138px;text-align:center;border-radius:13px;font-size:16px}
-.film-item i {margin:auto}
-.film-item .thumbnail {height:100px}
-.film-item .folder {margin-top:26px}
-.film-item .print {width:110px}
-.film-item.featured {background:#dcebf9;color:#194b87}
-.shot {width:772px;left:114px;top:139px;padding:8px;background:white;border-radius:18px;
-  box-shadow:0 36px 95px -10px #0a1e385c,0 2px 6px #0b172835}
-.shot .print {width:100%;max-width:none;border:0;border-radius:12px;box-shadow:none}
-.cursor {z-index:5;left:0;top:0;width:34px;filter:drop-shadow(1px 3px 3px #1c38524f)}
-.tour-photo {left:372px;top:254px;width:256px;max-width:none;border:8px solid #fff;border-radius:10px;
-  box-shadow:0 14px 30px #132b4740}
+/* Only load the movie once a visitor opens the tour. */
+html:has(#tour[open]) { overflow:hidden }
+#tour {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; border:0; border-radius:0; color:white; background:#0b1625;
+  backdrop-filter:none; box-shadow:none; animation:none;
+}
+#tour::backdrop { background:#0b1625; backdrop-filter:none }
+#tour::before {
+  content:""; position:absolute; inset:-42px; opacity:.35; filter:blur(32px);
+  background:url(assets/meadow.webp) center / cover;
+}
+.tour-video { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain }
+.tour-notice {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:max-content;
+  max-width:86%; padding:12px 20px; text-align:center; border-radius:14px; background:#102337eb;
+}
+.tour-notice a { display:block; margin-top:6px; color:#c7e7ff; text-decoration:underline }
 .exit-tour,.transport {position:absolute;color:#fff;z-index:3;background:#13243adb;border:1px solid #ffffff4d;
   box-shadow:0 4px 20px #16274322;transition:opacity .3s}
 .exit-tour,.transport button {display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%}
@@ -170,16 +141,12 @@ html:has(#tour[open]) {overflow:hidden}
   .transport {gap:0;padding:2px}
   .transport output {font-size:11px}
   .transport button {width:36px}
-  .film-heading {font-size:68px;top:6px}
-  .wordmark span {font-size:40px}
 }
 @media(prefers-reduced-motion:reduce) {
   .breeze { display:none }
   .stage.ready a:hover img {scale:1}
 }
 
-.film-item.moving-photo {z-index:2}
-.film-item.moving-photo.featured {box-shadow:0 8px 24px #183c611a}
 #tour.clean :is(.transport,.exit-tour) {transition:none}
 #tour .transport input:focus-visible {outline:2px solid white;outline-offset:1px;border-radius:10px}
 @media(max-width:360px) {

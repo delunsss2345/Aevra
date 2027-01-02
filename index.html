@@ -20,8 +20,8 @@
     <script defer src="script.js"></script>
     <script defer src="workspace.js"></script>
     <script defer src="explorer.js"></script>
-    <link rel="stylesheet" href="motion.css?v=2" />
-    <script defer src="motion.js?v=2"></script>
+    <link rel="stylesheet" href="motion.css?v=3" />
+    <script defer src="motion.js?v=3"></script>
   </head>
   <body id="top">
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -251,7 +251,7 @@
           href="https://github.com/delunsss2345/Aevra/releases/download/v0.1.0-preview.16/Aevra-Setup-Preview16-PDF-QuickLook-Private-Windows-x64.exe"
           ><svg class="ico" aria-hidden="true"><use href="#i-windows" /></svg>Download for Windows</a
         >
-        <button type="button" class="watch" data-tour hidden><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18.5 10 17 11L7 17Q5 18 5 16Z" fill="currentColor"/></svg>Watch tour <small>0:22</small></button>
+        <button type="button" class="watch" data-tour hidden><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18.5 10 17 11L7 17Q5 18 5 16Z" fill="currentColor"/></svg>Watch tour <small>0:19</small></button>
         </div>
         <a class="version" href="#download"
           >Preview 16 · x64 · 19.6 MiB
@@ -386,7 +386,7 @@
       <section class="showcase shell" id="screenshots" aria-labelledby="showcase-title">
         <div class="showcase-heading">
           <h2 id="showcase-title">Inside Aevra.</h2>
-          <button type="button" class="watch" data-tour hidden><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18.5 10 17 11L7 17Q5 18 5 16Z" fill="currentColor"/></svg>Watch tour <small>0:22</small></button>
+          <button type="button" class="watch" data-tour hidden><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18.5 10 17 11L7 17Q5 18 5 16Z" fill="currentColor"/></svg>Watch tour <small>0:19</small></button>
         </div>
         <div class="gallery" role="region" aria-label="Aevra screenshots">
           <div class="stage" tabindex="0" aria-label="Browse screenshots using the left and right arrows">
@@ -567,13 +567,18 @@
         </div>
       </section>
     </main>
-    <dialog id="tour" aria-label="Aevra in 22 seconds">
-      <div class="film" aria-hidden="true"></div>
+    <dialog id="tour" aria-label="Aevra in 19 seconds">
+      <video class="tour-video" muted loop playsinline preload="none" width="1920" height="1080"
+        aria-label="Aevra demo showing how to create a folder, find a PDF, preview photos and move a file"></video>
+      <div class="tour-notice" role="status" hidden>
+        <span>Loading tour…</span>
+        <a href="assets/Aevra-Quick-Tour.mp4" download hidden>Download MP4</a>
+      </div>
       <button class="exit-tour" aria-label="Close tour"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="transport">
         <button class="pause" aria-label="Pause"></button>
-        <input type="range" min="0" max="22" step="0.05" value="0" aria-label="Tour position in seconds" />
-        <output>0:00 / 0:22</output>
+        <input type="range" min="0" max="19" step="0.05" value="0" aria-label="Tour position in seconds" />
+        <output aria-live="off">0:00 / 0:19</output>
         <button aria-label="Restart tour" title="Restart with hidden controls (R)" aria-keyshortcuts="R" class="replay"><svg class="ico" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
         <button aria-label="Full screen" title="Full screen (F)" aria-keyshortcuts="F" class="expand"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
       </div>
