@@ -660,6 +660,13 @@ impl Workspace {
                 .filter(|p| self.owner_alive(&p.owner, cx))
                 .collect();
         }
+        // A Home page in another tab is not drawn; its hover listeners may have gone away
+        // without receiving a pointer exit. Drop the small transient state only if it was used.
+        for page in &self.pages.homes {
+            if !self.shows(&page.owner) && page.view.read(cx).has_quick_hover() {
+                page.view.update(cx, |home, _| home.clear_quick_hover());
+            }
+        }
         let Some(page) = self.home_here() else {
             return;
         };
@@ -750,6 +757,15 @@ impl Workspace {
         cx: &App,
     ) -> Option<(bool, Option<(f32, f32)>)> {
         Some(self.home_here()?.view.read(cx).card_drag_for_test(path))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn home_quick_hover_for_test(
+        &self,
+        path: &std::path::Path,
+        cx: &App,
+    ) -> Option<bool> {
+        self.home_here()?.view.read(cx).quick_hover_for_test(path)
     }
 
     /// Home page for the content area, or `None` when closed. Beside another folder Home takes

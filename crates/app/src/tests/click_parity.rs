@@ -221,6 +221,86 @@ fn single_click_mode_launches_a_file_once_per_run(cx: &mut TestAppContext) {
     single_click(false, cx);
 }
 
+/// Normal image activation uses the same Quick Look card as Space, with no shell launch.
+#[gpui::test]
+fn opening_an_image_in_either_click_mode_shows_the_picture(cx: &mut TestAppContext) {
+    single_click(false, cx);
+    let fs = FakeFs::new();
+    let png = png_bytes(40, 30);
+    fs.insert_dir(
+        r"C:\q",
+        vec![file("photo.PNG", png.len() as u64), file("text.txt", 1)],
+    );
+    let photo = Path::new(r"C:\q").join("photo.PNG");
+    fs.set_content(&photo, png);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = |n: f32| point(bounds.left() + px(60.), bounds.top() + row * (n + 0.5));
+    let image_loaded = |v: &Explorer, cx: &App| {
+        v.quick_look.open
+            && v.preview.read(cx).shown().is_some_and(|p| {
+                p.path == photo && matches!(p.body, crate::explorer::PreviewBody::Image { .. })
+            })
+    };
+
+    click(cx, at(0.), Modifiers::none(), 1);
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    click(cx, at(0.), Modifiers::none(), 2);
+    wait_until_app(cx, &view, "double click opens image", image_loaded);
+    assert!(shell.opened.lock().is_empty());
+
+    cx.simulate_keystrokes("escape");
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    cx.executor().advance_clock(Duration::from_secs(1));
+    single_click(true, cx);
+    cx.run_until_parked();
+    click(cx, at(0.), Modifiers::none(), 1);
+    wait_until_app(cx, &view, "single click opens image", image_loaded);
+    assert!(shell.opened.lock().is_empty());
+
+    cx.simulate_keystrokes("escape");
+    cx.executor().advance_clock(Duration::from_secs(1));
+    cx.run_until_parked();
+    click(cx, at(1.), Modifiers::none(), 1);
+    wait_shell_in(cx, "non-image opens externally", || {
+        !shell.opened.lock().is_empty()
+    });
+    assert_eq!(*shell.opened.lock(), [Path::new(r"C:\q").join("text.txt")]);
+    single_click(false, cx);
+}
+
+/// Keyboard activation opens the image in-place and leaves the existing external Open action
+/// available from its card.
+#[gpui::test]
+fn enter_on_an_image_opens_quick_look_with_external_open_available(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    let png = png_bytes(40, 30);
+    fs.insert_dir(r"C:\q", vec![file("photo.png", png.len() as u64)]);
+    let photo = Path::new(r"C:\q").join("photo.png");
+    fs.set_content(&photo, png);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.simulate_keystrokes("down enter");
+    wait_until_app(cx, &view, "image opens on Enter", |v, cx| {
+        v.quick_look.open
+            && v.preview.read(cx).shown().is_some_and(|p| {
+                p.path == photo && matches!(p.body, crate::explorer::PreviewBody::Image { .. })
+            })
+    });
+    assert!(shell.opened.lock().is_empty());
+    cx.simulate_keystrokes("enter");
+    wait_shell_in(cx, "Quick Look Enter opens external viewer", || {
+        !shell.opened.lock().is_empty()
+    });
+    assert_eq!(*shell.opened.lock(), [photo]);
+}
+
 /// Middle click on a folder opens it in a background tab; with Ctrl it opens and switches to it
 /// (#591).
 #[gpui::test]

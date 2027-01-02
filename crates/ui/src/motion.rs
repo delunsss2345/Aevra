@@ -30,7 +30,8 @@
 //!
 //! Nothing that should be instant is animated: folder switches, tab switches, list navigation,
 //! selection, typing, scrolling, resizing by drag. Hover and press styles are instant too (GPUI has
-//! no style transitions, and Windows list hover is immediate). The one thing that moves with a
+//! no style transitions, and Windows list hover is immediate). Aevra's Home Quick Access cards
+//! are the exception: an opt-in system-motion-aware visual nudge and wash over FAST. The one thing that moves with a
 //! switch is the sidebar's highlight of the current folder or tab ([`Glide`]): the switch is done
 //! at once, the highlight travels to it over [`BASE`].
 //!

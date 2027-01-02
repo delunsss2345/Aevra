@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use arke_core::filetype::{FileKind, file_kind};
 use arke_core::{Entry, NavKind, SearchHit, Selection};
 use gpui::{App, Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, Window};
 
@@ -769,6 +770,13 @@ impl Explorer {
         }
         if is_dir {
             self.navigate(path, NavKind::New, cx);
+        } else if !self.quick_look.open && self.is_image_at(ix) {
+            // Open pictures in Aevra's existing Quick Look viewer. Its Open and Open with
+            // buttons still launch an external app, including for pictures it cannot decode.
+            if self.current_cursor() != Some(ix) {
+                self.select_index(ix, cx);
+            }
+            self.toggle_quick_look(cx);
         } else if cfg!(target_family = "wasm")
             && !arke_core::archive_path::in_archive(&path)
             && path
@@ -782,6 +790,17 @@ impl Explorer {
             }
         } else {
             self.open_file(path, cx);
+        }
+    }
+
+    /// Use the already-loaded entry, including the actual search hit rather than its display
+    /// name. No filesystem access or image decoding on the UI thread.
+    fn is_image_at(&self, ix: usize) -> bool {
+        if self.search.mode {
+            self.search_hit(Some(ix))
+                .is_some_and(|hit| file_kind(&hit.entry) == FileKind::Image)
+        } else {
+            self.view().and_then(|view| view.get(ix).map(file_kind)) == Some(FileKind::Image)
         }
     }
 
