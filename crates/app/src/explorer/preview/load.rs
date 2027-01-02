@@ -1023,6 +1023,7 @@ impl PreviewPane {
         // Same PDF, but Quick Look opened or closed or the window was resized: render the page
         // again for the new space (the current one stays up meanwhile).
         if let Some(PreviewBody::Pdf(view)) = self.preview.as_ref().map(|p| &p.body)
+            && self.props.look_leaving.is_none()
             && view.pending.is_none()
             && !page_serves(
                 view.target,
@@ -1065,6 +1066,7 @@ impl PreviewPane {
                         render,
                         target: pdf_target,
                         pending: None,
+                        rendering: None,
                         pane: super::pdf_pane::PanePages::default(),
                     }),
                 }),
@@ -1366,6 +1368,7 @@ impl PreviewPane {
                         render,
                         target,
                         pending: None,
+                        rendering: None,
                         pane: super::pdf_pane::PanePages::default(),
                     })
                 }
@@ -1580,7 +1583,14 @@ impl PreviewPane {
             cx.notify();
             return;
         }
+        // Keep only one WinRT render active for this view. Holding a key may advance the
+        // desired page several times before the renderer returns; skip intermediate pages.
         view.pending = Some((page, target));
+        if view.rendering.is_some() {
+            cx.notify();
+            return;
+        }
+        view.rendering = Some((page, target));
         let path = preview.path.clone();
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
@@ -1600,6 +1610,7 @@ impl PreviewPane {
         let PreviewBody::Pdf(view) = &mut preview.body else {
             return false;
         };
+        let completed = view.rendering.take();
         match data {
             PreviewData::Pdf {
                 page,
@@ -1619,8 +1630,16 @@ impl PreviewPane {
                     cx.notify();
                 }
             }
-            // A page that failed to render: stay on the current one.
-            _ => view.pending = None,
+            // A failure of the page we still want leaves the current one on screen.
+            // A failure of an older render must not cancel the newer request.
+            _ if view.pending == completed => {
+                view.pending = None;
+                cx.notify();
+            }
+            _ => {}
+        }
+        if let Some((page, _)) = view.pending {
+            self.request_pdf_page(page, cx);
         }
         true
     }

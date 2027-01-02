@@ -121,19 +121,32 @@ fn pdf_failure(cx: &mut TestAppContext, code: i32) -> String {
     *shell.pdf_fails_with.lock() = Some(code);
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
     wait_until(cx, &view, "load", loaded(r"C:\p"));
-    cx.simulate_keystrokes("down space");
+    cx.simulate_keystrokes("down enter");
     wait_until_app(cx, &view, "the reason", |v, cx| {
         matches!(
             v.preview.read(cx).shown().map(|p| &p.body),
             Some(PreviewBody::Unreadable(_))
         )
     });
-    view.update(cx, |v, cx| {
+    assert!(view.update(cx, |v, _| v.quick_look.open));
+    assert!(shell.opened.lock().is_empty());
+    let reason = view.update(cx, |v, cx| {
         match v.preview.read(cx).shown().map(|p| &p.body) {
             Some(PreviewBody::Unreadable(reason)) => reason.to_string(),
             _ => String::new(),
         }
-    })
+    });
+    // No auto-launch even for malformed/protected/unsupported PDFs. Explicit Open
+    // from Quick Look still lets the user choose/use their usual PDF viewer.
+    cx.simulate_keystrokes("enter");
+    wait_shell_in(cx, "external PDF viewer", || {
+        !shell.opened.lock().is_empty()
+    });
+    assert_eq!(
+        *shell.opened.lock(),
+        [Path::new(r"C:\p").join("broken.pdf")]
+    );
+    reason
 }
 
 /// A Windows without its PDF component (a slimmed-down one answers "Class not registered") says

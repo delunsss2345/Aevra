@@ -301,6 +301,52 @@ fn enter_on_an_image_opens_quick_look_with_external_open_available(cx: &mut Test
     assert_eq!(*shell.opened.lock(), [photo]);
 }
 
+/// PDF activation follows the configured click count, like pictures, and never invokes the
+/// shell until the user chooses the external viewer.
+#[gpui::test]
+fn opening_a_pdf_in_either_click_mode_shows_native_quick_look(cx: &mut TestAppContext) {
+    single_click(false, cx);
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\q", vec![file("report.pdf", 100)]);
+    let path = Path::new(r"C:\q").join("report.pdf");
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
+    let pdf_loaded = |v: &Explorer, cx: &App| {
+        v.quick_look.open
+            && v.preview.read(cx).shown().is_some_and(|p| {
+                p.path == path && matches!(p.body, crate::explorer::PreviewBody::Pdf(_))
+            })
+    };
+
+    click(cx, at, Modifiers::none(), 1);
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    click(cx, at, Modifiers::none(), 2);
+    wait_until_app(cx, &view, "double click opens PDF", pdf_loaded);
+    assert!(shell.opened.lock().is_empty());
+    cx.simulate_keystrokes("escape");
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    cx.executor().advance_clock(Duration::from_secs(1));
+    single_click(true, cx);
+    cx.run_until_parked();
+    click(cx, at, Modifiers::none(), 1);
+    wait_until_app(cx, &view, "single click opens PDF", pdf_loaded);
+    assert!(shell.opened.lock().is_empty());
+    let open = cx
+        .debug_bounds("ql-open")
+        .expect("external Open is visible");
+    cx.simulate_click(open.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+    wait_shell_in(cx, "external Open", || !shell.opened.lock().is_empty());
+    assert_eq!(*shell.opened.lock(), [path]);
+    single_click(false, cx);
+}
+
 /// Middle click on a folder opens it in a background tab; with Ctrl it opens and switches to it
 /// (#591).
 #[gpui::test]

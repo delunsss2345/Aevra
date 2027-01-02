@@ -21,6 +21,26 @@ use crate::error::PlatformError;
 
 /// Largest side rendered, whatever the caller asks for (a 4K Quick Look at 200 % stays sane).
 const MAX_SIDE: u32 = 4096;
+// One 4096 × 4096 RGBA page plus ample PNG compression overhead.
+const MAX_PNG_BYTES: u64 = (MAX_SIDE as u64) * (MAX_SIDE as u64) * 4 + (8 << 20);
+
+fn bounded_stream_len(size: u64) -> Result<u32, PlatformError> {
+    if size == 0 || size > MAX_PNG_BYTES {
+        return Err(PlatformError::Unsupported);
+    }
+    u32::try_from(size).map_err(|_| PlatformError::Unsupported)
+}
+
+/// Validate only the raster returned by WinRT, never the PDF's own compressed contents.
+/// The requested dimensions are bounded; do not allocate for an unexpected oversized PNG.
+fn bounded_png(bytes: &[u8]) -> bool {
+    if bytes.len() < 24 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") || &bytes[12..16] != b"IHDR" {
+        return false;
+    }
+    let width = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+    let height = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+    (1..=MAX_SIDE).contains(&width) && (1..=MAX_SIDE).contains(&height)
+}
 
 /// Pixel size that fits a `page_w` × `page_h` page (any unit) inside `max`, keeping its aspect
 /// ratio. Never 0, never past [`MAX_SIDE`].
@@ -67,11 +87,17 @@ fn render(path: &Path, page: u32, max: (u32, u32)) -> Result<PdfRender, Platform
         .RenderWithOptionsToStreamAsync(&stream, &options)?
         .join()?;
     let _ = pdf_page.Close();
-    let len = u32::try_from(stream.Size()?).map_err(|_too_big| PlatformError::Unsupported)?;
+    let len = bounded_stream_len(stream.Size()?)?;
     let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
     let loaded = reader.LoadAsync(len)?.join()?;
+    if loaded != len {
+        return Err(PlatformError::Unsupported);
+    }
     let mut png = vec![0; loaded as usize];
     reader.ReadBytes(&mut png)?;
+    if !bounded_png(&png) {
+        return Err(PlatformError::Unsupported);
+    }
     let decoded = arke_core::thumbs::load_image(&png, image::ImageFormat::Png)
         .map_err(|e| PlatformError::Io(std::io::Error::other(e)))?
         .into_rgba8();
@@ -98,6 +124,29 @@ mod tests {
         // Degenerate input still gives a drawable size, capped at the max side.
         assert_eq!(fit_page(0., 0., (0, 0)), (1, 1));
         assert_eq!(fit_page(10., 20., (100_000, 100_000)), (2048, MAX_SIDE));
+    }
+
+    #[test]
+    fn native_page_stream_is_bounded_before_decoding() {
+        assert!(bounded_stream_len(0).is_err());
+        assert_eq!(
+            bounded_stream_len(MAX_PNG_BYTES).unwrap() as u64,
+            MAX_PNG_BYTES
+        );
+        assert!(bounded_stream_len(MAX_PNG_BYTES + 1).is_err());
+        assert!(bounded_stream_len(u64::MAX).is_err());
+
+        let png = |w: u32, h: u32| {
+            let mut header = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+            header.extend_from_slice(&w.to_be_bytes());
+            header.extend_from_slice(&h.to_be_bytes());
+            header
+        };
+        assert!(bounded_png(&png(MAX_SIDE, MAX_SIDE)));
+        assert!(!bounded_png(&png(MAX_SIDE + 1, 1)));
+        assert!(!bounded_png(&png(1, MAX_SIDE + 1)));
+        assert!(!bounded_png(&png(0, 1)));
+        assert!(!bounded_png(b"not a PNG"));
     }
 
     /// A minimal two-page PDF with a correct cross-reference table.

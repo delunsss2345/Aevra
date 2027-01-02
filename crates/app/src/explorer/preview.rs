@@ -330,6 +330,8 @@ pub(crate) struct PdfView {
     target: (u32, u32),
     /// A page (and box) being rendered to replace this one
     pending: Option<(u32, (u32, u32))>,
+    /// The one active background render; further requests replace the desired page.
+    rendering: Option<(u32, (u32, u32))>,
     /// The pane's own pages, scrolled through
     pane: pdf_pane::PanePages,
 }
@@ -339,6 +341,11 @@ impl PdfView {
     /// The page being turned to while it renders, else the one on screen.
     pub(crate) fn turning_to(&self) -> u32 {
         self.pending.map_or(self.page, |(page, _)| page)
+    }
+
+    /// Whether the one background render has finished, even after its desired page was canceled.
+    pub(crate) fn rendering_for_test(&self) -> bool {
+        self.rendering.is_some()
     }
 }
 

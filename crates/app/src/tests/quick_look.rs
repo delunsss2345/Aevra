@@ -420,6 +420,136 @@ fn pdf_page(v: &Explorer, cx: &App) -> Option<u32> {
     }
 }
 
+/// The normal Enter path opens the native PDF card. Rapid page turns coalesce while a
+/// previous render is held; its failure must not cancel the page the user reached.
+#[gpui::test]
+fn rapid_pdf_turns_coalesce_and_an_old_failure_does_not_cancel_latest_page(
+    cx: &mut TestAppContext,
+) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\pdf-race", vec![file("report.pdf", 100)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\pdf-race");
+    wait_until(cx, &view, "load", loaded(r"C:\pdf-race"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.simulate_keystrokes("down enter");
+    wait_until_app(cx, &view, "native PDF page 0", |v, cx| {
+        pdf_page(v, cx) == Some(0)
+    });
+    assert!(view.update(cx, |v, _| v.quick_look.open));
+    assert!(shell.opened.lock().is_empty());
+
+    let (release, hold) = flume::bounded(1);
+    *shell.pdf_gate.lock() = Some((1, hold));
+    cx.simulate_keystrokes("right");
+    wait_shell_in(cx, "first render active", || {
+        shell
+            .pdf_renders
+            .lock()
+            .iter()
+            .any(|(_, page, _)| *page == 1)
+    });
+    cx.simulate_keystrokes("right right right");
+    cx.run_until_parked();
+    assert_eq!(view.update(cx, |v, cx| pdf_page(v, cx)), Some(0));
+    assert!(
+        shell
+            .pdf_renders
+            .lock()
+            .iter()
+            .all(|(_, page, _)| *page <= 1),
+        "intermediate renders must not be spawned"
+    );
+
+    // The held render fails after the desired page has reached 4.
+    release.send(Some(-2_147_024_891)).unwrap();
+    wait_until_app(cx, &view, "latest requested page 4", |v, cx| {
+        pdf_page(v, cx) == Some(4)
+    });
+    assert!(
+        shell
+            .pdf_renders
+            .lock()
+            .iter()
+            .all(|(_, page, _)| !matches!(*page, 2 | 3)),
+        "only the latest desired page was rendered"
+    );
+    assert!(shell.opened.lock().is_empty());
+    cx.simulate_keystrokes("escape");
+    assert!(!view.update(cx, |v, _| v.quick_look.open));
+}
+
+/// Escape discards the requested page even if the renderer cannot stop immediately. Reopening
+/// during the fade must not display the completion of the canceled request or start queued work.
+#[gpui::test]
+fn closing_a_pdf_cancels_queued_pages_before_an_immediate_reopen(cx: &mut TestAppContext) {
+    // Normal GPUI tests turn animations off. Exercise the actual fading/reopen path.
+    struct Motion;
+    impl Drop for Motion {
+        fn drop(&mut self) {
+            crate::motion::force_for_test(false);
+        }
+    }
+    crate::motion::force_for_test(true);
+    let _motion = Motion;
+
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\pdf-close", vec![file("report.pdf", 100)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\pdf-close");
+    wait_until(cx, &view, "load", loaded(r"C:\pdf-close"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.simulate_keystrokes("down enter");
+    wait_until_app(cx, &view, "first page", |v, cx| pdf_page(v, cx) == Some(0));
+
+    let (release, hold) = flume::bounded(1);
+    *shell.pdf_gate.lock() = Some((1, hold));
+    cx.simulate_keystrokes("right");
+    wait_shell_in(cx, "held page", || {
+        shell
+            .pdf_renders
+            .lock()
+            .iter()
+            .any(|(_, page, _)| *page == 1)
+    });
+    cx.simulate_keystrokes("right");
+    cx.simulate_keystrokes("escape");
+    assert!(view.update(cx, |v, _| !v.quick_look.open
+        && v.quick_look.closing.is_some()));
+    cx.simulate_keystrokes("enter");
+    assert!(
+        view.update(cx, |v, cx| {
+            v.quick_look.open
+                && matches!(
+                    v.preview.read(cx).shown().map(|p| &p.body),
+                    Some(PreviewBody::Pdf(pdf)) if pdf.rendering_for_test()
+                )
+        }),
+        "reopened while the prior render is still active"
+    );
+
+    release.send(None).unwrap();
+    wait_until_app(
+        cx,
+        &view,
+        "canceled page returned without being shown",
+        |v, cx| {
+            matches!(
+                v.preview.read(cx).shown().map(|p| &p.body),
+                Some(PreviewBody::Pdf(pdf)) if !pdf.rendering_for_test() && pdf.page == 0
+            )
+        },
+    );
+    assert!(
+        shell
+            .pdf_renders
+            .lock()
+            .iter()
+            .all(|(_, page, _)| *page != 2)
+    );
+    assert!(shell.opened.lock().is_empty());
+}
+
 /// On a PDF the wheel turns pages; zoomed in, it first scrolls the page, then turns to the next
 /// one at its top.
 #[gpui::test]

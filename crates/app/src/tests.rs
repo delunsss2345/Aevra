@@ -572,6 +572,8 @@ struct FakeShell {
     /// The system's code every PDF page fails with (`None`: they render), as when Windows has no
     /// PDF component or the file can't be opened.
     pdf_fails_with: Mutex<Option<i32>>,
+    /// Hold one page until the test permits completion (and optionally gives its error).
+    pdf_gate: Mutex<Option<(u32, flume::Receiver<Option<i32>>)>>,
     /// What `cloud_scan` reports, and the folders and items it was asked about.
     cloud: Mutex<crate::shell::CloudScan>,
     cloud_scans: Mutex<Vec<(PathBuf, Vec<Arc<str>>)>>,
@@ -2516,7 +2518,16 @@ impl Shell for FakeShell {
         self.pdf_renders
             .lock()
             .push((path.to_path_buf(), page, max));
-        let fails_with = *self.pdf_fails_with.lock();
+        let gate = {
+            let mut gate = self.pdf_gate.lock();
+            if gate.as_ref().is_some_and(|(held, _)| *held == page) {
+                gate.take().map(|(_, receiver)| receiver)
+            } else {
+                None
+            }
+        };
+        let gated_failure = gate.and_then(|receiver| receiver.recv().ok().flatten());
+        let fails_with = gated_failure.or(*self.pdf_fails_with.lock());
         if let Some(code) = fails_with {
             return Err(ShellError::Os(crate::shell::OsError::new(
                 code,

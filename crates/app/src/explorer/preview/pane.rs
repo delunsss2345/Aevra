@@ -198,6 +198,16 @@ impl PreviewPane {
         if !props.look_open {
             self.look_first.get_mut().take();
         }
+        // Closing a PDF card cancels the desired page, not the native render already on
+        // the worker. Its result may be cached, but must not change the fading card or
+        // start the next queued page after Escape. Keep the active marker until it returns
+        // so reopening the same PDF during the fade cannot create a second render.
+        if self.props.look_open
+            && !props.look_open
+            && let Some(PreviewBody::Pdf(view)) = self.preview.as_mut().map(|p| &mut p.body)
+        {
+            view.pending = None;
+        }
         if self.props != props {
             let hides = |p: &PreviewProps| (p.show_hidden, p.hidden_rules);
             let hiding_changed = hides(&self.props) != hides(&props);
