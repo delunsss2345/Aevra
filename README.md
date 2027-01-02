@@ -25,6 +25,10 @@ icons.
 
 ## Screenshots
 
+<p align="center"><img src="docs/screenshots/alternate-icons.webp" width="100%" alt="Aevra detailed file list with alternate folder and file icons; filenames, dates and sizes anonymized"></p>
+
+*Alternative icon artwork shown in a privacy-edited screenshot. Labels are illustrative; dates and sizes are hidden. See more in the [website gallery](https://aevra.me/#screenshots).*
+
 <p align="center"><img src="docs/screenshots/glass-list.webp" width="100%" alt="Aevra translucent file list with sample folders"></p>
 
 *Translucent file list. The user screenshot has been edited to replace personal names, folder contents and storage details with illustrative sample data. Icon appearance may vary with the optional personal pack.*
