@@ -167,8 +167,8 @@ changelogs built into the exe.
 Stable release:
 
 ```bash
-cargo xtask version            # consume changesets, bump Cargo.toml, update CHANGELOG.md
-cargo xtask licenses           # refresh THIRD_PARTY_LICENSES.md (git add it if it is new)
+cargo xtask version            # consume changesets, bump Cargo.toml, update docs/changelog/CHANGELOG.md
+cargo xtask licenses           # refresh docs/legal/THIRD_PARTY_LICENSES.md (git add it if it is new)
 git switch -c release/0.2.0
 git commit -am "chore(release): 0.2.0"
 git push -u origin release/0.2.0   # open a pull request, so CI checks it before it is tagged

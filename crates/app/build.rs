@@ -86,14 +86,17 @@ fn pack(name: &str, text: &str) {
 
 /// The changelogs and license texts, each compressed as its file name with `.z`.
 fn pack_documents(root: &Path) {
-    for name in [
-        "CHANGELOG.md",
-        "CHANGELOG.zh-TW.md",
-        "CHANGELOG.zh-CN.md",
-        "LICENSE",
-        "THIRD_PARTY_LICENSES.md",
+    for (name, source) in [
+        ("CHANGELOG.md", "docs/changelog/CHANGELOG.md"),
+        ("CHANGELOG.zh-TW.md", "docs/changelog/CHANGELOG.zh-TW.md"),
+        ("CHANGELOG.zh-CN.md", "docs/changelog/CHANGELOG.zh-CN.md"),
+        ("LICENSE", "LICENSE"),
+        (
+            "THIRD_PARTY_LICENSES.md",
+            "docs/legal/THIRD_PARTY_LICENSES.md",
+        ),
     ] {
-        let path = root.join(name);
+        let path = root.join(source);
         println!("cargo:rerun-if-changed={}", path.display());
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));

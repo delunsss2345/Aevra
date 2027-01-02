@@ -96,5 +96,5 @@ report.
 
 ### Is this download the real Arke?
 
-Only the downloads listed in [Security › Official downloads](../SECURITY.md#official-downloads) are
+Only the downloads listed in [Security › Official downloads](../.github/SECURITY.md#official-downloads) are
 Arke's. Copies elsewhere have been found with malware in them.

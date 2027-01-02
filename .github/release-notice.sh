@@ -54,9 +54,9 @@ notes="$(mktemp -d)"
 trap 'rm -rf "$notes"' EXIT
 raw() { gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/$1?ref=$TAG"; }
 for lang in en zh-TW zh-CN; do
-  file=CHANGELOG.md
-  [ "$lang" = en ] || file="CHANGELOG.$lang.md"
-  { raw "$file" 2>/dev/null || true; } | tr -d '\r' |
+  file=docs/changelog/CHANGELOG.md
+  [ "$lang" = en ] || file="docs/changelog/CHANGELOG.$lang.md"
+  { raw "$file" 2>/dev/null || raw "${file##*/}" 2>/dev/null || true; } | tr -d '\r' |
     awk -v v="$version" '
       function done_with() { if (item != "") print item; item = "" }
       item != "" && /^  *[^ ]/ {sub(/^ */, " "); item = item $0; next}

@@ -67,11 +67,12 @@ WNET_OPEN_ENUM_USAGE = "WNET_OPEN_ENUM_USAGE"
 # The README and CONTRIBUTING translations are prose in other languages.
 extend-exclude = [
   "Cargo.lock",
-  "THIRD_PARTY_LICENSES.md",
+  "docs/legal/THIRD_PARTY_LICENSES.md",
   # Pinyin readings of Chinese characters (#217), not English words
   "crates/core/data/pinyin.txt",
   "crates/core/data/pinyin-more.txt",
   "third_party",
+  "docs/upstream/README.*.md",
   "docs/readme/README.ja.md",
   "docs/readme/README.de.md",
   "docs/readme/README.es.md",

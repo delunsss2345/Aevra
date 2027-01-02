@@ -18,6 +18,13 @@ const HEADER: &str = "\
 // Additional terms under section 7 of the license: see NOTICE.
 ";
 
+/// Header for source written for the independent Aevra fork.
+const AEVRA_HEADER: &str = "\
+// Copyright (C) 2027 Aevra contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+";
+
 /// Files adapted from someone else's, which keep the notice they came with.
 const ADAPTED: &[&str] = &["crates/ui/src/text_input.rs"];
 
@@ -50,8 +57,10 @@ fn without_header(root: &Path) -> Result<Vec<String>> {
             .unwrap_or(&path)
             .to_string_lossy()
             .replace('\\', "/");
+        let text = read(&path)?.replace("\r\n", "\n");
         if !ADAPTED.contains(&name.as_str())
-            && !read(&path)?.replace("\r\n", "\n").starts_with(HEADER)
+            && !text.starts_with(HEADER)
+            && !text.starts_with(AEVRA_HEADER)
         {
             missing.push(name);
         }

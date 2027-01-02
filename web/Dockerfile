@@ -31,7 +31,7 @@ RUN /opt/binaryen-version_133/bin/wasm-opt -Os --enable-threads --enable-bulk-me
     --enable-mutable-globals --enable-reference-types --enable-sign-ext --enable-nontrapping-float-to-int \
     --enable-multivalue --enable-simd /out/arke_web_bg.wasm -o /tmp/small.wasm \
   && mv /tmp/small.wasm /out/arke_web_bg.wasm
-RUN cp web/worker.js /out/ && cat THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.md > /out/licenses.txt
+RUN cp web/worker.js /out/ && cat docs/legal/THIRD_PARTY_NOTICES.md docs/legal/THIRD_PARTY_LICENSES.md > /out/licenses.txt
 RUN find /out -type f -exec brotli -q 11 -w 24 -k {} +
 
 FROM scratch
