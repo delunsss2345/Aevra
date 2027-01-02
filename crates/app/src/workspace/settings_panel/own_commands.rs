@@ -23,7 +23,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::{Button, ButtonVariant, Checkbox, field};
 use crate::custom_commands::{
-    CustomCommand, Removed, new_id, problem, program_icon, remove, types_of,
+    AppPreset, CustomCommand, Removed, new_id, problem, program_icon, remove, types_of,
 };
 use crate::settings::SettingsStore;
 use crate::text_input::{InputEvent, TextInput};
@@ -192,6 +192,11 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
     if own.form.is_some() && edited.is_none() {
         rows.push(form(p, cx));
     } else {
+        // The ready-to-edit Windows templates live in Settings only. Existing context menus
+        // keep the same rows (and costs) until a command is saved.
+        if cfg!(windows) && own.form.is_none() {
+            rows.push(preset_row(cx));
+        }
         rows.push(add_row(own, cx));
     }
     group(Some(t!("owncmd.title")), rows)
@@ -257,6 +262,32 @@ fn command_row(command: &CustomCommand, cx: &mut Context<SettingsPanel>) -> AnyE
         .when(crate::a11y::active(), |d| {
             d.child(crate::a11y::end_label_scope())
         })
+        .into_any_element()
+}
+
+/// A small, wrapping set of integrations alongside the manual Add button. Each opens the
+/// same form as Add, so the program path and arguments can be checked or changed before saving.
+fn preset_row(cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let buttons = AppPreset::ALL.map(|preset| {
+        Button::new(preset.selector(), preset.label())
+            .selector(preset.selector())
+            .in_row()
+            .key_stop()
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.open_command_form(preset.draft(), window, cx);
+            }))
+    });
+    div()
+        .px(theme::s_16())
+        .py(theme::s_12())
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(row_text(
+            t!("owncmd.presets").into_owned().into(),
+            Some(row_desc(t!("owncmd.presets_desc"))),
+        ))
+        .child(div().flex().flex_wrap().gap(theme::s_8()).children(buttons))
         .into_any_element()
 }
 
@@ -517,6 +548,16 @@ impl SettingsPanel {
         let command = id
             .and_then(|id| commands.iter().find(|c| c.id == id).cloned())
             .unwrap_or_default();
+        self.open_command_form(command, window, cx);
+    }
+
+    /// Opens an existing or new command draft without storing or launching it.
+    fn open_command_form(
+        &mut self,
+        command: CustomCommand,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let mut events = Vec::with_capacity(3);
         let mut input = |hint: &str, text: String| {
             let hint = t!(hint).into_owned();

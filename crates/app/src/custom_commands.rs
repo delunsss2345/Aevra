@@ -123,6 +123,77 @@ impl CustomCommand {
     }
 }
 
+/// Ready-to-edit Windows integrations. These are only drafts; the existing custom-command
+/// form must be saved explicitly, and neither adding nor saving one launches the program.
+#[derive(Clone, Copy)]
+pub(crate) enum AppPreset {
+    VsCode,
+    Notepad,
+    PowerShell,
+    CommandPrompt,
+}
+
+impl AppPreset {
+    pub(crate) const ALL: [Self; 4] = [
+        Self::VsCode,
+        Self::Notepad,
+        Self::PowerShell,
+        Self::CommandPrompt,
+    ];
+
+    pub(crate) const fn selector(self) -> &'static str {
+        match self {
+            Self::VsCode => "owncmd-preset-vscode",
+            Self::Notepad => "owncmd-preset-notepad",
+            Self::PowerShell => "owncmd-preset-powershell",
+            Self::CommandPrompt => "owncmd-preset-cmd",
+        }
+    }
+
+    pub(crate) fn label(self) -> String {
+        match self {
+            Self::VsCode => t!("owncmd.preset_vscode"),
+            Self::Notepad => t!("owncmd.preset_notepad"),
+            Self::PowerShell => t!("owncmd.preset_powershell"),
+            Self::CommandPrompt => t!("owncmd.preset_cmd"),
+        }
+        .into_owned()
+    }
+
+    pub(crate) fn draft(self) -> CustomCommand {
+        let mut command = CustomCommand {
+            name: self.label(),
+            ..CustomCommand::default()
+        };
+        // The custom command launcher resolves names on PATH (never the selected folder), and
+        // expands Windows environment variables before substituting the selected paths.
+        match self {
+            Self::VsCode => {
+                command.run = "code {file}".into();
+                command.background = true;
+            }
+            Self::Notepad => {
+                command.run = r#""%SystemRoot%\System32\notepad.exe" {file}"#.into();
+                command.folders = false;
+                command.types = types_of("txt log md json csv tsv yaml yml xml ini toml cfg");
+            }
+            Self::PowerShell => {
+                command.run = r#""%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoExit"#.into();
+                command.files = false;
+                command.folders = false;
+                command.background = true;
+            }
+            Self::CommandPrompt => {
+                command.run = r#""%SystemRoot%\System32\cmd.exe" /d"#.into();
+                command.files = false;
+                command.folders = false;
+                command.background = true;
+            }
+        }
+        command
+    }
+}
+
 /// `text` as file types: what is between commas, semicolons and spaces, in lower case, without
 /// `*` and the first dot.
 pub(crate) fn types_of(text: &str) -> Vec<String> {
@@ -312,6 +383,35 @@ mod tests {
             .iter()
             .map(|(path, folder)| (PathBuf::from(path), *folder))
             .collect()
+    }
+
+    #[test]
+    fn windows_app_presets_are_valid_drafts_with_scoped_targets() {
+        let text = targets(&[(r"C:\a.txt", false)]);
+        let binary = targets(&[(r"C:\a.exe", false)]);
+        let folder = targets(&[(r"C:\b", true)]);
+        let multi = targets(&[(r"C:\a.txt", false), (r"C:\b", true)]);
+
+        for preset in AppPreset::ALL {
+            let draft = preset.draft();
+            assert!(draft.id.is_empty());
+            assert!(!draft.name.is_empty());
+            assert!(draft.parsed().is_ok(), "{draft:?}");
+        }
+        let code = AppPreset::VsCode.draft();
+        assert_eq!(code.run, "code {file}");
+        assert!(code.suits(&text) && code.suits(&folder) && code.suits(&[]));
+        assert!(!code.suits(&multi));
+        let notepad = AppPreset::Notepad.draft();
+        assert!(notepad.suits(&text));
+        assert!(!notepad.suits(&binary) && !notepad.suits(&folder));
+        assert!(!notepad.suits(&multi) && !notepad.suits(&[]));
+        for preset in [AppPreset::PowerShell, AppPreset::CommandPrompt] {
+            let shell = preset.draft();
+            assert!(shell.suits(&[]));
+            assert!(!shell.suits(&text) && !shell.suits(&folder));
+            assert!(!shell.suits(&multi));
+        }
     }
 
     #[test]

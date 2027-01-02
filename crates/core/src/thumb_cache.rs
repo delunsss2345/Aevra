@@ -161,21 +161,25 @@ impl Memory {
         }
         if self.bytes > self.budget {
             // Down to 90% at once: sorting every insert would cost more than the decode it saves.
-            let mut by_age: Vec<(u64, ThumbKey)> = self
+            // Each use has its own tick. Find the oldest-use cutoff using only ticks and byte
+            // counts, then remove that prefix in one pass. Don't clone every path or hash the
+            // evicted paths again while the memory lock is held.
+            let mut by_age: Vec<(u64, usize)> = self
                 .map
-                .iter()
-                .map(|(k, (_, used))| (*used, k.clone()))
+                .values()
+                .map(|(bytes, used)| (*used, bytes.len()))
                 .collect();
             by_age.sort_unstable_by_key(|(used, _)| *used);
             let target = self.budget / 10 * 9;
-            for (_, key) in by_age {
+            let mut cutoff = 0;
+            for (used, len) in by_age {
                 if self.bytes <= target {
                     break;
                 }
-                if let Some((old, _)) = self.map.remove(&key) {
-                    self.bytes -= old.len();
-                }
+                self.bytes -= len;
+                cutoff = used;
             }
+            self.map.retain(|_, (_, used)| *used > cutoff);
         }
     }
 
@@ -1526,6 +1530,40 @@ mod tests {
         assert!(cache.in_memory(&b).is_none());
         assert!(cache.in_memory(&c).is_some());
         assert!(cache.memory.lock().bytes <= 900);
+    }
+
+    #[test]
+    fn memory_trim_counts_replaced_and_empty_records_and_keeps_the_recent_tail() {
+        let cache = ThumbCache::new(1000, None);
+        let (empty, a, b, c, d) = (
+            key("empty", 1),
+            key("a", 1),
+            key("b", 1),
+            key("c", 1),
+            key("d", 1),
+        );
+        let mut memory = cache.memory.lock();
+        memory.insert(empty.clone(), Arc::from([]));
+        memory.insert(a.clone(), vec![0; 400].into());
+        memory.insert(b.clone(), vec![0; 200].into());
+        memory.insert(c.clone(), vec![0; 250].into());
+        // Replacing b must count its new size only and mark it as recent. Reading empty
+        // records is not necessary for them to participate in the age order.
+        memory.insert(b.clone(), vec![0; 300].into());
+        assert_eq!(memory.bytes, 950);
+        assert_eq!(memory.map.len(), 4);
+        memory.insert(d.clone(), vec![0; 350].into());
+        // To reach 900, the oldest two go (the empty record and a's 400 bytes).
+        assert_eq!(memory.bytes, 900);
+        assert!(!memory.map.contains_key(&empty));
+        assert!(!memory.map.contains_key(&a));
+        assert!(memory.map.contains_key(&b));
+        assert!(memory.map.contains_key(&c));
+        assert!(memory.map.contains_key(&d));
+        // One record larger than the budget is not retained.
+        memory.insert(a, vec![0; 1100].into());
+        assert_eq!(memory.bytes, 0);
+        assert!(memory.map.is_empty());
     }
 
     #[test]

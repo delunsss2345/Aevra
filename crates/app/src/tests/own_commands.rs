@@ -177,6 +177,97 @@ fn commands_run_from_the_palette_and_a_shortcut(cx: &mut TestAppContext) {
     assert_eq!(shell.program_runs.lock().len(), 2);
 }
 
+/// The integration presets fill the real Settings form, do not save or launch anything
+/// implicitly, and run through the existing custom-command menu with normal path quoting.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "Windows integration templates")]
+fn windows_app_presets_require_save_and_run_from_context_menu(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\work", vec![file("a & b.txt", 1)]);
+    let shell = Arc::new(FakeShell::default());
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\work");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\work"));
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1400.)));
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.context_menu"));
+
+    click(cx, "owncmd-preset-vscode");
+    assert!(cx.debug_bounds("owncmd-form").is_some());
+    assert!(settings(cx).commands.is_empty());
+    click(cx, "owncmd-cancel");
+    assert!(settings(cx).commands.is_empty());
+    assert!(shell.program_runs.lock().is_empty());
+
+    click(cx, "owncmd-preset-notepad");
+    assert!(settings(cx).commands.is_empty());
+    click(cx, "owncmd-save");
+    let saved = settings(cx).commands;
+    assert_eq!(saved.len(), 1);
+    assert!(!saved[0].id.is_empty());
+    assert_eq!(saved[0].name, t!("owncmd.preset_notepad"));
+    assert_eq!(
+        saved[0].run,
+        r#""%SystemRoot%\System32\notepad.exe" {file}"#
+    );
+    assert!(saved[0].files && !saved[0].folders && !saved[0].background);
+    assert!(shell.program_runs.lock().is_empty());
+
+    click(cx, "owncmd-preset-powershell");
+    assert_eq!(settings(cx).commands, saved);
+    click(cx, "owncmd-save");
+    assert_eq!(settings(cx).commands.len(), 2);
+    assert!(shell.program_runs.lock().is_empty());
+    click(cx, "owncmd-preset-vscode");
+    click(cx, "owncmd-save");
+    assert_eq!(settings(cx).commands.len(), 3);
+    assert!(shell.program_runs.lock().is_empty());
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+
+    right_click(&view, cx, Some(0));
+    popup_menus::highlight_row(cx, &t!("owncmd.preset_notepad"));
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(
+        run_number(cx, &shell, 1),
+        (
+            PathBuf::from(r"C:\Windows\System32\notepad.exe"),
+            r#""C:\work\a & b.txt""#.into(),
+        )
+    );
+    right_click(&view, cx, None);
+    popup_menus::highlight_row(cx, &t!("owncmd.preset_powershell"));
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(
+        run_number(cx, &shell, 2),
+        (
+            PathBuf::from(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"),
+            "-NoLogo -NoExit".into(),
+        )
+    );
+    right_click(&view, cx, Some(0));
+    popup_menus::highlight_row(cx, &t!("owncmd.preset_vscode"));
+    cx.simulate_keystrokes("enter");
+    assert_eq!(
+        run_number(cx, &shell, 3),
+        (PathBuf::from("code"), r#""C:\work\a & b.txt""#.into())
+    );
+    right_click(&view, cx, None);
+    popup_menus::highlight_row(cx, &t!("owncmd.preset_vscode"));
+    cx.simulate_keystrokes("enter");
+    assert_eq!(
+        run_number(cx, &shell, 4),
+        (PathBuf::from("code"), r#""C:\work""#.into())
+    );
+    assert_eq!(
+        *shell.command_dirs.lock(),
+        [r"C:\work"; 4].map(PathBuf::from)
+    );
+}
+
 /// The form opened at the lower edge of a small window: the page scrolls to all of it, Save too.
 #[gpui::test]
 fn the_form_opens_with_its_buttons_in_view(cx: &mut TestAppContext) {

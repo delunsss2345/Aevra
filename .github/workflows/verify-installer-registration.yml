@@ -1,4 +1,4 @@
-name: Aevra Preview28 installer registration verification
+name: Aevra Preview29 installer registration verification
 on:
   push:
     branches: [verify/cloud-text-preview27]
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.28"
+      ARKE_VERSION: "0.1.0-preview.29"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       RUST_BACKTRACE: "1"
@@ -53,6 +53,13 @@ jobs:
           cargo test --locked -p arke-core --lib cloud_breadcrumbs_use_provider_name_without_rewriting_path -- --test-threads=1 *>&1 | Tee-Object out/cloud-breadcrumbs.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Select-String out/cloud-breadcrumbs.log -Pattern 'test result: ok. 1 passed; 0 failed')) { throw 'Cloud breadcrumbs test not executed' }
+      - name: Thumbnail cache LRU regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          cargo test --locked -p arke-core --lib thumb_cache::tests -- --test-threads=1 *>&1 | Tee-Object out/thumbnail-cache-lru.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/thumbnail-cache-lru.log -Pattern 'test result: ok. 17 passed; 0 failed; 1 ignored')) { throw 'Thumbnail memory cache regression tests not executed' }
       - name: Local Markdown and PlantUML regressions
         shell: pwsh
         run: |
@@ -74,6 +81,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Select-String -Path out/cloud-vault.log -Pattern 'test result: ok. 1 passed; 0 failed')) { throw 'Cloud vault test not executed' }
           $tests = @(
+            'windows_app_presets_are_valid_drafts_with_scoped_targets',
+            'windows_app_presets_require_save_and_run_from_context_menu',
             'cloud_disconnect_matches_only_the_same_account',
             'cloud_disconnect_button_and_menu_remove_only_the_selected_account',
             'google_desktop_client_selection_defaults_and_validates',
@@ -108,7 +117,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview28-google-test-logs
+          name: aevra-preview29-google-test-logs
           path: out/
           if-no-files-found: warn
       - uses: actions/cache/save@v4
@@ -124,7 +133,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.28"
+      ARKE_VERSION: "0.1.0-preview.29"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
@@ -167,22 +176,22 @@ jobs:
           "$($file.Length) bytes" | Tee-Object out/size.txt
           "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
           @(
-            'Preview 28 experimental: read-only OneDrive and Google My Drive. Google Drive supports the default or a user-supplied Desktop OAuth client ID plus locally supplied matching app credential; disconnect account locally; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. Direct native read-only Quick Look for common text formats, Markdown and bounded local PlantUML sequence previews with source fallback. No personal pack.'
+            'Preview 29: optional Windows app command presets and lower-allocation thumbnail memory-cache eviction. Experimental read-only OneDrive and Google My Drive. Google Drive supports the default or a user-supplied Desktop OAuth client ID plus locally supplied matching app credential; disconnect account locally; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. Direct native read-only Quick Look for common text formats, Markdown and bounded local PlantUML sequence previews with source fallback. No personal pack.'
             'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
             'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
             "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
           ) | Set-Content out/README.txt
-      - name: Download verified Preview 18 baseline
+      - name: Download verified Preview 28 baseline
         uses: actions/download-artifact@v4
         with:
-          name: aevra-preview18-windows-x64
-          run-id: 53258802416
+          name: aevra-preview28-google-windows-x64
+          run-id: 53305829875
           github-token: ${{ github.token }}
           path: baseline
-      - name: Benchmark disconnected app against Preview 18
+      - name: Benchmark disconnected app against Preview 28
         shell: pwsh
         run: |
-          if ((Get-FileHash baseline/Aevra.exe -Algorithm SHA256).Hash.ToLower() -ne '4cc95ab8186e9d448a897c318deed5de9f83e4960640a0a0966e688466078e1d') { throw 'Wrong baseline' }
+          if ((Get-FileHash baseline/Aevra.exe -Algorithm SHA256).Hash.ToLower() -ne '63211090f023d484985d1badbdbc8bb2d63c44f79c43bfb892341ada2208a389') { throw 'Wrong baseline' }
           $root=Join-Path $env:RUNNER_TEMP 'cloud-bench'
           $folder=Join-Path $root 'sample'
           New-Item -ItemType Directory -Force $folder | Out-Null
@@ -220,7 +229,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview28-google-windows-x64
+          name: aevra-preview29-google-windows-x64
           path: out/
           if-no-files-found: warn
 
@@ -235,7 +244,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: aevra-preview28-google-windows-x64
+          name: aevra-preview29-google-windows-x64
           path: artifact
       - name: Build installer without private artwork
         shell: pwsh
@@ -248,7 +257,7 @@ jobs:
           Copy-Item .github/workflows/verify-installer-registration.yml package/source/
           Copy-Item crates/app/assets/brand/arke.ico package/source/Aevra.ico
           Copy-Item tools/aevra-release/Aevra-Setup-registered.nsi package/source/Aevra-Setup.nsi
-          'Verification package built from Preview28 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
+          'Verification package built from Preview29 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
           Copy-Item tools/aevra-release/PAPER-NOTICE.md,tools/aevra-release/PAPER2-NOTICE.md package/source/
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) {
@@ -262,10 +271,10 @@ jobs:
       - name: Install and verify per-user registration then uninstall
         shell: pwsh
         run: |
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview28'
-          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 28.lnk'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview29'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 29.lnk'
           $install = Join-Path $env:RUNNER_TEMP 'Aevra-registration-check'
-          $setup = (Resolve-Path package/source/Aevra-Setup-Preview28-Windows-x64.exe).Path
+          $setup = (Resolve-Path package/source/Aevra-Setup-Preview29-Windows-x64.exe).Path
           $before = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
           if (Test-Path $key) { throw 'Test registration already exists' }
           if (Test-Path $shortcut) { throw 'Test shortcut already exists' }
@@ -275,7 +284,7 @@ jobs:
           if (!(Test-Path "$install\Aevra.exe") -or !(Test-Path "$install\aevra-installed.txt")) { throw 'Install data missing' }
           $entry = Get-ItemProperty $key
           $entry | Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString | ConvertTo-Json | Write-Host
-          if ($entry.DisplayName -ne 'Aevra Preview 28' -or $entry.DisplayVersion -ne '0.1.0-preview.28' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
+          if ($entry.DisplayName -ne 'Aevra Preview 29' -or $entry.DisplayVersion -ne '0.1.0-preview.29' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
           if (!(Test-Path $shortcut)) { throw 'Start shortcut missing' }
           $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
           if ($link.TargetPath -ne "$install\Aevra.exe") { throw 'Shortcut target incorrect' }
@@ -294,6 +303,6 @@ jobs:
       - name: Upload verified public installer
         uses: actions/upload-artifact@v4
         with:
-          name: aevra-preview28-public-setup
-          path: package/source/Aevra-Setup-Preview28-Windows-x64.exe
+          name: aevra-preview29-public-setup
+          path: package/source/Aevra-Setup-Preview29-Windows-x64.exe
           if-no-files-found: error
