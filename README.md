@@ -30,6 +30,33 @@ icons.
 
 [Preview 17 release](https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.17)
 
+## What's different in Aevra?
+
+Aevra builds on Arke's existing file operations, native rendering, and preview
+architecture. The fork focuses on day-to-day usability and a lightweight Windows
+experience.
+
+- Finder-inspired white and silver layout, compact toolbar and sidebar, and
+  adjustable translucent glass with a solid fallback.
+- Three switchable [icon sets](#icon-artwork-sets): **Aevra**, **Paper**, and
+  **Paper 2** (the default). Personal artwork can be loaded locally.
+- Native Quick Look for images and PDFs, with bounded page and thumbnail caches.
+- Preview 18 (available in source): double-click `.docx`, `.xlsx`, and `.pptx`
+  for read-only Office previews, with the existing external Open action retained.
+  Search options are also more compact.
+- Optional, reversible per-user folder integration. Win+E, explicit Explorer
+  commands, and third-party Open/Save dialogs are not replaced.
+- Windows x64 builds prioritize startup time and memory; see the measured CI
+  comparisons below. Preview builds do not keep running in the background by default.
+
+### Cloud Drives (experimental)
+
+Read-only OneDrive and Google My Drive connections are being tested on separate
+development branches, with on-demand file previews instead of entire-drive sync.
+Uploaded DOCX preview has passed a mocked API-to-parser regression test; live
+account sign-in and full Windows resource usage are not yet verified. Cloud
+Drives is not part of the current public release.
+
 ## Screenshots
 
 <p align="center"><img src="docs/screenshots/alternate-icons.webp" width="100%" alt="Aevra detailed file list with alternate folder and file icons; filenames, dates and sizes anonymized"></p>
@@ -74,18 +101,6 @@ Windows CI, same runner, five alternating fresh-process measurements after warm-
 Four loader regression tests passed. The 76-entry synthetic cache is not
 personal artwork. [Native build and benchmark](https://github.com/delunsss2345/Aevra/actions/runs/53106349388).
 Public installer: 26.3 MiB. Native UI on user hardware is not yet independently tested.
-
-### What's included
-
-- A 1200×660 logical-pixel default window and adjustable light glass.
-- Minimal toolbar and sidebar, with the full controls available in Settings.
-- Three switchable [icon sets](#icon-artwork-sets): **Aevra**, **Paper**, and **Paper 2** (the default).
-- Native Windows 11 frame/corner preferences; the system controls the shadow.
-- Optional per-user folder/drive default with a reversible journal. Win+E,
-  explicit Explorer commands and third-party Open/Save dialogs are not replaced.
-- The public build uses the existing source-licensed icon fallback; no Big Sur
-  UI kit files or extracted assets are distributed.
-
 
 ## Design
 
