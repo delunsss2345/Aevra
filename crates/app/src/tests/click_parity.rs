@@ -347,6 +347,76 @@ fn opening_a_pdf_in_either_click_mode_shows_native_quick_look(cx: &mut TestAppCo
     single_click(false, cx);
 }
 
+/// Office OOXML files open in the read-only viewer with ordinary activation; legacy Office
+/// formats retain their external association.
+#[gpui::test]
+fn opening_office_files_uses_read_only_quick_look(cx: &mut TestAppContext) {
+    use crate::explorer::PreviewBody;
+    use arke_core::office::fixtures;
+    single_click(false, cx);
+    let fs = FakeFs::new();
+    let files = [
+        (
+            "a.DOCX",
+            fixtures::docx(r#"<w:p><w:r><w:t>Hi</w:t></w:r></w:p>"#),
+        ),
+        (
+            "b.xlsx",
+            fixtures::xlsx(
+                &[("Data", r#"<row r="1"><c r="A1"><v>1</v></c></row>"#)],
+                &[],
+                "",
+            ),
+        ),
+        ("c.pptx", fixtures::pptx(&[("One", &["a"])], None)),
+        ("d.xls", b"old".to_vec()),
+    ];
+    let base = Path::new(r"C:\q");
+    fs.insert_dir(
+        r"C:\q",
+        files
+            .iter()
+            .map(|(name, bytes)| file(name, bytes.len() as u64))
+            .collect(),
+    );
+    for (name, bytes) in files {
+        fs.set_content(base.join(name), bytes);
+    }
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = |n: f32| point(bounds.left() + px(60.), bounds.top() + row * (n + 0.5));
+    for (ix, name) in ["a.DOCX", "b.xlsx", "c.pptx"].into_iter().enumerate() {
+        let path = base.join(name);
+        click(cx, at(ix as f32), Modifiers::none(), 1);
+        assert!(!view.update(cx, |v, _| v.quick_look.open));
+        click(cx, at(ix as f32), Modifiers::none(), 2);
+        wait_until_app(cx, &view, "Office preview", |v, cx| {
+            v.quick_look.open
+                && v.preview.read(cx).shown().is_some_and(|p| {
+                    p.path == path
+                        && match ix {
+                            0 => matches!(p.body, PreviewBody::Document(_)),
+                            1 => matches!(p.body, PreviewBody::Workbook(_)),
+                            _ => matches!(p.body, PreviewBody::Slides(_)),
+                        }
+                })
+        });
+        assert!(shell.opened.lock().is_empty());
+        cx.simulate_keystrokes("escape");
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    }
+    click(cx, at(3.), Modifiers::none(), 2);
+    wait_shell_in(cx, "legacy Excel opens externally", || {
+        !shell.opened.lock().is_empty()
+    });
+    assert_eq!(*shell.opened.lock(), [base.join("d.xls")]);
+}
+
 /// Middle click on a folder opens it in a background tab; with Ctrl it opens and switches to it
 /// (#591).
 #[gpui::test]

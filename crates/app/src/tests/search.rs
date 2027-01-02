@@ -590,6 +590,17 @@ fn the_search_panel_shows_the_scope_keys(cx: &mut TestAppContext) {
     let keys = cx.debug_bounds("scope-keys").expect("their keys are drawn");
     assert!(keys.top() >= group.bottom(), "under the segments");
     assert!(keys.size.width > gpui::px(0.), "{keys:?}");
+    let panel = cx
+        .debug_bounds("search-panel")
+        .expect("search panel is drawn");
+    assert!(
+        panel.size.width <= gpui::px(420.),
+        "compact search panel: {panel:?}"
+    );
+    assert!(
+        panel.size.height <= gpui::px(320.),
+        "compact search panel: {panel:?}"
+    );
 }
 
 /// Ctrl+K goes straight to whole-computer search from anywhere, the cursor in the search box and

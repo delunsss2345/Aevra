@@ -646,9 +646,8 @@ pub fn sidebar_width() -> Pixels {
         sidebar_full_width()
     }
 }
-// Search options panel below the filter box (scope, filters, contents): wide enough for every
-// control on one line in each language.
-text_width!(search_panel_w, 456.);
+// Compact search options panel; long localized filters can wrap.
+text_width!(search_panel_w, 380.);
 // Widest value shown on a filter button (a long hand-typed term is cut off).
 text_width!(filter_value_max_w, 180.);
 // Narrowest filter menu in the search panel.
