@@ -79,6 +79,7 @@ Public installer: 26.3 MiB. Native UI on user hardware is not yet independently 
 
 - A 1200×660 logical-pixel default window and adjustable light glass.
 - Minimal toolbar and sidebar, with the full controls available in Settings.
+- Three switchable [icon sets](#icon-artwork-sets): **Aevra**, **Paper**, and **Paper 2** (the default).
 - Native Windows 11 frame/corner preferences; the system controls the shadow.
 - Optional per-user folder/drive default with a reversible journal. Win+E,
   explicit Explorer commands and third-party Open/Save dialogs are not replaced.
