@@ -1,0 +1,87 @@
+name: Aevra Preview 15 Quick Access and image viewer
+on:
+  push:
+    branches: [verify/quick-access-motion-image-view]
+permissions:
+  contents: read
+concurrency:
+  group: aevra-preview15-ui
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.15"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Regression tests for hover and opening pictures
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $tests = @(
+            'quick_hover_reverses_without_jumping_and_stops_at_the_endpoint',
+            'quick_access_hover_follows_the_pointer_and_respects_reduced_motion',
+            'opening_an_image_in_either_click_mode_shows_the_picture',
+            'enter_on_an_image_opens_quick_look_with_external_open_available',
+            'home_lists_the_sidebar_favorites',
+            'home_keeps_its_cards_when_the_sidebar_lists_the_favorites',
+            'single_click_mode_launches_a_file_once_per_run',
+            'ui_code_uses_theme_tokens'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked --release -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - name: Build optimized Windows x64 executable
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -lt 1) { throw "Precompiled shaders not found" }
+          $ok = @($shaders | Where-Object { @(Select-String -Path $_.FullName -Pattern '^const .*_BYTES:').Count -eq 16 })
+          if ($ok.Count -lt 1) { throw 'Expected 16 precompiled shader stages' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,THIRD_PARTY_LICENSES.md,THIRD_PARTY_NOTICES.md,TRADEMARK.md out/
+          $file = Get-Item out/Aevra.exe
+          "$($file.Length) bytes" | Tee-Object out/size.txt
+          "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
+          @(
+            'Preview 15: Quick Access hover and in-app image viewing; unsigned portable test build.'
+            'Includes source-licensed fallback artwork, not the personal icon pack.'
+            'Optional existing aevra-icons/pack.bin beside Aevra.exe may be used locally.'
+            "Source: https://github.com/delunsss2345/Aevra/tree/777c0b6589125ef3ef2b0dbaef0f85dcb04081dd"
+          ) | Set-Content out/README.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview15-windows-x64
+          path: out/
+          if-no-files-found: warn
