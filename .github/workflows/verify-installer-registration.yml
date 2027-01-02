@@ -1,4 +1,4 @@
-name: Aevra Preview27 installer registration verification
+name: Aevra Preview28 installer registration verification
 on:
   push:
     branches: [verify/cloud-text-preview27]
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.27"
+      ARKE_VERSION: "0.1.0-preview.28"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       RUST_BACKTRACE: "1"
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview27-google-test-logs
+          name: aevra-preview28-google-test-logs
           path: out/
           if-no-files-found: warn
       - uses: actions/cache/save@v4
@@ -124,7 +124,7 @@ jobs:
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.27"
+      ARKE_VERSION: "0.1.0-preview.28"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
@@ -167,7 +167,7 @@ jobs:
           "$($file.Length) bytes" | Tee-Object out/size.txt
           "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
           @(
-            'Preview 27 experimental: read-only OneDrive and Google My Drive. Google Drive supports the default or a user-supplied Desktop OAuth client ID plus locally supplied matching app credential; disconnect account locally; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. Direct native read-only Quick Look for common text formats, Markdown and bounded local PlantUML sequence previews with source fallback. No personal pack.'
+            'Preview 28 experimental: read-only OneDrive and Google My Drive. Google Drive supports the default or a user-supplied Desktop OAuth client ID plus locally supplied matching app credential; disconnect account locally; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. Direct native read-only Quick Look for common text formats, Markdown and bounded local PlantUML sequence previews with source fallback. No personal pack.'
             'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
             'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
             "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
@@ -220,7 +220,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview27-google-windows-x64
+          name: aevra-preview28-google-windows-x64
           path: out/
           if-no-files-found: warn
 
@@ -235,7 +235,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: aevra-preview27-google-windows-x64
+          name: aevra-preview28-google-windows-x64
           path: artifact
       - name: Build installer without private artwork
         shell: pwsh
@@ -248,7 +248,7 @@ jobs:
           Copy-Item .github/workflows/verify-installer-registration.yml package/source/
           Copy-Item crates/app/assets/brand/arke.ico package/source/Aevra.ico
           Copy-Item tools/aevra-release/Aevra-Setup-registered.nsi package/source/Aevra-Setup.nsi
-          'Verification package built from Preview27 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
+          'Verification package built from Preview28 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
           Copy-Item tools/aevra-release/PAPER-NOTICE.md,tools/aevra-release/PAPER2-NOTICE.md package/source/
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) {
@@ -262,10 +262,10 @@ jobs:
       - name: Install and verify per-user registration then uninstall
         shell: pwsh
         run: |
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview27'
-          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 27.lnk'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview28'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 28.lnk'
           $install = Join-Path $env:RUNNER_TEMP 'Aevra-registration-check'
-          $setup = (Resolve-Path package/source/Aevra-Setup-Preview27-Windows-x64.exe).Path
+          $setup = (Resolve-Path package/source/Aevra-Setup-Preview28-Windows-x64.exe).Path
           $before = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
           if (Test-Path $key) { throw 'Test registration already exists' }
           if (Test-Path $shortcut) { throw 'Test shortcut already exists' }
@@ -275,7 +275,7 @@ jobs:
           if (!(Test-Path "$install\Aevra.exe") -or !(Test-Path "$install\aevra-installed.txt")) { throw 'Install data missing' }
           $entry = Get-ItemProperty $key
           $entry | Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString | ConvertTo-Json | Write-Host
-          if ($entry.DisplayName -ne 'Aevra Preview 27' -or $entry.DisplayVersion -ne '0.1.0-preview.27' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
+          if ($entry.DisplayName -ne 'Aevra Preview 28' -or $entry.DisplayVersion -ne '0.1.0-preview.28' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
           if (!(Test-Path $shortcut)) { throw 'Start shortcut missing' }
           $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
           if ($link.TargetPath -ne "$install\Aevra.exe") { throw 'Shortcut target incorrect' }
@@ -294,6 +294,6 @@ jobs:
       - name: Upload verified public installer
         uses: actions/upload-artifact@v4
         with:
-          name: aevra-preview27-public-setup
-          path: package/source/Aevra-Setup-Preview27-Windows-x64.exe
+          name: aevra-preview28-public-setup
+          path: package/source/Aevra-Setup-Preview28-Windows-x64.exe
           if-no-files-found: error
