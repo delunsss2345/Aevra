@@ -1,14 +1,14 @@
-; Aevra Preview 23 experimental with read-only OneDrive and Google Drive, plus RAW thumbnail improvements. No automatic Explorer takeover, COM registration, administrator
+; Aevra Preview 24 experimental with read-only OneDrive and Google Drive, plus RAW thumbnail improvements. No automatic Explorer takeover, COM registration, administrator
 ; access, updater or modification of the original Arke installation. Folder default is optional after installation.
 Unicode true
 !include "MUI2.nsh"
-Name "Aevra Preview 23"
-OutFile "Aevra-Setup-Preview23-Registered-Windows-x64.exe"
-InstallDir "$LOCALAPPDATA\Programs\Aevra Preview 23 Private"
+Name "Aevra Preview 24"
+OutFile "Aevra-Setup-Preview24-Windows-x64.exe"
+InstallDir "$LOCALAPPDATA\Programs\Aevra Preview 24"
 RequestExecutionLevel user
-!define INSTALL_NAME "Aevra Preview 23 (Private)"
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview23Private"
-!define START_LINK "$SMPROGRAMS\Aevra Preview 23 (Private).lnk"
+!define INSTALL_NAME "Aevra Preview 24"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview24"
+!define START_LINK "$SMPROGRAMS\Aevra Preview 24.lnk"
 SetCompressor /SOLID lzma
 ShowInstDetails show
 ShowUninstDetails show
@@ -94,7 +94,7 @@ Section "Aevra Preview" Main
   SetRegView 64
   ClearErrors
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${INSTALL_NAME}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "0.1.0-preview.23"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "0.1.0-preview.24"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Aevra Project"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Aevra.exe,0"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"

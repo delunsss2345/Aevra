@@ -1127,6 +1127,7 @@ fn cloud_connect_dialog_validates_client_id_before_network(cx: &mut TestAppConte
             ws.open_net_dialog(NetDialogKind::Cloud, None, window, cx);
         });
     });
+    press(cx, "OneDrive");
     type_in(cx, "Application (client) ID", "invalid");
     cx.simulate_keystrokes("enter");
     wait(cx, "invalid client ID", &|cx| {
@@ -1141,9 +1142,9 @@ fn cloud_connect_dialog_validates_client_id_before_network(cx: &mut TestAppConte
     cx.simulate_keystrokes("escape");
 }
 
-/// Google Drive uses its own desktop OAuth entry, and malformed IDs are rejected locally.
+/// The default Google connection opens a PKCE sign-in without asking for developer credentials.
 #[gpui::test]
-fn google_cloud_dialog_rejects_invalid_desktop_id(cx: &mut TestAppContext) {
+fn google_cloud_dialog_opens_read_only_sign_in_with_one_click(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_remote(cx, fs, r"C:\o");
@@ -1155,14 +1156,22 @@ fn google_cloud_dialog_rejects_invalid_desktop_id(cx: &mut TestAppContext) {
             ws.open_net_dialog(NetDialogKind::Cloud, None, window, cx)
         })
     });
-    press(cx, "Google Drive");
-    type_in(cx, "Desktop application client ID", "invalid");
-    cx.simulate_keystrokes("enter");
-    wait(cx, "invalid Google ID", &|cx| {
-        alerts(cx)
-            .iter()
-            .any(|a| a.contains("Google Desktop OAuth client ID"))
-    });
+    assert!(field_text(cx, "Desktop application client ID").is_none());
+    assert!(field_text(cx, "Client secret (optional)").is_none());
+    press(cx, "Connect");
+    wait(cx, "Google sign-in URL", &|cx| cx.cx.opened_url().is_some());
+    let encoded = cx.cx.opened_url().unwrap();
+    let url = percent_encoding::percent_decode_str(&encoded)
+        .decode_utf8()
+        .unwrap();
+    assert!(url.starts_with("https://accounts.google.com/o/oauth2/v2/auth?"));
+    assert!(url.contains(
+        "client_id=635899571036-4meff8gdchn0vr7pekuaqvrvs3822839.apps.googleusercontent.com"
+    ));
+    assert!(url.contains("scope=https://www.googleapis.com/auth/drive.readonly"));
+    assert!(url.contains("code_challenge_method=S256"));
+    assert!(url.contains("state="));
+    assert!(!url.contains("client_secret"));
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
         Some(PathBuf::from(r"C:\o"))

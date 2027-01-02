@@ -94,6 +94,11 @@ pub(crate) enum Protocol {
     GoogleDrive,
 }
 
+// Public identifier of Aevra's registered Google Desktop OAuth app.
+// The authorization code uses PKCE; no client secret is distributed.
+const AEVRA_GOOGLE_CLIENT_ID: &str =
+    "635899571036-4meff8gdchn0vr7pekuaqvrvs3822839.apps.googleusercontent.com";
+
 impl Protocol {
     /// The kinds the add dialog offers, in order: all of them where the shell connects to SMB
     /// shares, else the others (never empty).
@@ -241,7 +246,7 @@ impl NetDialog {
         // The first kind of location that can be added here: a shared folder only where the shell
         // connects to those (#1791).
         let mut protocol = if matches!(kind, NetDialogKind::Cloud) {
-            Protocol::OneDrive
+            Protocol::GoogleDrive
         } else {
             Protocol::offered(shell.as_ref())[0]
         };
@@ -273,10 +278,14 @@ impl NetDialog {
         }
         // Ready to type right away: sign-in focuses the user name (or the password when the user
         // is known), mapping focuses the folder.
+        let focus = cx.focus_handle();
+        let chip_keys = std::array::from_fn(|_| cx.focus_handle().tab_stop(true));
         let first = match &kind {
+            NetDialogKind::Cloud => chip_keys[0].clone(),
+            NetDialogKind::RemoteLogin { .. } if protocol == Protocol::GoogleDrive => focus.clone(),
             NetDialogKind::Login { .. } => user.focus_handle(cx),
             NetDialogKind::Map { .. } if protocol == Protocol::Smb => folder.focus_handle(cx),
-            NetDialogKind::Map { .. } | NetDialogKind::Cloud => host.focus_handle(cx),
+            NetDialogKind::Map { .. } => host.focus_handle(cx),
             NetDialogKind::RemoteLogin { .. }
                 if matches!(protocol, Protocol::OneDrive | Protocol::GoogleDrive) =>
             {
@@ -292,8 +301,8 @@ impl NetDialog {
             kind,
             shell,
             remotes,
-            focus: cx.focus_handle(),
-            chip_keys: std::array::from_fn(|_| cx.focus_handle().tab_stop(true)),
+            focus,
+            chip_keys,
             letter_key: cx.focus_handle().tab_stop(true),
             letter_button: Rc::default(),
             letter_list: None,
@@ -421,6 +430,8 @@ impl NetDialog {
         }
         let first = if protocol == Protocol::Smb {
             self.folder.focus_handle(cx)
+        } else if protocol == Protocol::GoogleDrive {
+            self.chip_keys[0].clone()
         } else {
             self.host.focus_handle(cx)
         };
@@ -596,8 +607,6 @@ impl NetDialog {
     /// listener started only for this sign-in. No polling or persistent token.
     fn submit_google(&mut self, cx: &mut Context<Self>) {
         use std::sync::atomic::{AtomicBool, Ordering};
-        let client_id = self.host.read(cx).committed_text().trim().to_owned();
-        let secret = self.password.read(cx).text().to_owned();
         self.clear_password(cx);
         let expected = match &self.kind {
             NetDialogKind::RemoteLogin { url, .. } => RemoteUrl::from_path(url).map(|u| u.host),
@@ -611,7 +620,7 @@ impl NetDialog {
         cx.notify();
         let remotes = Arc::clone(&self.remotes);
         let start = crate::ask::on_thread("google-auth-prepare", move || {
-            remotes.begin_google(&client_id, &secret)
+            remotes.begin_google(AEVRA_GOOGLE_CLIENT_ID, "")
         });
         let remotes = Arc::clone(&self.remotes);
         cx.spawn(async move |this, cx| {
@@ -1515,10 +1524,21 @@ impl NetDialog {
 
     fn render_remote_fields(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         if self.protocol == Protocol::GoogleDrive {
-            return div().flex().flex_col().gap(theme::s_8())
-                .child(labeled("Desktop application client ID",field(&self.host,window,cx)))
-                .child(labeled("Client secret (optional)",field(&self.password,window,cx)))
-                .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child("Enable Google Drive API and register a Desktop app. Add your account as an OAuth test user. Read-only full My Drive access needs the restricted drive.readonly scope; publish only after verification."));
+            return div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_8())
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child("Connect opens Google sign-in in your browser. Aevra can view and preview your files but cannot change or delete them."),
+                )
+                .child(
+                    crate::components::Link::new("google-privacy", "Privacy policy")
+                        .key_stop()
+                        .on_click(|_, _, cx| cx.open_url("https://aevra.me/privacy.html")),
+                );
         }
 
         if self.protocol == Protocol::OneDrive {
@@ -1752,27 +1772,34 @@ impl Render for NetDialog {
                 }
             }))
             .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
-            .when(is_map || matches!(self.kind, NetDialogKind::Cloud), |d| d.child(self.render_protocols(cx)))
+            .when(is_map || matches!(self.kind, NetDialogKind::Cloud), |d| {
+                d.child(self.render_protocols(cx))
+            })
             .child(div().text_color(theme::text_muted()).child(intro))
             .when(!remote, |d| d.child(self.render_smb_fields(window, cx)))
             .when(remote, |d| d.child(self.render_remote_fields(window, cx)))
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })
-            .when(!matches!(self.protocol, Protocol::OneDrive | Protocol::GoogleDrive), |d| d.child(
-                Checkbox::new(
-                    "net-remember",
-                    t!("net.remember").into_owned(),
-                    self.remember,
-                )
-                .key_stop()
-                .on_toggle(move |want, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.remember = want;
-                        cx.notify();
-                    });
-                }),
-            ))
+            .when(
+                !matches!(self.protocol, Protocol::OneDrive | Protocol::GoogleDrive),
+                |d| {
+                    d.child(
+                        Checkbox::new(
+                            "net-remember",
+                            t!("net.remember").into_owned(),
+                            self.remember,
+                        )
+                        .key_stop()
+                        .on_toggle(move |want, _, cx| {
+                            let _ = this.update(cx, |this, cx| {
+                                this.remember = want;
+                                cx.notify();
+                            });
+                        }),
+                    )
+                },
+            )
             .children(self.render_host_key())
             .children(self.render_insecure())
             .children(self.render_redirect())

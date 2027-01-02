@@ -1,20 +1,89 @@
-name: Aevra Preview23 installer registration verification
+name: Aevra Preview24 installer registration verification
 on:
   push:
-    branches: [verify/installer-registration]
+    branches: [verify/google-one-click-preview24]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: aevra-installer-registration
+  group: aevra-google-one-click-preview24
   cancel-in-progress: true
 jobs:
+  regressions:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.24"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: RAW thumbnail regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          cargo test --locked -p arke-formats --lib raw::tests -- --test-threads=1 *>&1 | Tee-Object out/raw-format.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p arke-core --lib raw_thumbnail -- --test-threads=1 *>&1 | Tee-Object out/raw-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/raw-core.log -Pattern 'test result: ok. 2 passed; 0 failed')) { throw 'RAW tests not executed' }
+          cargo test --locked -p arke-core --lib cloud_breadcrumbs_use_provider_name_without_rewriting_path -- --test-threads=1 *>&1 | Tee-Object out/cloud-breadcrumbs.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String out/cloud-breadcrumbs.log -Pattern 'test result: ok. 1 passed; 0 failed')) { throw 'Cloud breadcrumbs test not executed' }
+      - name: Cloud API mock and UI regression tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          cargo test --locked -p arke-remote --features arke-core/test-support --lib cloud:: -- --test-threads=1 *>&1 | Tee-Object out/cloud-core.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Select-String -Path out/cloud-core.log -Pattern 'test result: ok. 7 passed; 0 failed')) { throw 'Cloud core tests did not run' }
+          $tests = @(
+            'cloud_connect_dialog_validates_client_id_before_network',
+            'cloud_tab_titles_use_provider_name',
+            'cloud_drive_drop_access_is_read_only',
+            'google_cloud_dialog_opens_read_only_sign_in_with_one_click',
+            'opening_office_files_uses_read_only_quick_look',
+            'opening_a_pdf_in_either_click_mode_shows_native_quick_look',
+            'the_search_panel_shows_the_scope_keys',
+            'ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String -Path "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview24-google-test-logs
+          path: out/
+          if-no-files-found: warn
   build:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
       AEVRA_PORTABLE_PREVIEW: "1"
-      ARKE_VERSION: "0.1.0-preview.23"
+      ARKE_VERSION: "0.1.0-preview.24"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
       CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
@@ -57,7 +126,7 @@ jobs:
           "$($file.Length) bytes" | Tee-Object out/size.txt
           "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
           @(
-            'Preview 23 experimental: read-only OneDrive and Google My Drive. Google Desktop OAuth client and Microsoft public client IDs required. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. No personal pack.'
+            'Preview 24 experimental: read-only OneDrive and Google My Drive. Google Drive uses built-in desktop OAuth client ID; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. No personal pack.'
             'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
             'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
             "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
@@ -110,7 +179,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aevra-preview23-cloud-windows-x64
+          name: aevra-preview24-google-windows-x64
           path: out/
           if-no-files-found: warn
 
@@ -125,7 +194,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: aevra-preview23-cloud-windows-x64
+          name: aevra-preview24-google-windows-x64
           path: artifact
       - name: Build installer without private artwork
         shell: pwsh
@@ -138,9 +207,8 @@ jobs:
           Copy-Item .github/workflows/verify-installer-registration.yml package/source/
           Copy-Item crates/app/assets/brand/arke.ico package/source/Aevra.ico
           Copy-Item tools/aevra-release/Aevra-Setup-registered.nsi package/source/Aevra-Setup.nsi
-          'Verification package built from Preview23 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
-          'Paper icon notices are included in the code repository.' | Set-Content package/source/PAPER-NOTICE.md
-          'Paper 2 icon notices are included in the code repository.' | Set-Content package/source/PAPER2-NOTICE.md
+          'Verification package built from Preview24 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
+          Copy-Item tools/aevra-release/PAPER-NOTICE.md,tools/aevra-release/PAPER2-NOTICE.md package/source/
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) {
             choco install nsis --yes --no-progress
@@ -153,10 +221,10 @@ jobs:
       - name: Install and verify per-user registration then uninstall
         shell: pwsh
         run: |
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview23Private'
-          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 23 (Private).lnk'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview24'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 24.lnk'
           $install = Join-Path $env:RUNNER_TEMP 'Aevra-registration-check'
-          $setup = (Resolve-Path package/source/Aevra-Setup-Preview23-Registered-Windows-x64.exe).Path
+          $setup = (Resolve-Path package/source/Aevra-Setup-Preview24-Windows-x64.exe).Path
           $before = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
           if (Test-Path $key) { throw 'Test registration already exists' }
           if (Test-Path $shortcut) { throw 'Test shortcut already exists' }
@@ -166,7 +234,7 @@ jobs:
           if (!(Test-Path "$install\Aevra.exe") -or !(Test-Path "$install\aevra-installed.txt")) { throw 'Install data missing' }
           $entry = Get-ItemProperty $key
           $entry | Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString | ConvertTo-Json | Write-Host
-          if ($entry.DisplayName -ne 'Aevra Preview 23 (Private)' -or $entry.DisplayVersion -ne '0.1.0-preview.23' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
+          if ($entry.DisplayName -ne 'Aevra Preview 24' -or $entry.DisplayVersion -ne '0.1.0-preview.24' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
           if (!(Test-Path $shortcut)) { throw 'Start shortcut missing' }
           $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
           if ($link.TargetPath -ne "$install\Aevra.exe") { throw 'Shortcut target incorrect' }
@@ -181,3 +249,10 @@ jobs:
           $end = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
           if (($before -join '|') -ne ($end -join '|')) { throw 'Uninstaller changed folder defaults unexpectedly' }
           Write-Host 'Uninstallation removed registration and shortcut; folder defaults unchanged.'
+
+      - name: Upload verified public installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: aevra-preview24-public-setup
+          path: package/source/Aevra-Setup-Preview24-Windows-x64.exe
+          if-no-files-found: error

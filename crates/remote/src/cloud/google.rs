@@ -684,6 +684,72 @@ impl GoogleDrive {
 mod tests {
     use super::*;
     #[test]
+    fn google_desktop_pkce_exchanges_code_without_a_client_secret() {
+        // Local callback and mock HTTPS exchange; no real user or provider credentials.
+        struct Mock {
+            expected_body: Vec<u8>,
+            requests: Mutex<Vec<String>>,
+        }
+        impl Transport for Mock {
+            fn send(
+                &self,
+                request: Request<'_>,
+                out: &mut dyn Write,
+                progress: crate::dav::Progress<'_>,
+            ) -> RemoteResult<u16> {
+                let payload = if request.url == TOKEN {
+                    assert_eq!(request.method, "POST");
+                    let Body::Bytes(body) = request.body else {
+                        panic!("missing token exchange form");
+                    };
+                    assert_eq!(body, self.expected_body);
+                    assert!(!String::from_utf8_lossy(body).contains("client%5Fsecret"));
+                    serde_json::json!({
+                        "access_token": "mock-access-token",
+                        "expires_in": 3600,
+                        "scope": SCOPE,
+                    })
+                } else {
+                    assert_eq!(request.method, "GET");
+                    assert!(request.url.starts_with(&format!("{API}files/root?")));
+                    assert!(request.headers.iter().any(|(k, v)| {
+                        *k == "Authorization" && v == "Bearer mock-access-token"
+                    }));
+                    serde_json::json!({"id": "mock-root", "name": "My Drive", "mimeType": FOLDER})
+                };
+                self.requests.lock().push(request.url);
+                let data = serde_json::to_vec(&payload).unwrap();
+                out.write_all(&data)?;
+                assert!(progress(data.len() as u64));
+                Ok(200)
+            }
+        }
+
+        let auth = GoogleAuth::begin("example.apps.googleusercontent.com", "").unwrap();
+        let mock = Arc::new(Mock {
+            expected_body: form(&[
+                ("client_id", &auth.client_id),
+                ("code", "test-code"),
+                ("code_verifier", &auth.verifier),
+                ("redirect_uri", &auth.redirect),
+                ("grant_type", "authorization_code"),
+            ]),
+            requests: Mutex::default(),
+        });
+        let mut callback = TcpStream::connect(auth.listener.local_addr().unwrap()).unwrap();
+        write!(
+            callback,
+            "GET /?state={}&code=test-code HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            auth.state
+        )
+        .unwrap();
+
+        let drive = auth.complete(mock.clone(), || false).unwrap();
+        assert!(drive.host().starts_with("drive-"));
+        assert_eq!(mock.requests.lock().len(), 2);
+    }
+
+    #[test]
     fn google_callback_rejects_wrong_state_and_duplicate_fields() {
         assert!(parse_callback("GET /?state=bad&code=secret HTTP/1.1\r\n\r\n", "good").is_none());
         assert!(
