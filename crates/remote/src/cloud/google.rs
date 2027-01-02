@@ -151,7 +151,7 @@ impl GoogleAuth {
                             MAX_JSON,
                         )?;
                         if status != 200 {
-                            return Err(failure(status));
+                            return Err(token_failure(status, &bytes));
                         }
                         let token: Token = parse(&bytes)?;
                         if !token.scope.split_whitespace().any(|s| s == SCOPE) {
@@ -177,6 +177,40 @@ impl GoogleAuth {
         Err(RemoteError::Timeout)
     }
 }
+/// OAuth failures are distinct from Drive API errors. Do not surface raw provider bodies:
+/// they may contain credentials or untrusted text.
+fn token_failure(status: u16, bytes: &[u8]) -> RemoteError {
+    #[derive(Deserialize)]
+    struct OAuthError {
+        error: String,
+        #[serde(default)]
+        error_description: String,
+    }
+    let body = serde_json::from_slice::<OAuthError>(bytes).ok();
+    let message = match body.as_ref().map(|b| b.error.as_str()) {
+        Some("invalid_request")
+            if body
+                .as_ref()
+                .is_some_and(|b| b.error_description == "client_secret is missing.") =>
+        {
+            "Google requires the Desktop OAuth client secret. Configure the credential and reconnect."
+        }
+        Some("invalid_client") => {
+            "Google rejected the Desktop OAuth credential. Check or replace it and reconnect."
+        }
+        Some("invalid_grant") => {
+            "Google rejected or expired the authorization code. Connect again."
+        }
+        Some("access_denied") => "Google denied access to the requested read-only scope.",
+        _ => {
+            return RemoteError::Server(format!(
+                "Google OAuth token exchange failed (HTTP {status})."
+            ));
+        }
+    };
+    RemoteError::Server(message.into())
+}
+
 /// Read a single bounded HTTP request. Never reflect the code/state back to the browser or logs.
 fn read_callback(socket: &mut TcpStream, state: &str) -> Option<RemoteResult<String>> {
     let mut buf = Vec::with_capacity(1024);
@@ -684,7 +718,7 @@ impl GoogleDrive {
 mod tests {
     use super::*;
     #[test]
-    fn google_desktop_pkce_exchanges_code_without_a_client_secret() {
+    fn google_desktop_pkce_exchanges_code_with_local_client_secret() {
         // Local callback and mock HTTPS exchange; no real user or provider credentials.
         struct Mock {
             expected_body: Vec<u8>,
@@ -703,7 +737,10 @@ mod tests {
                         panic!("missing token exchange form");
                     };
                     assert_eq!(body, self.expected_body);
-                    assert!(!String::from_utf8_lossy(body).contains("client%5Fsecret"));
+                    assert!(
+                        String::from_utf8_lossy(body)
+                            .contains("client%5Fsecret=mock%2Ddesktop%2Dsecret")
+                    );
                     serde_json::json!({
                         "access_token": "mock-access-token",
                         "expires_in": 3600,
@@ -725,7 +762,9 @@ mod tests {
             }
         }
 
-        let auth = GoogleAuth::begin("example.apps.googleusercontent.com", "").unwrap();
+        let auth =
+            GoogleAuth::begin("example.apps.googleusercontent.com", "mock-desktop-secret").unwrap();
+        assert!(!auth.authorization_url().contains("mock-desktop-secret"));
         let mock = Arc::new(Mock {
             expected_body: form(&[
                 ("client_id", &auth.client_id),
@@ -733,6 +772,7 @@ mod tests {
                 ("code_verifier", &auth.verifier),
                 ("redirect_uri", &auth.redirect),
                 ("grant_type", "authorization_code"),
+                ("client_secret", "mock-desktop-secret"),
             ]),
             requests: Mutex::default(),
         });
@@ -749,6 +789,23 @@ mod tests {
         assert_eq!(mock.requests.lock().len(), 2);
     }
 
+    #[test]
+    fn google_token_error_explains_missing_secret_without_exposing_response() {
+        let e = token_failure(
+            400,
+            br#"{"error":"invalid_request","error_description":"client_secret is missing."}"#,
+        );
+        assert!(e.to_string().contains("Desktop OAuth client secret"));
+        let e = token_failure(
+            400,
+            br#"{"error":"invalid_request","error_description":"private-token-abc"}"#,
+        );
+        assert!(
+            e.to_string()
+                .contains("Google OAuth token exchange failed (HTTP 400)")
+        );
+        assert!(!e.to_string().contains("private-token-abc"));
+    }
     #[test]
     fn google_callback_rejects_wrong_state_and_duplicate_fields() {
         assert!(parse_callback("GET /?state=bad&code=secret HTTP/1.1\r\n\r\n", "good").is_none());

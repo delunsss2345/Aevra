@@ -1142,9 +1142,9 @@ fn cloud_connect_dialog_validates_client_id_before_network(cx: &mut TestAppConte
     cx.simulate_keystrokes("escape");
 }
 
-/// The default Google connection opens a PKCE sign-in without asking for developer credentials.
+/// An unconfigured install asks for the Desktop credential, then opens a PKCE sign-in.
 #[gpui::test]
-fn google_cloud_dialog_opens_read_only_sign_in_with_one_click(cx: &mut TestAppContext) {
+fn google_cloud_dialog_configures_credential_then_opens_read_only_sign_in(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_remote(cx, fs, r"C:\o");
@@ -1157,7 +1157,13 @@ fn google_cloud_dialog_opens_read_only_sign_in_with_one_click(cx: &mut TestAppCo
         })
     });
     assert!(field_text(cx, "Desktop application client ID").is_none());
-    assert!(field_text(cx, "Client secret (optional)").is_none());
+    assert!(field_text(cx, "Desktop OAuth client secret").is_none());
+    press(cx, "Connect");
+    wait(cx, "Google credential prompt", &|cx| {
+        field_text(cx, "Desktop OAuth client secret").is_some()
+    });
+    assert!(cx.cx.opened_url().is_none());
+    type_in(cx, "Desktop OAuth client secret", "mock-desktop-secret");
     press(cx, "Connect");
     wait(cx, "Google sign-in URL", &|cx| cx.cx.opened_url().is_some());
     let encoded = cx.cx.opened_url().unwrap();
@@ -1172,6 +1178,7 @@ fn google_cloud_dialog_opens_read_only_sign_in_with_one_click(cx: &mut TestAppCo
     assert!(url.contains("code_challenge_method=S256"));
     assert!(url.contains("state="));
     assert!(!url.contains("client_secret"));
+    assert!(!url.contains("mock-desktop-secret"));
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
         Some(PathBuf::from(r"C:\o"))

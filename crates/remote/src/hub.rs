@@ -184,6 +184,32 @@ impl Remotes {
         );
         Ok(url)
     }
+    /// Desktop OAuth application credentials are separate from account tokens or drive locations.
+    fn google_client_credential(client_id: &str) -> RemoteUrl {
+        RemoteUrl {
+            scheme: Scheme::GoogleDrive,
+            user: Some(client_id.to_owned()),
+            host: "oauth2.googleapis.com".into(),
+            port: 443,
+            path: "/".into(),
+        }
+    }
+    /// Reads only the app credential from the platform vault, never a user's access token.
+    pub fn google_client_secret(&self, client_id: &str) -> Option<String> {
+        self.secrets
+            .load(&Self::google_client_credential(client_id))
+    }
+    /// Explicitly remembered after a successful Google authorization.
+    pub fn remember_google_client_secret(&self, client_id: &str, secret: &str) {
+        self.secrets
+            .save(&Self::google_client_credential(client_id), secret);
+    }
+    /// Remove only the local app credential. Existing user authorizations are unaffected.
+    pub fn forget_google_client_secret(&self, client_id: &str) {
+        self.secrets
+            .forget(&Self::google_client_credential(client_id));
+    }
+
     /// Prepare the Google OAuth desktop browser flow. No network until the user grants access.
     pub fn begin_google(
         &self,

@@ -203,6 +203,7 @@ pub(crate) struct NetDialog {
     pending_redirect: Option<(String, String)>,
     cloud_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     cloud_code: Option<String>,
+    google_credentials: bool,
     _inputs: Vec<Subscription>,
 }
 
@@ -327,6 +328,7 @@ impl NetDialog {
             pending_redirect: None,
             cloud_cancel: None,
             cloud_code: None,
+            google_credentials: false,
             _inputs: inputs,
         }
     }
@@ -409,6 +411,11 @@ impl NetDialog {
         }
         if self.busy {
             return;
+        }
+        if self.protocol == Protocol::GoogleDrive || protocol == Protocol::GoogleDrive {
+            self.clear_password(cx);
+            self.remember = false;
+            self.google_credentials = false;
         }
         self.protocol = protocol;
         self.cloud_code = None;
@@ -607,6 +614,11 @@ impl NetDialog {
     /// listener started only for this sign-in. No polling or persistent token.
     fn submit_google(&mut self, cx: &mut Context<Self>) {
         use std::sync::atomic::{AtomicBool, Ordering};
+        let typed_secret = self
+            .google_credentials
+            .then(|| self.password.read(cx).text().trim().to_owned())
+            .filter(|s| !s.is_empty());
+        let remember = self.remember;
         self.clear_password(cx);
         let expected = match &self.kind {
             NetDialogKind::RemoteLogin { url, .. } => RemoteUrl::from_path(url).map(|u| u.host),
@@ -620,16 +632,21 @@ impl NetDialog {
         cx.notify();
         let remotes = Arc::clone(&self.remotes);
         let start = crate::ask::on_thread("google-auth-prepare", move || {
-            remotes.begin_google(AEVRA_GOOGLE_CLIENT_ID, "")
+            let secret = typed_secret.as_ref().cloned().or_else(|| remotes.google_client_secret(AEVRA_GOOGLE_CLIENT_ID))
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| RemoteError::Server("Google requires the Desktop OAuth client secret. Enter it once, then optionally remember it on this device.".into()))?;
+            let auth = remotes.begin_google(AEVRA_GOOGLE_CLIENT_ID, &secret)?;
+            Ok::<_, RemoteError>((auth, typed_secret.filter(|_| remember)))
         });
         let remotes = Arc::clone(&self.remotes);
         cx.spawn(async move |this, cx| {
-            let auth = match start.await {
+            let (auth, remember_secret) = match start.await {
                 Some(Ok(auth)) => auth,
                 result => {
                     let _ = this.update(cx, |this, cx| {
                         this.busy = false;
                         this.cloud_cancel = None;
+                        this.google_credentials = true;
                         this.error = Some(
                             result
                                 .and_then(Result::err)
@@ -653,9 +670,16 @@ impl NetDialog {
             }
             let cancelled = Arc::clone(&flag);
             let connected = crate::ask::on_thread("google-auth-callback", move || {
-                remotes.connect_google(auth, expected.as_deref(), || {
+                let result = remotes.connect_google(auth, expected.as_deref(), || {
                     cancelled.load(Ordering::Acquire)
-                })
+                });
+                if result.is_ok()
+                    && !cancelled.load(Ordering::Acquire)
+                    && let Some(secret) = remember_secret
+                {
+                    remotes.remember_google_client_secret(AEVRA_GOOGLE_CLIENT_ID, &secret);
+                }
+                result
             });
             let result = connected.await;
             if flag.load(Ordering::Acquire) {
@@ -674,6 +698,7 @@ impl NetDialog {
                         save,
                     }),
                     other => {
+                        this.google_credentials = true;
                         this.error = Some(
                             other
                                 .and_then(Result::err)
@@ -1538,7 +1563,49 @@ impl NetDialog {
                     crate::components::Link::new("google-privacy", "Privacy policy")
                         .key_stop()
                         .on_click(|_, _, cx| cx.open_url("https://aevra.me/privacy.html")),
-                );
+
+                )
+                .when(!self.google_credentials && !self.busy, |d| {
+                    d.child(crate::components::Link::new("google-configure", "Configure Desktop OAuth credential")
+                        .key_stop()
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.google_credentials = true;
+                            cx.notify();
+                        })))
+                })
+                .when(self.google_credentials && !self.busy, |d| {
+                    let this = cx.entity().downgrade();
+                    d.child(labeled("Desktop OAuth client secret", field(&self.password, window, cx)))
+                        .child(crate::components::Checkbox::new("google-remember", "Remember app credential on this device", self.remember)
+                            .key_stop()
+                            .on_toggle(move |want, _, cx| {
+                                let _ = this.update(cx, |this, cx| {
+                                    this.remember = want;
+                                    cx.notify();
+                                });
+                            }))
+                        .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle())
+                            .child("Use the credential from the Aevra Desktop OAuth client in Google Cloud. It is never sent to Aevra servers. A remembered credential stays in the system credential vault, not the settings file."))
+                        .child(crate::components::Link::new("google-forget", "Forget saved app credential")
+                            .key_stop()
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.clear_password(cx);
+                                this.remember = false;
+                                let remotes = Arc::clone(&this.remotes);
+                                let forgotten = crate::ask::on_thread("google-forget-credential", move || {
+                                    remotes.forget_google_client_secret(AEVRA_GOOGLE_CLIENT_ID);
+                                });
+                                this.busy = true;
+                                cx.spawn(async move |this, cx| {
+                                    let _ = forgotten.await;
+                                    let _ = this.update(cx, |this, cx| {
+                                        this.busy = false;
+                                        cx.notify();
+                                    });
+                                }).detach();
+                                cx.notify();
+                            })))
+                });
         }
 
         if self.protocol == Protocol::OneDrive {
