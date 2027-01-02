@@ -518,6 +518,22 @@
             </p>
           </div>
         </div>
+        <div class="shell metrics" id="raw-performance" style="padding-block-start:0">
+          <div>
+            <h2>Smaller RAW thumbnails,<br />less decoding.</h2>
+            <p>In the experimental RAW optimization, Aevra selects the smallest suitable embedded JPEG for a thumbnail instead of decoding the largest preview. Full-size Quick Look still uses the larger preview.</p>
+            <div class="sources"><a href="https://github.com/delunsss2345/Aevra/actions/runs/53264955949">Windows benchmark <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right" /></svg></a></div>
+          </div>
+          <div class="chart">
+            <h3>1,000 RAW thumbnails · 192 px</h3>
+            <div>Previous decoder <b>235.75 s</b></div>
+            <meter min="0" max="240" value="235.752">235.75 seconds</meter>
+            <div>Size-aware decoder <b>2.11 s</b></div>
+            <meter min="0" max="240" value="2.111">2.11 seconds</meter>
+            <div>Peak extra heap during decode <b>4.04 → 1.02 MiB</b></div>
+            <p>About 112× faster in this specific decoder benchmark, not overall app speed. Windows CI, median of three runs, 1,000 synthetic TIFF/NEF-like files with embedded 320×240 and 4000×3000 JPEGs, warm file cache, unoptimized Rust test profile. At 384 px: 238.02 → 236.50 s (essentially unchanged). Real camera files, whole-app scrolling, and HEIC are not covered. This optimization is in private previews, not the current public installer.</p>
+          </div>
+        </div>
       </section>
       <section class="download shell" id="download">
         <div class="download-intro">
@@ -625,6 +641,7 @@
         ><a href="assets/LICENSE.txt">License</a
         ><a href="https://github.com/delunsss2345/Aevra/blob/main/NOTICE">Notices</a
         ><a href="assets/lucide-license.txt">Icons</a><a href="assets/manrope-license.txt">Font</a>
+        <a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a>
       </div>
       <p>
         Independent open-source project, based on <a href="https://github.com/Koimsurai/Arke">Arke</a>. Not
