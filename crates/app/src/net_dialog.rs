@@ -1043,6 +1043,12 @@ impl NetDialog {
         self.remote_url(cx)
     }
 
+    /// Actual client ID value, excluding the accessibility placeholder.
+    #[cfg(test)]
+    pub(crate) fn google_client_for_test(&self, cx: &App) -> String {
+        self.google_client.read(cx).committed_text()
+    }
+
     /// What the Password field holds, for tests (the field itself is masked).
     #[cfg(test)]
     pub(crate) fn password_for_test(&self, cx: &App) -> String {

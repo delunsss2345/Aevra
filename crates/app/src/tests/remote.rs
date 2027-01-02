@@ -1277,7 +1277,12 @@ fn google_cloud_dialog_uses_optional_custom_client_id(cx: &mut TestAppContext) {
     press(cx, "Configure Desktop OAuth credential");
     assert_eq!(
         field_text(cx, "Desktop application client ID").as_deref(),
-        Some("")
+        Some("Optional — Aevra's client ID")
+    );
+    assert!(
+        dialog
+            .update(cx, |d, cx| d.google_client_for_test(cx))
+            .is_empty()
     );
     assert!(
         Screen::read(cx)
@@ -1307,6 +1312,10 @@ fn google_cloud_dialog_uses_optional_custom_client_id(cx: &mut TestAppContext) {
     );
     let client_id = "1234-aevra-test.apps.googleusercontent.com";
     type_in(cx, "Desktop application client ID", client_id);
+    assert_eq!(
+        dialog.update(cx, |d, cx| d.google_client_for_test(cx)),
+        client_id
+    );
     assert!(
         dialog
             .update(cx, |d, cx| d.password_for_test(cx))
