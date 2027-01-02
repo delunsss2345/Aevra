@@ -1,20 +1,107 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f8fc"><meta name="description" content="Use Aevra as the default folder and drive opener on Windows, and safely restore the previous file manager."><title>Set Aevra as default · Aevra</title><link rel="canonical" href="https://aevra.me/default-file-manager.html"><link rel="icon" href="assets/aevra-mark.svg" type="image/svg+xml"><style>
-:root{color:#192d43;background:#f5f8fc;font:16px/1.65 "Segoe UI",system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0}a{color:#195ca9;text-underline-offset:3px}a:focus-visible{outline:3px solid #2172d1;outline-offset:4px}
-.wrap{max-width:920px;margin:auto;padding:0 24px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:22px 0;border-bottom:1px solid #dce6ef}
-.brand{display:flex;align-items:center;gap:10px;color:#192d43;font-size:20px;font-weight:700;text-decoration:none}.brand img{width:36px;height:36px}.top nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
-main{margin:42px 0 48px;padding:clamp(24px,5vw,52px);background:white;border:1px solid #dce6ef;border-radius:20px;box-shadow:0 12px 44px #173c6210}
-.eyebrow{color:#526376;letter-spacing:.08em;text-transform:uppercase;font-size:12px;font-weight:700;margin:0 0 8px}h1{font-size:clamp(32px,6vw,52px);line-height:1.12;margin:0 0 8px;letter-spacing:-.045em}h2{font-size:22px;line-height:1.25;margin:32px 0 12px;letter-spacing:-.025em}p,li{color:#46586c}p{margin:0 0 15px}li+li{margin-top:8px}.date{font-size:14px;color:#657589;margin-bottom:26px}.callout{padding:16px 18px;background:#f0f6fd;border:1px solid #d9e8f6;border-radius:12px;margin:16px 0;color:#344c66}code{font-size:.89em;overflow-wrap:anywhere}footer{display:flex;gap:18px;flex-wrap:wrap;padding:0 0 32px;font-size:14px;color:#657589}@media(max-width:560px){.wrap{padding:0 14px}.top{flex-wrap:wrap}.top nav{gap:12px}main{margin-top:20px;border-radius:16px}}
-.breadcrumb{display:flex;gap:8px;flex-wrap:wrap;margin:21px 0}.breadcrumb span{background:#edf3fa;border:1px solid #d8e5f3;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:650}.steps{list-style:none;padding:0;counter-reset:step}.steps li{counter-increment:step;display:grid;grid-template-columns:34px 1fr;gap:13px;align-items:start;padding:14px 0;border-bottom:1px solid #e2eaf3}.steps li:before{content:counter(step);background:#e5eef9;color:#25598b;border-radius:50%;display:grid;place-items:center;width:34px;height:34px;font-weight:700}.steps strong{display:block;color:#192d43;margin-bottom:3px}.steps p{margin:0}.settings-card{border:1px solid #d5e1ed;border-radius:13px;padding:16px;display:flex;gap:14px;justify-content:space-between;align-items:center;background:#fafcfe}.settings-card strong{display:block}.settings-card small{color:#526376;display:block}.mock-button{background:#fff;border:1px solid #9fb8d2;border-radius:7px;padding:7px 13px;color:#1d598f;font-weight:650;white-space:nowrap}.caption{font-size:12px;margin-top:8px}.lang{display:flex;gap:16px;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#edf3fa;border-radius:8px;color:#192d43} .notice{border-left:3px solid #195ca9;padding-left:14px} @media(max-width:560px){.settings-card{align-items:flex-start;flex-direction:column}}</style></head>
-<body><div class="wrap"><header class="top"><a class="brand" href="./"><img src="assets/aevra-mark.svg" alt="">Aevra</a><nav><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></header>
-<main><p class="eyebrow">Aevra / Windows guide</p><h1>Make Aevra your default folder opener.</h1><p>Open ordinary folders and drives in Aevra with a reversible, per-user setting. No administrator access or manual registry edits are required.</p><div class="lang"><a href="#english">English</a><a href="#vietnamese">Tiếng Việt</a></div>
-<section id="english"><h2>Set it up in three steps</h2>
-<ol class="steps"><li><div><strong>Install Aevra using the Setup EXE.</strong><p>Download a supported installer from the <a href="https://github.com/delunsss2345/Aevra/releases">official Releases page</a>. The portable or extracted EXE does not enable this integration.</p></div></li><li><div><strong>Open Settings → Integration.</strong><p>Launch Aevra and click the gear icon on the lower-left of its sidebar. Choose Integration in Settings.</p></div></li><li><div><strong>Click Make default.</strong><p>Find “Open folders in Aevra” and choose “Make default”. The status should say Aevra is registered for your current Windows account. Try opening a normal folder or drive from the desktop or File Explorer.</p></div></li></ol>
-<div class="breadcrumb"><span>Settings</span> → <span>Integration</span> → <span>Make default</span></div><div class="settings-card" aria-label="Illustration of the setting"><div><strong>Open folders in Aevra</strong><small>Use Aevra for default folder and drive opens.</small></div><span class="mock-button">Make default</span></div><p class="caption">Illustration of the setting; actual layout varies by build.</p>
-<h2>What changes, and what stays with Windows</h2><ul><li>Ordinary default directory and drive opening actions can use Aevra for the current user.</li><li>Win+E, explicit File Explorer commands, virtual system folders, and other programs’ Open/Save dialogs still use Windows. This does not replace the Windows shell.</li><li>Aevra saves a backup of the previous folder and drive associations before changing them. Existing registrations without a backup are not overwritten.</li></ul>
-<h2>Restore the previous file manager</h2><p>In Aevra, open <strong>Settings → Integration → Restore previous</strong>. Restore before moving or deleting the installed executable, or before installing another version if requested.</p><div class="settings-card"><div><strong>Open folders in Aevra</strong><small>Aevra is registered for this user account.</small></div><span class="mock-button">Restore previous</span></div>
-<p>If the settings window is unavailable, close Aevra, open PowerShell in the installed application's folder and run:</p><pre><code>.\Aevra.exe --aevra-restore-folders</code></pre><p>Do not delete the integration backup or edit Windows registry values manually. If restoration fails, keep the installation in place and report the error.</p>
-<h2>Can’t see Aevra in Installed apps?</h2><p>Some preview installers do not register an entry in Windows Settings → Apps → Installed apps or create a Start menu shortcut. You can still launch <code>Aevra.exe</code> from the installation folder and use the integration setting. To uninstall, restore the previous folder opener first and run <code>Uninstall-Aevra.exe</code> in that folder. The uninstaller also attempts safe restoration before removing the executable.</p></section>
-<section lang="vi" id="vietnamese"><h2>Hướng dẫn tiếng Việt</h2><ol class="steps"><li><div><strong>Cài Aevra bằng file Setup EXE.</strong><p>Bản portable không bật được tùy chọn tích hợp này.</p></div></li><li><div><strong>Mở Settings → Integration (Tích hợp).</strong><p>Bấm biểu tượng bánh răng ở góc dưới bên trái sidebar.</p></div></li><li><div><strong>Chọn Make default (Đặt mặc định).</strong><p>Ở mục mở thư mục bằng Aevra. Sau đó thử mở thư mục hoặc ổ đĩa thông thường.</p></div></li></ol><p class="notice">Win+E và hộp thoại chọn/lưu file của ứng dụng khác vẫn dùng Windows. Aevra không thay thế toàn bộ Windows Explorer.</p><h2>Đổi lại File Explorer</h2><p>Chọn Settings → Integration → Restore previous (Khôi phục) trước khi gỡ hoặc di chuyển app. Nếu không mở được Settings, chạy lệnh PowerShell phía trên ngay trong thư mục cài Aevra.</p><p>Nếu bản preview chưa xuất hiện trong Installed apps, chạy <code>Uninstall-Aevra.exe</code> ở thư mục đã chọn khi cài, thay vì xóa app thủ công.</p></section>
-<p><a href="https://github.com/delunsss2345/Aevra/issues">Report a problem</a> · <a href="./#download">Back to downloads</a></p>
-</main><footer><span>Aevra · independent open-source project</span><a href="./">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></footer></div></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f8fc"><meta name="description" content="Use Aevra as the default folder and drive opener on Windows, and safely restore the previous file manager."><title>Set Aevra as default · Aevra</title><link rel="canonical" href="https://aevra.me/default-file-manager.html"><link rel="icon" href="assets/aevra-mark.svg" type="image/svg+xml"><style>@font-face{font-family:Manrope;src:url(assets/manrope.woff);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.65 'Segoe UI',system-ui,sans-serif;color:#152941;background:#fff}
+a{color:#155da3;text-underline-offset:4px}
+header,footer,.brand,nav,.row,.bar{display:flex;align-items:center;gap:20px}
+header,footer{max-width:1140px;width:90%;margin:auto;justify-content:space-between;font-size:14px;flex-wrap:wrap;padding:20px 0}
+header a,footer a{text-decoration:none;color:inherit}
+a:hover{text-decoration:underline}
+.brand{font:700 22px Manrope,sans-serif;letter-spacing:-1px;gap:9px}
+nav{gap:4px;background:#edf3fa;padding:4px;border-radius:24px;font-weight:600}
+nav a{padding:5px 14px;border-radius:20px}
+body:not(:has(#vietnamese:target)) nav a:first-child,body:has(#vietnamese:target) nav a:last-child{background:white;box-shadow:0 1px 5px #21497224}
+#vietnamese:not(:target),body:has(#vietnamese:target) #english{display:none}
+main{scroll-margin-top:100px}
+.hero{width:min(95%,1380px);margin:auto;border-radius:28px;background:linear-gradient(180deg,#f4faffed,#eff8ffc9 50%,#ebf8ff12 92%),url(assets/meadow.webp) center 70%/cover;text-align:center;padding:52px 18px 94px}
+h1,h2,h3{font:700 30px/1.22 Manrope,'Segoe UI',sans-serif;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(35px,5vw,66px);max-width:900px;margin:13px auto 18px;line-height:1.09;letter-spacing:-.055em}
+.hero p{max-width:590px;margin:auto;color:#193049;text-shadow:0 1px 5px white;text-wrap:balance}
+.label{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:#245a8d;font-weight:700}
+article{width:min(90%,800px);margin:54px auto 84px}
+ol{list-style:none;padding:0;margin:0}
+li{padding:0 0 46px 68px;position:relative}
+li:before{content:attr(data-n);position:absolute;left:0;top:-2px;background:#e3f0ff;border-radius:50%;color:#175489;font-weight:650;width:44px;line-height:44px;text-align:center}
+li:not(:last-child):after{content:'';position:absolute;left:21px;top:54px;bottom:12px;width:1px;background:#dce7f1}
+p{color:#455a70;margin:12px 0 16px}
+strong,summary{color:#172e48}
+details{border-bottom:1px solid #dde6ee;padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+summary::marker{color:#4781b9}
+img{max-width:100%;display:block}
+article img{border-radius:12px;border:1px solid #21375917}
+.row{justify-content:space-between;gap:34px}
+.menu{position:relative;flex:0 0 240px}
+.menu:after{pointer-events:none;content:'';position:absolute;inset:29% 4% 42% 4%;border-radius:8px;box-shadow:0 0 0 2px #2568bb,0 0 0 4px #ffffffab}
+figure{margin:22px 0 0}
+figcaption{font-size:15px;margin-top:10px;color:#465f78}
+.bar{background:#f0f6fb;justify-content:space-between;border-radius:14px;padding:18px 22px;font-size:15px}
+.bar b,button{font:600 14px 'Segoe UI',sans-serif;white-space:nowrap;border-radius:8px;padding:9px 15px;background:white;border:1px solid #c7d7e6}
+button{cursor:pointer;color:#154f88}
+button:hover{background:#e4efff}
+section{border-top:1px solid #dbe5ee;padding-top:38px;margin-bottom:38px}
+section h2{margin-bottom:12px}
+code{font-size:.91em;overflow-wrap:anywhere}
+footer{border-top:1px solid #dde6ee;justify-content:start;color:#456078}
+footer a:first-child{margin-right:auto}
+@media(prefers-reduced-motion:no-preference){main{animation:arrive .4s ease-out}@keyframes arrive{from{opacity:.4;transform:translateY(6px)}}}
+@media(max-width:680px){body{font-size:16px}header,footer{gap:10px;font-size:13px}nav a{padding:5px 9px}.hero{padding:36px 14px 66px;border-radius:18px}h2{font-size:24px}li{padding:0 0 36px}li:before{width:32px;line-height:32px;top:0}li h2{padding:2px 0 0 43px;min-height:34px}li:after{display:none}.row{display:block}.menu{max-width:260px}.bar{flex-wrap:wrap;padding:14px;gap:10px}article{margin:36px auto}.brand{font-size:19px}}
+</style></head><body><header><a class="brand" href="./"><img width="32" height="32" src="assets/aevra-mark.svg" alt="">Aevra</a><nav aria-label="Language"><a href="#english">English</a><a href="#vietnamese" lang="vi">Tiếng Việt</a></nav></header><main lang="en" id="english">
+<div class="hero"><span class="label">Windows guide</span>
+<h1>Open folders in Aevra by default</h1>
+<p>Double-click a folder or drive to open it in Aevra. This only affects your Windows account, and you can switch back anytime.</p></div>
+<article><ol>
+<li data-n="1"><h2>Install Aevra</h2>
+<p>Download the <strong>Setup EXE</strong> from <a href="https://github.com/delunsss2345/Aevra/releases">GitHub Releases</a> and run the installer. If you already installed Aevra this way, skip to step 2.</p>
+<details><summary>How do I know if I’m using portable mode?</summary>
+<p>Check <strong>Settings → General</strong>. If you see “Portable mode” as shown below, this copy can’t change folder defaults. Close it and launch the copy installed with Setup.</p>
+<a href="assets/guide/portable.webp"><img src="assets/guide/portable.webp" alt="General — Portable mode"></a></details></li>
+<li data-n="2"><div class="row"><div><h2>Open Integration</h2><p>In Aevra, click the sliders at the bottom left to open <strong>Settings</strong>. Choose <strong>Integration</strong> just below Keyboard shortcuts.</p></div><div class="menu"><img src="assets/guide/settings.webp" alt="Settings → Integration"></div></div></li>
+<li data-n="3"><h2>Choose Make default</h2>
+<p>Under <strong>Windows</strong>, find the first row and select <strong>Make default</strong>. Aevra saves your previous settings before making the change.</p>
+<div class="bar"><strong>Open folders in Aevra</strong><b>Make default</b></div>
+<figure><a href="assets/guide/registered.webp"><img src="assets/guide/registered.webp" alt="Integration → Open folders in Aevra → Restore previous"></a>
+<figcaption>Already see <strong>Restore previous</strong>? You’re done. Double-click a folder on your desktop to check.</figcaption></figure></li></ol>
+<section><h2>Switch back</h2>
+<p>Go to <strong>Settings → Integration → Restore previous</strong>. Do this before moving or uninstalling Aevra.</p>
+<details><summary>I can’t open Settings</summary>
+<p>Close Aevra. Open PowerShell in the Aevra installation folder and run this command.</p>
+<div class="bar"><code>.\Aevra.exe --aevra-restore-folders</code><button hidden>Copy</button></div>
+<p>If this fails, keep the installation and backup intact and <a href="https://github.com/delunsss2345/Aevra/issues">report the error</a>. Avoid manual registry edits.</p></details>
+<details><summary>Why does Win + E still open File Explorer?</summary>
+<p>Only ordinary folder and drive opens change. Windows still handles Win + E, explicit Explorer commands, virtual system folders and Open or Save dialogs in other apps.</p></details>
+<details><summary>Aevra is missing from Installed apps</summary>
+<p>Some previews skip this entry and the Start menu shortcut. Launch <code>Aevra.exe</code> from the installation folder. To uninstall, restore the previous setting first, then run <code>Uninstall-Aevra.exe</code> in that folder.</p></details></section>
+<a href="./#download">← Back to downloads</a></article></main><main lang="vi" id="vietnamese">
+<div class="hero"><span class="label">Hướng dẫn cho Windows</span>
+<h1>Đặt Aevra làm ứng dụng mở thư mục mặc định</h1>
+<p>Nhấp đúp vào thư mục hoặc ổ đĩa để mở bằng Aevra. Thay đổi chỉ áp dụng cho tài khoản Windows của bạn và có thể hoàn tác bất cứ lúc nào.</p></div>
+<article><ol>
+<li data-n="1"><h2>Cài đặt Aevra</h2>
+<p>Tải <strong>Setup EXE</strong> từ <a href="https://github.com/delunsss2345/Aevra/releases">GitHub Releases</a> rồi chạy bộ cài. Nếu đã cài bằng cách này, bạn có thể chuyển sang bước 2.</p>
+<details><summary>Làm sao biết mình đang dùng bản Portable?</summary>
+<p>Mở <strong>Settings → General</strong>. Nếu có dòng “Portable mode” như bên dưới, bản này không thể đổi ứng dụng mở thư mục. Hãy đóng bản Portable và mở bản đã cài bằng Setup.</p>
+<a href="assets/guide/portable.webp"><img src="assets/guide/portable.webp" alt="General — Portable mode"></a></details></li>
+<li data-n="2"><div class="row"><div><h2>Mở mục Integration</h2><p>Trong Aevra, bấm biểu tượng thanh trượt ở góc dưới bên trái để mở <strong>Settings</strong>. Chọn <strong>Integration</strong> ngay dưới Keyboard shortcuts.</p></div><div class="menu"><img src="assets/guide/settings.webp" alt="Settings → Integration"></div></div></li>
+<li data-n="3"><h2>Chọn Make default</h2>
+<p>Trong phần <strong>Windows</strong>, tìm dòng đầu tiên và bấm <strong>Make default</strong>. Aevra sẽ sao lưu thiết lập cũ trước khi thay đổi.</p>
+<div class="bar"><strong>Open folders in Aevra</strong><b>Make default</b></div>
+<figure><a href="assets/guide/registered.webp"><img src="assets/guide/registered.webp" alt="Integration → Open folders in Aevra → Restore previous"></a>
+<figcaption>Nếu thấy <strong>Restore previous</strong> như trong ảnh, bạn đã đặt mặc định thành công. Nhấp đúp vào một thư mục trên màn hình desktop để kiểm tra.</figcaption></figure></li></ol>
+<section><h2>Khôi phục ứng dụng trước đó</h2>
+<p>Vào <strong>Settings → Integration → Restore previous</strong>. Hãy thực hiện bước này trước khi di chuyển hoặc gỡ Aevra.</p>
+<details><summary>Không mở được Settings</summary>
+<p>Đóng Aevra. Mở PowerShell trong thư mục cài đặt Aevra rồi chạy lệnh sau.</p>
+<div class="bar"><code>.\Aevra.exe --aevra-restore-folders</code><button hidden>Sao chép</button></div>
+<p>Nếu gặp lỗi, giữ nguyên thư mục cài đặt cùng bản sao lưu và <a href="https://github.com/delunsss2345/Aevra/issues">báo lỗi</a>. Không chỉnh Registry thủ công.</p></details>
+<details><summary>Vì sao Win + E vẫn mở File Explorer?</summary>
+<p>Aevra chỉ thay đổi cách mở thư mục và ổ đĩa thông thường. Windows vẫn xử lý Win + E, lệnh gọi trực tiếp Explorer, thư mục hệ thống ảo và hộp thoại mở hoặc lưu tệp của ứng dụng khác.</p></details>
+<details><summary>Không thấy Aevra trong Installed apps</summary>
+<p>Một số bản thử nghiệm không tạo mục này hoặc lối tắt trong Start. Mở <code>Aevra.exe</code> từ thư mục cài đặt. Để gỡ, hãy khôi phục thiết lập cũ rồi chạy <code>Uninstall-Aevra.exe</code> trong cùng thư mục.</p></details></section>
+<a href="./#download">← Quay lại trang tải xuống</a></article></main><footer><a href="./">Aevra</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/delunsss2345/Aevra/issues">GitHub Issues</a></footer>
+<script>if(navigator.clipboard)document.querySelectorAll('button').forEach(b=>{
+b.hidden=false
+const label=b.textContent
+b.onclick=async()=>{const code=b.previousElementSibling
+try{await navigator.clipboard.writeText(code.textContent);b.textContent=label==='Copy'?'Copied':'Đã chép';setTimeout(()=>b.textContent=label,1800)}
+catch{getSelection().selectAllChildren(code);b.textContent='Ctrl + C'}}
+})</script></body></html>
