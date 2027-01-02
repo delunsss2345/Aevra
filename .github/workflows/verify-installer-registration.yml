@@ -29,6 +29,7 @@ jobs:
           Copy-Item .github/workflows/verify-cloud-raw-preview.yml package/source/
           Copy-Item crates/app/assets/brand/arke.ico package/source/Aevra.ico
           Copy-Item tools/aevra-release/Aevra-Setup-registered.nsi package/source/Aevra-Setup.nsi
+          'Verification package built from Preview22 artifact 53270321443; no private artwork.' | Set-Content package/source/BUILD.txt
           'Paper icon notices are included in the code repository.' | Set-Content package/source/PAPER-NOTICE.md
           'Paper 2 icon notices are included in the code repository.' | Set-Content package/source/PAPER2-NOTICE.md
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
