@@ -16,6 +16,7 @@ jobs:
           run-id: 53245266028
           artifact-ids: 18445071100
           path: out
+          merge-multiple: true
       - name: Check previous optimized binary hash
         shell: pwsh
         run: |
