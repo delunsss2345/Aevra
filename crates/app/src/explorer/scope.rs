@@ -1473,7 +1473,7 @@ impl Explorer {
             }
         };
         let status = div()
-            .min_h(theme::s_24())
+            .min_h(theme::s_16())
             .flex()
             .items_center()
             .gap(theme::s_8())
@@ -1503,17 +1503,18 @@ impl Explorer {
             ));
         let panel = div()
             .id("search-panel")
+            .debug_selector(|| "search-panel".to_owned())
             .key_context(PANEL_CONTEXT)
             .track_focus(&self.panel.focus)
             .a11y(gpui::Role::Group, t!("search.panel"))
             .relative()
             // At least as wide as the box above it, so the two line up.
             .w(panel_width(box_width))
-            .p(theme::s_16())
+            .p(theme::s_12())
             .flex()
             .flex_col()
             // Sections apart, their parts close: everything on one left edge.
-            .gap(theme::s_16())
+            .gap(theme::s_8())
             // No border: GPUI draws it over the children, through an open filter menu.
             .rounded(theme::r_12())
             .bg(theme::overlay())
@@ -1529,7 +1530,7 @@ impl Explorer {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(theme::s_8())
+                    .gap(theme::s_4())
                     .child(panel_heading(t!("scope.section"), None))
                     .child(
                         crate::components::Segmented::new()

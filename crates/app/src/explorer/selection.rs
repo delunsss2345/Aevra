@@ -771,8 +771,8 @@ impl Explorer {
         if is_dir {
             self.navigate(path, NavKind::New, cx);
         } else if !self.quick_look.open && self.quick_look_file_at(ix) {
-            // Open pictures and PDFs in Aevra's existing Quick Look viewer. Its Open and Open with
-            // buttons still launch an external app, including for pictures it cannot decode.
+            // Open pictures, PDFs and Office files in Aevra's existing Quick Look viewer.
+            // Open and Open with still launch an external app, even if the preview fails.
             if self.current_cursor() != Some(ix) {
                 self.select_index(ix, cx);
             }
@@ -796,7 +796,10 @@ impl Explorer {
     /// Use the already-loaded entry, including the actual search hit rather than its display
     /// name. No filesystem access or image decoding on the UI thread.
     fn quick_look_file_at(&self, ix: usize) -> bool {
-        let quick = |entry: &Entry| matches!(file_kind(entry), FileKind::Image | FileKind::Pdf);
+        let quick = |entry: &Entry| {
+            matches!(file_kind(entry), FileKind::Image | FileKind::Pdf)
+                || arke_core::office::office_kind(&entry.name).is_some()
+        };
         if self.search.mode {
             self.search_hit(Some(ix))
                 .is_some_and(|hit| quick(&hit.entry))

@@ -580,7 +580,7 @@ impl Explorer {
         div()
             .flex()
             .flex_col()
-            .gap(theme::s_8())
+            .gap(theme::s_6())
             .child(super::scope::panel_heading(t!("filter.section"), clear))
             .child(
                 div()
@@ -588,7 +588,7 @@ impl Explorer {
                     .a11y(gpui::Role::Group, t!("filter.section"))
                     .flex()
                     .flex_wrap()
-                    .gap(theme::s_8())
+                    .gap(theme::s_6())
                     .children(buttons),
             )
             .child(self.contents_row(cursor == Some(PanelItem::Contents), cx))

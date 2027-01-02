@@ -1,0 +1,166 @@
+name: Aevra Office Quick Look and compact search verification
+on:
+  push:
+    branches: [verify/office-compact-search]
+permissions:
+  contents: read
+concurrency:
+  group: aevra-office-compact-search
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.18"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Office, search and activation regression tests
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $tests = @(
+            'opening_office_files_uses_read_only_quick_look',
+            'quick_look_previews_office_files',
+            'the_search_panel_shows_the_scope_keys',
+            'ctrl_k_searches_the_whole_computer',
+            'opening_an_image_in_either_click_mode_shows_the_picture',
+            'opening_a_pdf_in_either_click_mode_shows_native_quick_look',
+            'enter_on_an_image_opens_quick_look_with_external_open_available',
+            'single_click_mode_launches_a_file_once_per_run'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview18-test-logs
+          path: out/
+          if-no-files-found: warn
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.18"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Build optimized Windows x64 executable
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -lt 1) { throw "Precompiled shaders not found" }
+          $ok = @($shaders | Where-Object { @(Select-String -Path $_.FullName -Pattern '^const .*_BYTES:').Count -eq 16 })
+          if ($ok.Count -lt 1) { throw 'Expected 16 precompiled shader stages' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,docs/legal/THIRD_PARTY_LICENSES.md,docs/legal/THIRD_PARTY_NOTICES.md,docs/legal/TRADEMARK.md out/
+          $file = Get-Item out/Aevra.exe
+          "$($file.Length) bytes" | Tee-Object out/size.txt
+          "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
+          @(
+            'Preview 18: Office read-only Quick Look and compact search panel; unsigned portable test build.'
+            'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
+            'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
+            "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
+          ) | Set-Content out/README.txt
+      - name: Verify actual native startup selects or migrates each artwork
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "aevra-preview18-artwork"
+          $folder = Join-Path $root "sample"
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          [IO.File]::WriteAllText((Join-Path $folder 'sample.txt'), 'native artwork startup')
+          $cases = @(
+            @{ Name = 'fresh'; Config = $null; Expect = 'Aevra Paper 2 icon pack selected' },
+            @{ Name = 'legacy-original'; Config = '{"paper2_icons":false}'; Expect = 'Aevra original icon pack selected' },
+            @{ Name = 'legacy-paper2'; Config = '{"paper2_icons":true}'; Expect = 'Aevra Paper 2 icon pack selected' },
+            @{ Name = 'paper'; Config = '{"icon_artwork":"paper","paper2_icons":true}'; Expect = 'Aevra Paper icon pack selected' },
+            @{ Name = 'original'; Config = '{"icon_artwork":"original","paper2_icons":true}'; Expect = 'Aevra original icon pack selected' },
+            @{ Name = 'paper2'; Config = '{"icon_artwork":"paper2","paper2_icons":false}'; Expect = 'Aevra Paper 2 icon pack selected' }
+          )
+          $results = @()
+          foreach ($case in $cases) {
+            $dir = Join-Path $root $case.Name
+            $data = Join-Path $dir 'aevra-data'
+            New-Item -ItemType Directory -Force -Path $data | Out-Null
+            Copy-Item out/Aevra.exe (Join-Path $dir 'Aevra.exe')
+            if ($null -ne $case.Config) {
+              [IO.File]::WriteAllText((Join-Path $data 'settings.json'), $case.Config)
+            }
+            $report = Join-Path $dir 'startup.txt'
+            $p = Start-Process -FilePath (Join-Path $dir 'Aevra.exe') -ArgumentList @(('"' + $folder + '"'),'--bench','startup','--bench-out',('"' + $report + '"'),'--no-resident') -PassThru
+            if (!$p.WaitForExit(30000)) {
+              $p.Kill()
+              throw "Startup timed out: $($case.Name)"
+            }
+            if ($p.ExitCode -ne 0) { throw "Startup failed: $($case.Name), exit $($p.ExitCode)" }
+            $logs = @(Get-ChildItem $data -Recurse -File -Filter '*.log')
+            $log = "out/artwork-start-$($case.Name).log"
+            foreach ($file in $logs) { Get-Content $file.FullName | Add-Content $log }
+            if (!$logs -or !(Select-String -Path $log -SimpleMatch -Pattern $case.Expect)) {
+              throw "Wrong artwork at startup: $($case.Name), expected $($case.Expect)"
+            }
+            if (Test-Path $report) { Copy-Item $report "out/artwork-start-$($case.Name).txt" }
+            $results += [pscustomobject]@{ profile=$case.Name; choice=$case.Expect; exit=$p.ExitCode; benchmark=(Test-Path $report) }
+          }
+          $results | Export-Csv out/artwork-startup.csv -NoTypeInformation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview18-windows-x64
+          path: out/
+          if-no-files-found: warn
+
