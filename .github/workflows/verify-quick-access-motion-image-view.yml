@@ -16,8 +16,8 @@ jobs:
       ARKE_VERSION: "0.1.0-preview.15"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
-      CARGO_PROFILE_RELEASE_LTO: thin
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -28,7 +28,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
       - name: Locate Windows SDK shader compiler
         shell: pwsh
         run: |
@@ -53,14 +53,51 @@ jobs:
             'ui_code_uses_theme_tokens'
           )
           foreach ($test in $tests) {
-            cargo test --locked --release -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
+            cargo test --locked -p arke-app --lib $test -- --test-threads=1 *>&1 | Tee-Object "out/$test.log"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (!(Select-String "out/$test.log" -Pattern 'test result: ok. 1 passed; 0 failed')) { throw "Test not executed: $test" }
           }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview15-test-logs
+          path: out/
+          if-no-files-found: warn
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.15"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
       - name: Build optimized Windows x64 executable
         shell: pwsh
         run: |
           Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
           $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
           cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
