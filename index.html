@@ -15,7 +15,7 @@
 
     <link rel="preload" href="assets/manrope.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="assets/meadow.webp" as="image" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=cloud1" />
     <link rel="stylesheet" href="explorer.css" />
     <script defer src="script.js"></script>
     <script defer src="workspace.js"></script>
@@ -192,7 +192,7 @@
           ><img src="assets/aevra-mark.svg" width="38" height="38" alt="" />Aevra</a
         >
         <div class="links">
-          <a href="#experience">Try it</a><a href="#screenshots">Screenshots</a><a href="#performance">Performance</a><a href="#faq">FAQ</a
+          <a href="#experience">Try it</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#performance">Performance</a><a href="#faq">FAQ</a
           ><a href="https://github.com/delunsss2345/Aevra/releases/tag/v0.1.0-preview.16"
             >Release notes <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
           ></a>
@@ -360,7 +360,7 @@
         <div id="preview"></div>
         <div class="modalfoot">← → &nbsp; Browse &nbsp; · &nbsp; Esc &nbsp; Close</div>
       </dialog>
-      <section class="features shell">
+      <section id="features" class="features shell">
         <div>
           <h2>Find a file.</h2>
           <p>Try typing “lake” in the search box. The list narrows with each letter.</p>
@@ -382,6 +382,36 @@
             Open split view <svg class="ico" aria-hidden="true"><use href="#i-arrow-right" /></svg>
           </button>
         </div>
+      </section>
+
+      <section class="cloud shell" id="cloud-drives" aria-labelledby="cloud-title">
+        <div>
+          <span class="cloud-label">In development</span>
+          <h2 id="cloud-title">Cloud Drives</h2>
+          <p>Browse cloud files alongside your local folders in Aevra. Cloud connections aren’t in the public download yet.</p>
+        </div>
+        <ul>
+          <li>
+            <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+              <path fill="#0364b8" d="M5 17a11 11 0 0 1 21-3L16 20Z"/>
+              <path fill="#0078d4" d="M2 16q4-6 11-2l15 9-22-1Z"/>
+              <path fill="#1490df" d="M12 19l9-5a7 7 0 1 1 4 13Z"/>
+              <path fill="#28b9ed" d="M2 16l23 11H8a7 7 0 0 1-6-11Z"/>
+            </svg>
+            <span><strong>Microsoft OneDrive</strong><small>Read-only access in testing</small></span>
+          </li>
+          <li>
+            <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+              <path fill="#0f9d58" d="M1 21 11 4h10L6 29Z"/>
+              <path fill="#fbbc04" d="M11 4h10l10 17-5 8Z"/>
+              <path fill="#4285f4" d="M1 21h30l-5 8H6Z"/>
+              <path fill="#188038" d="M11 4h10l-5 8Z"/>
+              <path fill="#1967d2" d="M1 21h10l-5 8Z"/>
+              <path fill="#ea4335" d="M21 21h10l-5 8Z"/>
+            </svg>
+            <span><strong>Google Drive</strong><small>Planned</small></span>
+          </li>
+        </ul>
       </section>
       <section class="showcase shell" id="screenshots" aria-labelledby="showcase-title">
         <div class="showcase-heading">
