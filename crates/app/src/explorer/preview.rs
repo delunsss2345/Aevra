@@ -119,6 +119,66 @@ const FOLDER_ITEMS: usize = 500;
 /// Max archive preview entries
 const ARCHIVE_ITEMS: usize = 300;
 
+/// Extensions whose ordinary activation opens Aevra's native reader. Keep the list explicit:
+/// a file association for an executable, script launcher, media player, archive or unknown
+/// type must not change just because its first bytes happen to look like text. In particular,
+/// `ts` is also an MPEG transport stream; retain its ordinary association and Space preview.
+pub(super) fn native_text_activation(ext: &str) -> bool {
+    matches!(
+        ext,
+        "txt"
+            | "log"
+            | "csv"
+            | "tsv"
+            | "rst"
+            | "nfo"
+            | "md"
+            | "markdown"
+            | "puml"
+            | "plantuml"
+            | "json"
+            | "jsonc"
+            | "json5"
+            | "xml"
+            | "yaml"
+            | "yml"
+            | "toml"
+            | "ini"
+            | "cfg"
+            | "conf"
+            | "properties"
+            | "lock"
+            | "html"
+            | "htm"
+            | "css"
+            | "scss"
+            | "less"
+            | "rs"
+            | "go"
+            | "c"
+            | "h"
+            | "cc"
+            | "cpp"
+            | "hpp"
+            | "cs"
+            | "java"
+            | "kt"
+            | "jsx"
+            | "tsx"
+            | "vue"
+            | "svelte"
+            | "swift"
+            | "dart"
+            | "zig"
+            | "sql"
+            | "proto"
+            | "graphql"
+            | "xaml"
+            | "csproj"
+            | "sln"
+    )
+}
+
 /// One text preview line: the text and its highlight ranges (byte offsets within the line).
 pub(crate) struct CodeLine {
     pub(crate) text: SharedString,
@@ -1304,6 +1364,22 @@ mod code_tests {
             .map(|(r, t)| (&lines[1].text[r.clone()], *t))
             .collect();
         assert_eq!(second, [("y */", Token::Comment), ("let", Token::Keyword)]);
+    }
+
+    #[test]
+    fn native_text_activation_is_explicit() {
+        for ext in [
+            "txt", "json", "jsonc", "json5", "csv", "tsv", "log", "xml", "yaml", "yml", "toml",
+            "ini", "md", "puml", "html", "css", "rs", "go", "sql",
+        ] {
+            assert!(native_text_activation(ext), "{ext}");
+        }
+        for ext in [
+            "", "bin", "exe", "msi", "dll", "lnk", "url", "bat", "cmd", "ps1", "sh", "ts", "mp4",
+            "mp3", "zip", "rtf", "doc", "xls",
+        ] {
+            assert!(!native_text_activation(ext), "{ext}");
+        }
     }
 
     /// A long location wraps between folders, not inside a name.

@@ -661,6 +661,12 @@ impl Sidebar {
         };
         // A drive: what the number on the right is, as File Explorer's navigation pane tells.
         let space_tip = space.as_ref().map(|s| s.bytes);
+        let disconnect = (depth == 0
+            && !favorite
+            && matches!(&icon, TreeIcon::Place(Icon::Cloud))
+            && arke_core::remote::RemoteUrl::from_path(path)
+                .is_some_and(|u| u.scheme.is_cloud_drive()))
+        .then(|| format!("{}: {label}", t!("sidebar.disconnect_cloud")));
         let indent = tree_indent() * depth as f32;
         // A mapped drive that isn't connected (#1972): its icon has a cross, its name is dimmed, and
         // the words for it are in the tooltip and read out. Only a place can be one.
@@ -747,6 +753,19 @@ impl Sidebar {
                 .child(match renaming {
                     Some(input) => crate::place_names::rename_box(input),
                     None => tree_label(label, space).into_any_element(),
+                })
+                .when_some(disconnect, |d, label| {
+                    let target = Rc::clone(&shared);
+                    let tip = label.clone();
+                    d.child(IconButton::new("disconnect-cloud-drive", Icon::Power, label)
+                        .size(IconButtonSize::Compact)
+                        .quiet()
+                        .into_div()
+                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                            cx.stop_propagation();
+                            cx.emit(SidebarEvent::Action(SidebarAction::ForgetRemote(target.to_path_buf())));
+                        }))
+                        .tooltip_below(tip))
                 })
                 // A favorite's own row takes drops where it is drawn in the list
                 // (`Self::pin_list_row`), which knows its place there.

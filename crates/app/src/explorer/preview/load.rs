@@ -786,6 +786,12 @@ pub(super) fn load(
         return arke_core::thumbs::raw_photo(fs, path, IMAGE_SIDE)
             .map_or(PreviewData::Nothing, photo_data);
     }
+    // Native reader formats must not be handed to a registered Windows thumbnail handler.
+    // They already have a bounded cover read (including JSON source, valid or malformed),
+    // and a cloud location uses the same read-only range path rather than downloads/handlers.
+    if super::native_text_activation(entry.extension()) {
+        return load_text(fs, shell, path, entry, svg);
+    }
     if let Some(picture) = handler_picture(fs, shell, path, entry, kind) {
         return picture;
     }

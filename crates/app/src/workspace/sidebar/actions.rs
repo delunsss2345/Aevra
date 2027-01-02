@@ -153,12 +153,38 @@ impl Workspace {
     /// Removes a saved remote location, and its saved password unless another saved location
     /// uses the same account.
     fn forget_remote(&self, url: &Path, cx: &mut Context<Self>) {
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.forget_remote_place(url), cx);
-        });
         let Some(gone) = arke_core::remote::RemoteUrl::from_path(url) else {
             return;
         };
+        if gone.scheme.is_cloud_drive() {
+            // Invalidate the account session immediately, without forgetting the independent
+            // Desktop app credential or touching another account's token.
+            self.services.remotes.disconnect(&gone);
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(
+                    |st| {
+                        let locations: Vec<_> = st
+                            .remote_places
+                            .iter()
+                            .filter(|p| on_drive(&p.url, url))
+                            .map(|p| p.url.clone())
+                            .collect();
+                        for path in locations {
+                            st.forget_remote_place(&path);
+                        }
+                    },
+                    cx,
+                );
+            });
+            // The current workspace is borrowed during the sidebar event. Leave matching
+            // panes in every window once this event returns.
+            let drive = url.to_path_buf();
+            cx.defer(move |cx| super::leave_drive_everywhere(&drive, cx));
+            return;
+        }
+        SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.forget_remote_place(url), cx);
+        });
         let still_used = SettingsStore::global(cx)
             .read(cx)
             .settings
@@ -506,6 +532,8 @@ impl Workspace {
     /// Moves every tab showing a folder on `drive` to the user folder, so nothing in Arke keeps
     /// the drive busy. Used by Arke's own eject and when Windows asks to remove the drive.
     pub(crate) fn leave_drive(&mut self, drive: &Path, cx: &mut Context<Self>) {
+        let cloud = arke_core::remote::RemoteUrl::from_path(drive)
+            .is_some_and(|u| u.scheme.is_cloud_drive());
         let home = super::super::home();
         let views: Vec<_> = self
             .tabs
@@ -524,7 +552,7 @@ impl Workspace {
                 let home = home.clone();
                 // Pinned tabs too: nothing may keep the drive busy.
                 view.update(cx, |v, cx| {
-                    if covered {
+                    if covered || cloud {
                         v.leave_removed_drive(home, cx);
                     } else {
                         v.navigate_unlocked(home, arke_core::NavKind::New, cx);
@@ -702,6 +730,11 @@ impl Workspace {
 
 /// Whether `path` is on the drive whose root is `drive` (letters in any case).
 fn on_drive(path: &Path, drive: &Path) -> bool {
+    if let Some(root) =
+        arke_core::remote::RemoteUrl::from_path(drive).filter(|u| u.scheme.is_cloud_drive())
+    {
+        return arke_core::remote::RemoteUrl::from_path(path).is_some_and(|u| u.same_origin(&root));
+    }
     arke_core::watches::volume_key(path)
         .is_some_and(|v| arke_core::watches::volume_key(drive) == Some(v))
 }
@@ -709,6 +742,19 @@ fn on_drive(path: &Path, drive: &Path) -> bool {
 #[cfg(test)]
 mod eject_notice_tests {
     use super::*;
+
+    #[test]
+    fn cloud_disconnect_matches_only_the_same_account() {
+        let drive = Path::new("gdrive://account-one");
+        assert!(on_drive(
+            Path::new("gdrive://account-one/photos/2027"),
+            drive
+        ));
+        assert!(on_drive(drive, drive));
+        assert!(!on_drive(Path::new("gdrive://account-two"), drive));
+        assert!(!on_drive(Path::new("onedrive://account-one"), drive));
+        assert!(!on_drive(Path::new("C:/photos"), drive));
+    }
 
     #[test]
     fn a_disc_is_said_ejected_and_a_removable_drive_safe_to_remove() {

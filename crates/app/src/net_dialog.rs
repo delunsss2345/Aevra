@@ -99,6 +99,55 @@ pub(crate) enum Protocol {
 const AEVRA_GOOGLE_CLIENT_ID: &str =
     "635899571036-4meff8gdchn0vr7pekuaqvrvs3822839.apps.googleusercontent.com";
 
+/// Blank means Aevra's registered client. Validate before looking anything up in the vault.
+/// The ID is public, but must be a Google OAuth client identifier, not a URL or credential.
+fn google_client_id(typed: &str) -> Option<&str> {
+    let typed = typed.trim();
+    if typed.is_empty() {
+        return Some(AEVRA_GOOGLE_CLIENT_ID);
+    }
+    typed
+        .strip_suffix(".apps.googleusercontent.com")
+        .filter(|prefix| !prefix.is_empty() && typed.len() <= 256)
+        .filter(|_| {
+            typed
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
+        })
+        .map(|_| typed)
+}
+
+const GOOGLE_CLIENT_ID_ERROR: &str =
+    "Enter a valid Google Desktop OAuth client ID, or leave it blank to use Aevra's.";
+
+#[cfg(test)]
+mod google_client_id_tests {
+    use super::{AEVRA_GOOGLE_CLIENT_ID, google_client_id};
+
+    #[test]
+    fn google_desktop_client_selection_defaults_and_validates() {
+        assert_eq!(google_client_id(""), Some(AEVRA_GOOGLE_CLIENT_ID));
+        assert_eq!(google_client_id("   "), Some(AEVRA_GOOGLE_CLIENT_ID));
+        let custom = "1234-test.apps.googleusercontent.com";
+        assert_eq!(google_client_id(custom), Some(custom));
+        assert_eq!(google_client_id(&format!(" {custom} ")), Some(custom));
+        for invalid in [
+            ".apps.googleusercontent.com",
+            "not-google",
+            "https://test.apps.googleusercontent.com",
+            "abc@apps.googleusercontent.com",
+            "abc .apps.googleusercontent.com",
+            "abc.apps.googleusercontent.com.evil.invalid",
+        ] {
+            assert_eq!(google_client_id(invalid), None);
+        }
+        assert_eq!(
+            google_client_id(&format!("{}.apps.googleusercontent.com", "a".repeat(256))),
+            None
+        );
+    }
+}
+
 impl Protocol {
     /// The kinds the add dialog offers, in order: all of them where the shell connects to SMB
     /// shares, else the others (never empty).
@@ -185,6 +234,8 @@ pub(crate) struct NetDialog {
     key_file: Entity<TextInput>,
     user: Entity<TextInput>,
     password: Entity<TextInput>,
+    // Public ID only. The corresponding secret remains in the masked password field.
+    google_client: Entity<TextInput>,
     protocol: Protocol,
     /// SFTP: sign in with a private key file instead of a password.
     use_key: bool,
@@ -235,10 +286,21 @@ impl NetDialog {
             input.set_masked(true, cx);
             input
         });
-        let inputs = [&folder, &host, &port, &path, &key_file, &user, &password]
-            .into_iter()
-            .map(|input| cx.subscribe_in(input, window, Self::on_input))
-            .collect();
+        let google_client =
+            cx.new(|cx| TextInput::new("Optional — Aevra's client ID", cx).key_stop());
+        let inputs = [
+            &folder,
+            &host,
+            &port,
+            &path,
+            &key_file,
+            &user,
+            &password,
+            &google_client,
+        ]
+        .into_iter()
+        .map(|input| cx.subscribe_in(input, window, Self::on_input))
+        .collect();
         let letter = match &kind {
             // Pick from the end (Z, Y, ...) like Windows does.
             NetDialogKind::Map { letters } => letters.last().copied(),
@@ -316,6 +378,7 @@ impl NetDialog {
             key_file,
             user,
             password,
+            google_client,
             protocol,
             use_key,
             letter,
@@ -347,6 +410,12 @@ impl NetDialog {
             InputEvent::Changed => {
                 if input == &self.host {
                     self.take_password_from_host(cx);
+                }
+                if input == &self.google_client {
+                    // Never accidentally pair the previous application's secret with a new ID.
+                    self.clear_password(cx);
+                    self.remember = false;
+                    cx.notify();
                 }
                 // Another server or account: a pending host key no longer applies.
                 if (input == &self.host || input == &self.port) && self.pending_key.take().is_some()
@@ -414,6 +483,8 @@ impl NetDialog {
         }
         if self.protocol == Protocol::GoogleDrive || protocol == Protocol::GoogleDrive {
             self.clear_password(cx);
+            self.google_client
+                .update(cx, |input, cx| input.set_text("", cx));
             self.remember = false;
             self.google_credentials = false;
         }
@@ -617,6 +688,13 @@ impl NetDialog {
     /// listener started only for this sign-in. No polling or persistent token.
     fn submit_google(&mut self, cx: &mut Context<Self>) {
         use std::sync::atomic::{AtomicBool, Ordering};
+        let typed_id = self.google_client.read(cx).committed_text();
+        let Some(client_id) = google_client_id(&typed_id).map(str::to_owned) else {
+            self.google_credentials = true;
+            self.error = Some(GOOGLE_CLIENT_ID_ERROR.into());
+            cx.notify();
+            return;
+        };
         let typed_secret = self
             .google_credentials
             .then(|| self.password.read(cx).text().trim().to_owned())
@@ -634,11 +712,13 @@ impl NetDialog {
         self.error = None;
         cx.notify();
         let remotes = Arc::clone(&self.remotes);
+        let auth_client_id = client_id.clone();
         let start = crate::ask::on_thread("google-auth-prepare", move || {
-            let secret = typed_secret.as_ref().cloned().or_else(|| remotes.google_client_secret(AEVRA_GOOGLE_CLIENT_ID))
+            let secret = typed_secret.as_ref().cloned()
+                .or_else(|| remotes.google_client_secret(&auth_client_id))
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| RemoteError::Server("Google requires the Desktop OAuth client secret. Enter it once, then optionally remember it on this device.".into()))?;
-            let auth = remotes.begin_google(AEVRA_GOOGLE_CLIENT_ID, &secret)?;
+                .ok_or_else(|| RemoteError::Server("Google requires the selected Desktop OAuth client's secret. Enter it once, then optionally remember it on this device.".into()))?;
+            let auth = remotes.begin_google(&auth_client_id, &secret)?;
             Ok::<_, RemoteError>((auth, typed_secret.filter(|_| remember)))
         });
         let remotes = Arc::clone(&self.remotes);
@@ -680,7 +760,7 @@ impl NetDialog {
                     && !cancelled.load(Ordering::Acquire)
                     && let Some(secret) = remember_secret
                 {
-                    remotes.remember_google_client_secret(AEVRA_GOOGLE_CLIENT_ID, &secret);
+                    remotes.remember_google_client_secret(&client_id, &secret);
                 }
                 result
             });
@@ -1579,7 +1659,8 @@ impl NetDialog {
                 })
                 .when(self.google_credentials && !self.busy, |d| {
                     let this = cx.entity().downgrade();
-                    d.child(labeled("Desktop OAuth client secret", field(&self.password, window, cx)))
+                    d.child(labeled("Desktop application client ID", field(&self.google_client, window, cx)))
+                        .child(labeled("Desktop OAuth client secret", field(&self.password, window, cx)))
                         .child(crate::components::Checkbox::new("google-remember", "Remember app credential on this device", self.remember)
                             .key_stop()
                             .on_toggle(move |want, _, cx| {
@@ -1589,16 +1670,22 @@ impl NetDialog {
                                 });
                             }))
                         .child(div().text_size(theme::fs_12()).text_color(theme::text_subtle())
-                            .child("Use the credential from the Aevra Desktop OAuth client in Google Cloud. It is never sent to Aevra servers. A remembered credential stays in the system credential vault, not the settings file."))
+                            .child("Leave the client ID blank to use Aevra's, or enter your own Desktop OAuth client ID from Google Cloud. Use its matching secret. The secret is sent only to Google; a remembered credential stays in the system credential vault. Re-enter a custom ID on a later connection to find its remembered credential."))
                         .child(crate::components::Link::new("google-forget", "Forget saved app credential")
                             .key_stop()
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 window.focus(&this.focus, cx);
+                                let typed_id = this.google_client.read(cx).committed_text();
+                                let Some(client_id) = google_client_id(&typed_id).map(str::to_owned) else {
+                                    this.error = Some(GOOGLE_CLIENT_ID_ERROR.into());
+                                    cx.notify();
+                                    return;
+                                };
                                 this.clear_password(cx);
                                 this.remember = false;
                                 let remotes = Arc::clone(&this.remotes);
                                 let forgotten = crate::ask::on_thread("google-forget-credential", move || {
-                                    remotes.forget_google_client_secret(AEVRA_GOOGLE_CLIENT_ID);
+                                    remotes.forget_google_client_secret(&client_id);
                                 });
                                 this.busy = true;
                                 cx.spawn(async move |this, cx| {

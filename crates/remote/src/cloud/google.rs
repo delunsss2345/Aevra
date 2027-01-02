@@ -784,8 +784,22 @@ mod tests {
         )
         .unwrap();
 
-        let drive = auth.complete(mock.clone(), || false).unwrap();
-        assert!(drive.host().starts_with("drive-"));
+        let remotes = crate::Remotes::new(crate::RemotesConfig {
+            known_hosts: None,
+            cache_dir: std::env::temp_dir(),
+            secrets: Arc::new(crate::creds::NoSecrets),
+            transport: mock.clone(),
+            portable: Arc::new(crate::mtp::NoDevices),
+        });
+        let drive = remotes.connect_google(auth, None, || false).unwrap();
+        assert!(drive.host.starts_with("drive-"));
+        assert!(remotes.stat(&drive).is_ok());
+        assert_eq!(mock.requests.lock().len(), 2);
+
+        // Local disconnect invalidates all later access to this account without a provider
+        // request; the saved app credential and other accounts have independent lifetimes.
+        remotes.disconnect(&drive);
+        assert!(matches!(remotes.stat(&drive), Err(RemoteError::NeedsLogin)));
         assert_eq!(mock.requests.lock().len(), 2);
     }
 

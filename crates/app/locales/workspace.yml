@@ -1487,6 +1487,24 @@ sidebar.disconnect_drive:
   uk: Відключити мережевий диск
   sk: Odpojiť sieťovú jednotku
   cs: Odpojit síťovou jednotku
+sidebar.disconnect_cloud:
+  en: Disconnect
+  zh-TW: 中斷連線
+  zh-CN: 断开连接
+  de: Trennen
+  es: Desconectar
+  pt-BR: Desconectar
+  ja: 接続を解除
+  ru: Отключить
+  fr: Déconnecter
+  ko: 연결 끊기
+  th: ยกเลิกการเชื่อมต่อ
+  vi: Ngắt kết nối
+  it: Disconnetti
+  pl: Odłącz
+  uk: Відключити
+  sk: Odpojiť
+  cs: Odpojit
 sidebar.drive_unconnected:
   en: Not connected
   zh-TW: "未連線"

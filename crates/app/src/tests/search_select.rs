@@ -432,33 +432,33 @@ fn double_click(cx: &mut VisualTestContext, selector: &'static str) {
 fn double_click_on_location_opens_the_folder(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\s", vec![dir("docs"), file("other.txt", 1)]);
-    fs.insert_dir(r"C:\s\docs", vec![file("plan.txt", 1), file("zeta.txt", 1)]);
+    fs.insert_dir(r"C:\s\docs", vec![file("plan.bin", 1), file("zeta.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = search(cx, fs, Arc::clone(&shell), "plan", 1);
 
-    click(cx, r"location:docs\plan.txt", Modifiers::none());
+    click(cx, r"location:docs\plan.bin", Modifiers::none());
     cx.run_until_parked();
     assert!(
         view.update(cx, |v, _| v.search.mode),
         "a click only selects"
     );
-    assert_eq!(selected(&view, cx), [r"docs\plan.txt"]);
+    assert_eq!(selected(&view, cx), [r"docs\plan.bin"]);
     past_double_click_time(cx);
 
-    double_click(cx, "name:plan.txt");
+    double_click(cx, "name:plan.bin");
     wait_shell("opened", || !shell.opened.lock().is_empty());
-    assert_eq!(*shell.opened.lock(), [PathBuf::from(r"C:\s\docs\plan.txt")]);
+    assert_eq!(*shell.opened.lock(), [PathBuf::from(r"C:\s\docs\plan.bin")]);
     assert!(
         view.update(cx, |v, _| v.search.mode),
         "still in the results"
     );
     past_double_click_time(cx);
 
-    double_click(cx, r"location:docs\plan.txt");
+    double_click(cx, r"location:docs\plan.bin");
     wait_until(cx, &view, "the hit's folder", loaded(r"C:\s\docs"));
     view.update(cx, |v, _| {
         assert!(!v.search.mode);
-        assert_eq!(selected_name(v).as_deref(), Some("plan.txt"));
+        assert_eq!(selected_name(v).as_deref(), Some("plan.bin"));
     });
     assert_eq!(shell.opened.lock().len(), 1, "the file didn't open again");
 }

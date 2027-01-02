@@ -234,12 +234,13 @@ fn hold_to_toggle(cx: &mut VisualTestContext, view: &Entity<Explorer>, key: &'st
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_held_enter_opens_once(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
-    let fs = held_keys_folder();
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\q", vec![dir("sub"), file("a.bin", 1)]);
     fs.insert_dir(r"C:\q\sub", vec![dir("deeper")]);
     fs.insert_dir(r"C:\q\sub\deeper", Vec::new());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
     wait_until(cx, &view, "load", loaded(r"C:\q"));
-    let file = Path::new(r"C:\q").join("a.txt");
+    let file = Path::new(r"C:\q").join("a.bin");
     view.update(cx, |v, cx| v.select_index(1, cx));
     for times in 1..=2 {
         cx.simulate_keystrokes("enter");

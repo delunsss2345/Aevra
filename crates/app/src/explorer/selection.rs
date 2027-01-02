@@ -799,7 +799,7 @@ impl Explorer {
         let quick = |entry: &Entry| {
             matches!(file_kind(entry), FileKind::Image | FileKind::Pdf)
                 || arke_core::office::office_kind(&entry.name).is_some()
-                || matches!(entry.extension(), "md" | "markdown" | "puml" | "plantuml")
+                || preview::native_text_activation(entry.extension())
         };
         if self.search.mode {
             self.search_hit(Some(ix))

@@ -1078,6 +1078,66 @@ mod tests {
         }
     }
 
+    /// The platform vault uses the same target-name function. Fake it without reading or
+    /// writing any real system credentials.
+    #[derive(Default)]
+    struct TestSecrets(Mutex<HashMap<String, String>>);
+
+    impl SecretStore for TestSecrets {
+        fn load(&self, url: &RemoteUrl) -> Option<String> {
+            self.0.lock().get(&crate::creds::target_name(url)).cloned()
+        }
+
+        fn save(&self, url: &RemoteUrl, secret: &str) {
+            self.0
+                .lock()
+                .insert(crate::creds::target_name(url), secret.to_owned());
+        }
+
+        fn forget(&self, url: &RemoteUrl) {
+            self.0.lock().remove(&crate::creds::target_name(url));
+        }
+    }
+
+    #[test]
+    fn google_client_credentials_are_isolated_by_app_id() {
+        let vault = Arc::new(TestSecrets::default());
+        let hub = Remotes::new(RemotesConfig {
+            known_hosts: None,
+            cache_dir: std::env::temp_dir().join("arke-google-vault-test"),
+            secrets: Arc::clone(&vault) as Arc<dyn SecretStore>,
+            transport: Arc::new(NoHttp),
+            portable: Arc::new(crate::mtp::NoDevices),
+        });
+        let first = "example.apps.googleusercontent.com";
+        let second = "another.apps.googleusercontent.com";
+        assert!(hub.google_client_secret(first).is_none());
+        assert!(hub.google_client_secret(second).is_none());
+        hub.remember_google_client_secret(first, "mock-first-secret");
+        assert_eq!(
+            hub.google_client_secret(first).as_deref(),
+            Some("mock-first-secret")
+        );
+        assert!(hub.google_client_secret(second).is_none());
+        hub.remember_google_client_secret(second, "mock-second-secret");
+        assert_eq!(vault.0.lock().len(), 2);
+        assert_eq!(
+            hub.google_client_secret(second).as_deref(),
+            Some("mock-second-secret")
+        );
+        // Disconnect a cloud drive: the app credential is not the account's session or password.
+        let drive = RemoteUrl::from_path(Path::new("gdrive://drive-test")).unwrap();
+        hub.forget(&drive);
+        assert_eq!(vault.0.lock().len(), 2);
+        hub.forget_google_client_secret(second);
+        assert!(hub.google_client_secret(second).is_none());
+        assert_eq!(
+            hub.google_client_secret(first).as_deref(),
+            Some("mock-first-secret")
+        );
+        assert_eq!(vault.0.lock().len(), 1);
+    }
+
     /// What a folder holds is one level down from it, whatever names a server sends: one that
     /// would be a path, or no name at all, is no item of the folder.
     #[test]

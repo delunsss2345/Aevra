@@ -196,7 +196,7 @@ fn double_click_mode_opens_on_even_counts_in_nested_folders(cx: &mut TestAppCont
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn single_click_mode_launches_a_file_once_per_run(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("f.txt", 1), file("g.txt", 1)]);
+    fs.insert_dir(r"C:\t", vec![file("f.bin", 1), file("g.bin", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
@@ -208,15 +208,15 @@ fn single_click_mode_launches_a_file_once_per_run(cx: &mut TestAppContext) {
 
     click(cx, at(0.), Modifiers::none(), 1);
     click(cx, at(0.), Modifiers::none(), 2);
-    wait_shell_in(cx, "f.txt launched", || !shell.opened.lock().is_empty());
+    wait_shell_in(cx, "f.bin launched", || !shell.opened.lock().is_empty());
     // A later run on another file proves nothing else was launched in between.
     click(cx, at(1.), Modifiers::none(), 1);
-    wait_shell_in(cx, "g.txt launched", || shell.opened.lock().len() >= 2);
+    wait_shell_in(cx, "g.bin launched", || shell.opened.lock().len() >= 2);
     let mut opened = shell.opened.lock().clone();
     opened.sort();
     assert_eq!(
         opened,
-        [PathBuf::from(r"C:\t\f.txt"), PathBuf::from(r"C:\t\g.txt")]
+        [PathBuf::from(r"C:\t\f.bin"), PathBuf::from(r"C:\t\g.bin")]
     );
     single_click(false, cx);
 }
@@ -229,7 +229,7 @@ fn opening_an_image_in_either_click_mode_shows_the_picture(cx: &mut TestAppConte
     let png = png_bytes(40, 30);
     fs.insert_dir(
         r"C:\q",
-        vec![file("photo.PNG", png.len() as u64), file("text.txt", 1)],
+        vec![file("photo.PNG", png.len() as u64), file("text.bin", 1)],
     );
     let photo = Path::new(r"C:\q").join("photo.PNG");
     fs.set_content(&photo, png);
@@ -269,7 +269,7 @@ fn opening_an_image_in_either_click_mode_shows_the_picture(cx: &mut TestAppConte
     wait_shell_in(cx, "non-image opens externally", || {
         !shell.opened.lock().is_empty()
     });
-    assert_eq!(*shell.opened.lock(), [Path::new(r"C:\q").join("text.txt")]);
+    assert_eq!(*shell.opened.lock(), [Path::new(r"C:\q").join("text.bin")]);
     single_click(false, cx);
 }
 
@@ -419,7 +419,7 @@ fn opening_office_files_uses_read_only_quick_look(cx: &mut TestAppContext) {
 
 /// Markdown uses the existing rendered document; bounded basic sequence diagrams use the
 /// native image stage. Unsupported diagrams preserve their source without invoking PlantUML.
-/// Ordinary text files keep their normal external association.
+/// Text and source formats have their own reading-preview regression.
 #[gpui::test]
 fn opening_markdown_and_plantuml_uses_local_quick_look(cx: &mut TestAppContext) {
     use crate::explorer::PreviewBody;
@@ -501,17 +501,17 @@ fn opening_markdown_and_plantuml_uses_local_quick_look(cx: &mut TestAppContext) 
     assert_eq!(*shell.opened.lock(), [base.join("d.plantuml")]);
 }
 
-/// Ordinary text activation remains external, with an independent view. The explicit
+/// Unrecognized-file activation remains external, with an independent view. The explicit
 /// external Open path may leave the preview's selection/focus active; do not reuse it
 /// as the starting state of the ordinary-file regression.
 #[gpui::test]
-fn ordinary_text_activation_stays_external(cx: &mut TestAppContext) {
+fn ordinary_file_activation_stays_external(cx: &mut TestAppContext) {
     single_click(false, cx);
     let fs = FakeFs::new();
     let base = Path::new(r"C:\q");
     let body = b"external text";
-    fs.insert_dir(r"C:\q", vec![file("notes.txt", body.len() as u64)]);
-    fs.set_content(base.join("notes.txt"), body.to_vec());
+    fs.insert_dir(r"C:\q", vec![file("notes.bin", body.len() as u64)]);
+    fs.set_content(base.join("notes.bin"), body.to_vec());
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
     wait_until(cx, &view, "load", loaded(r"C:\q"));
@@ -522,11 +522,115 @@ fn ordinary_text_activation_stays_external(cx: &mut TestAppContext) {
     click(cx, at, Modifiers::none(), 1);
     assert!(!view.update(cx, |v, _| v.quick_look.open));
     click(cx, at, Modifiers::none(), 2);
-    wait_shell_in(cx, "ordinary text opens normally", || {
+    wait_shell_in(cx, "ordinary file opens normally", || {
         !shell.opened.lock().is_empty()
     });
-    assert_eq!(*shell.opened.lock(), [base.join("notes.txt")]);
+    assert_eq!(*shell.opened.lock(), [base.join("notes.bin")]);
     assert!(!view.update(cx, |v, _| v.quick_look.open));
+}
+
+/// TXT, JSON and common config/data formats use the same read-only source reader. JSON
+/// source is preserved exactly even when malformed; opening it never invokes an editor.
+#[gpui::test]
+fn opening_text_json_and_common_formats_uses_read_only_quick_look(cx: &mut TestAppContext) {
+    use crate::explorer::PreviewBody;
+    single_click(false, cx);
+    let files = [
+        ("a.TXT", "first line\nsecond line"),
+        ("b.JSON", r#"{"answer": 42}"#),
+        ("c.json", r#"{"trailing": "#),
+        ("d.csv", "name,quantity\nbook,2"),
+        ("e.yaml", "name: aevra"),
+    ];
+    let base = Path::new(r"C:\q");
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        r"C:\q",
+        files
+            .iter()
+            .map(|(name, body)| file(name, body.len() as u64))
+            .collect(),
+    );
+    for (name, body) in files {
+        fs.set_content(base.join(name), body.as_bytes().to_vec());
+    }
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    for (ix, (name, body)) in files.into_iter().enumerate() {
+        let path = base.join(name);
+        let at = point(
+            bounds.left() + px(60.),
+            bounds.top() + row * (ix as f32 + 0.5),
+        );
+        click(cx, at, Modifiers::none(), 1);
+        assert!(!view.update(cx, |v, _| v.quick_look.open));
+        // Text/TXT via mouse activation, JSON via Enter, remaining types via mouse.
+        if ix == 1 {
+            cx.simulate_keystrokes("enter");
+        } else {
+            click(cx, at, Modifiers::none(), 2);
+        }
+        wait_until_app(cx, &view, "native text source", |v, cx| {
+            v.quick_look.open
+                && v.preview.read(cx).shown().is_some_and(|p| {
+                    p.path == path
+                        && matches!(&p.body, PreviewBody::Text { doc, .. }
+                        if body.lines().enumerate().all(|(i, line)|
+                            doc.line_for_test(i).as_deref() == Some(line)))
+                })
+        });
+        assert!(shell.opened.lock().is_empty());
+        assert!(
+            shell.ops().is_empty(),
+            "reader did not request any file writes"
+        );
+        if ix == files.len() - 1 {
+            // The existing explicit Open keyboard action still opens it in its associated app.
+            cx.simulate_keystrokes("enter");
+            wait_shell_in(cx, "external Open remains available", || {
+                !shell.opened.lock().is_empty()
+            });
+            assert_eq!(*shell.opened.lock(), [path]);
+        } else {
+            cx.simulate_keystrokes("escape");
+            cx.executor().advance_clock(Duration::from_secs(1));
+            cx.run_until_parked();
+        }
+    }
+}
+
+#[gpui::test]
+fn single_click_json_opens_native_text_preview(cx: &mut TestAppContext) {
+    use crate::explorer::PreviewBody;
+    single_click(true, cx);
+    let body = br#"{"enabled":true}"#;
+    let fs = FakeFs::new();
+    let path = Path::new(r"C:\q").join("settings.JSON");
+    fs.insert_dir(r"C:\q", vec![file("settings.JSON", body.len() as u64)]);
+    fs.set_content(&path, body.to_vec());
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
+    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    cx.simulate_resize(gpui::size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+    let at = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
+    click(cx, at, Modifiers::none(), 1);
+    wait_until_app(cx, &view, "JSON preview", |v, cx| {
+        v.quick_look.open
+            && v.preview.read(cx).shown().is_some_and(|p| {
+                p.path == path
+                    && matches!(&p.body, PreviewBody::Text { doc, .. }
+                    if doc.line_for_test(0).as_deref() == Some(r#"{"enabled":true}"#))
+            })
+    });
+    assert!(shell.opened.lock().is_empty());
+    assert!(shell.ops().is_empty());
+    single_click(false, cx);
 }
 
 /// Single-click mode follows the same activation path without changing ordinary selection.

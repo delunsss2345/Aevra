@@ -884,7 +884,13 @@ impl Workspace {
                     ));
                 }
                 items.push(row(
-                    t!("sidebar.forget_share"),
+                    if arke_core::remote::RemoteUrl::from_path(path)
+                        .is_some_and(|u| u.scheme.is_cloud_drive())
+                    {
+                        t!("sidebar.disconnect_cloud")
+                    } else {
+                        t!("sidebar.forget_share")
+                    },
                     SidebarAction::ForgetRemote(place.clone()),
                 ));
             }

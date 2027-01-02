@@ -171,7 +171,7 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
             dir("docs"),
             file("alpha.txt", 1),
             file("beta.txt", 1),
-            file("bravo.txt", 1),
+            file("bravo.bin", 1),
         ],
     );
     fs.insert_many(r"C:\big", 100_000);
@@ -181,13 +181,13 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
 
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("bra");
-    assert_eq!(view.update(cx, |v, _| view_names(v)), ["bravo.txt"]);
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["bravo.bin"]);
     // Enter opens the first match.
     cx.simulate_keystrokes("enter");
     wait_shell("file was not opened", || !shell.opened.lock().is_empty());
     assert_eq!(
         shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\f\bravo.txt")]
+        [PathBuf::from(r"C:\f\bravo.bin")]
     );
     // Esc clears the filter and restores the full list.
     cx.simulate_keystrokes("escape");

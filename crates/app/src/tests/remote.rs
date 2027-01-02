@@ -1198,3 +1198,147 @@ fn google_cloud_dialog_configures_credential_then_opens_read_only_sign_in(cx: &m
     );
     cx.simulate_keystrokes("escape");
 }
+
+/// Disconnect is a dedicated one-click action in the cloud sidebar and in its menu.
+/// It removes only the selected account, without opening the disconnected path.
+#[gpui::test]
+fn cloud_disconnect_button_and_menu_remove_only_the_selected_account(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    super::kit::change(cx, |st| {
+        for url in ["gdrive://mock-google", "onedrive://mock-microsoft"] {
+            st.save_remote_place(crate::settings::RemotePlace {
+                url: url.into(),
+                key_file: None,
+                other: serde_json::Map::new(),
+            });
+        }
+    });
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1400.)));
+    screen::connect(cx);
+    let disconnect = "Disconnect: Google Drive";
+    let screen = Screen::read(cx);
+    let button = screen.named(disconnect);
+    assert_eq!(button.role(), "Button");
+    cx.simulate_a11y_action(button.id(), gpui::AccessibleAction::Click);
+    cx.run_until_parked();
+    wait(cx, "Google Drive disconnected", &|cx| {
+        Screen::read(cx).find(disconnect).is_none()
+    });
+    assert!(Screen::read(cx).find("Disconnect: OneDrive").is_some());
+    let remaining = cx.update(|_, cx| {
+        SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .remote_places
+            .clone()
+    });
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].url, PathBuf::from("onedrive://mock-microsoft"));
+    assert!(view.update(cx, |v, _| loaded(r"C:\o")(v)));
+
+    super::side_menus::right_click(cx, "sidebar OneDrive");
+    let menu = super::side_menus::labels(cx).expect("cloud menu opens");
+    assert!(menu.contains(&t!("sidebar.disconnect_cloud").into_owned()));
+    assert!(!menu.contains(&t!("sidebar.forget_share").into_owned()));
+    super::side_menus::pick(cx, &t!("sidebar.disconnect_cloud"));
+    wait(cx, "OneDrive disconnected", &|cx| {
+        Screen::read(cx).find("Disconnect: OneDrive").is_none()
+    });
+    assert!(cx.update(|_, cx| {
+        SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .remote_places
+            .is_empty()
+    }));
+    assert!(view.update(cx, |v, _| loaded(r"C:\o")(v)));
+}
+
+/// A custom Desktop app ID is optional, but its matching secret is never reused for another ID.
+/// PKCE opens the same Google consent flow, without exposing the credential to the browser.
+#[gpui::test]
+fn google_cloud_dialog_uses_optional_custom_client_id(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    connect(cx);
+    cx.update(|window, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_net_dialog(NetDialogKind::Cloud, None, window, cx)
+        })
+    });
+    let dialog = ws.update(cx, |ws, _| ws.net_dialog_for_test()).unwrap();
+    press(cx, "Configure Desktop OAuth credential");
+    assert_eq!(
+        field_text(cx, "Desktop application client ID").as_deref(),
+        Some("")
+    );
+    assert!(
+        Screen::read(cx)
+            .with_role("PasswordInput")
+            .any(|n| n.label() == "Desktop OAuth client secret")
+    );
+
+    // Reject non-Google IDs before looking up or opening a credential.
+    type_in(
+        cx,
+        "Desktop application client ID",
+        "https://not-google.invalid",
+    );
+    press(cx, "Connect");
+    wait(cx, "invalid Google client ID", &|cx| {
+        alerts(cx)
+            .iter()
+            .any(|a| a.contains("valid Google Desktop OAuth client ID"))
+    });
+    assert!(cx.cx.opened_url().is_none());
+
+    // Changing the ID after filling the secret invalidates the previous pair.
+    type_in(cx, "Desktop OAuth client secret", "mock-previous-secret");
+    assert_eq!(
+        dialog.update(cx, |d, cx| d.password_for_test(cx)),
+        "mock-previous-secret"
+    );
+    let client_id = "1234-aevra-test.apps.googleusercontent.com";
+    type_in(cx, "Desktop application client ID", client_id);
+    assert!(
+        dialog
+            .update(cx, |d, cx| d.password_for_test(cx))
+            .is_empty()
+    );
+    type_in(cx, "Desktop OAuth client secret", "mock-custom-secret");
+    press(cx, "Connect");
+    wait(cx, "custom Google sign-in URL", &|cx| {
+        cx.cx.opened_url().is_some()
+    });
+    let encoded = cx.cx.opened_url().unwrap();
+    let url = percent_encoding::percent_decode_str(&encoded)
+        .decode_utf8()
+        .unwrap();
+    assert!(url.starts_with("https://accounts.google.com/o/oauth2/v2/auth?"));
+    assert!(url.contains(&format!("client_id={client_id}")));
+    assert!(url.contains("scope=https://www.googleapis.com/auth/drive.readonly"));
+    assert!(url.contains("code_challenge_method=S256"));
+    assert!(!url.contains("client_secret"));
+    assert!(!url.contains("mock-custom-secret"));
+    assert!(!url.contains("mock-previous-secret"));
+    assert!(
+        dialog
+            .update(cx, |d, cx| d.password_for_test(cx))
+            .is_empty()
+    );
+    assert_eq!(
+        view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
+        Some(PathBuf::from(r"C:\o"))
+    );
+    cx.simulate_keystrokes("escape");
+    wait(cx, "custom Google dialog closes", &|cx| {
+        ws.update(cx, |ws, _| ws.net_dialog_for_test()).is_none()
+    });
+}

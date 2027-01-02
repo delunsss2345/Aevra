@@ -20,8 +20,21 @@ fn obsidian_folder(
     Point<Pixels>,
     Point<Pixels>,
 ) {
+    folder_with_external_file(cx, "app.json")
+}
+
+fn folder_with_external_file<'a>(
+    cx: &'a mut TestAppContext,
+    name: &str,
+) -> (
+    Arc<FakeShell>,
+    Entity<Explorer>,
+    &'a mut VisualTestContext,
+    Point<Pixels>,
+    Point<Pixels>,
+) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\vault\.obsidian", vec![dir("sub"), file("app.json", 1)]);
+    fs.insert_dir(r"C:\vault\.obsidian", vec![dir("sub"), file(name, 1)]);
     fs.insert_dir(r"C:\vault\.obsidian\sub", vec![]);
     let shell = Arc::new(FakeShell::default());
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\vault\.obsidian");
@@ -77,7 +90,9 @@ fn settle(cx: &mut VisualTestContext) {
 /// button down started a drag of the file, and the next click anywhere moved it there.
 #[gpui::test]
 fn a_double_click_whose_release_went_to_the_opened_app_starts_no_drag(cx: &mut TestAppContext) {
-    let (shell, _view, cx, on_sub, on_file) = obsidian_folder(cx);
+    // JSON now opens as an internal reader; an unrelated file still launches a program
+    // and reproduces the historical external-window mouse-release regression.
+    let (shell, _view, cx, on_sub, on_file) = folder_with_external_file(cx, "app.bin");
     press(cx, on_file, MouseButton::Left, 1);
     release(cx, on_file, MouseButton::Left, 1);
     press(cx, on_file, MouseButton::Left, 2);

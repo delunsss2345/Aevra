@@ -470,13 +470,13 @@ fn slow_second_click_on_the_name_renames(cx: &mut TestAppContext) {
     });
     wait(cx);
     assert_eq!(renaming(cx), None, "double-click");
-    wait_shell("the double-click didn't open the file", || {
-        !shell.opened.lock().is_empty()
+    wait_until(cx, &view, "the double-click opens the TXT reader", |v| {
+        v.quick_look.open
     });
-    assert_eq!(
-        shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\r\a.txt")]
-    );
+    assert!(shell.opened.lock().is_empty(), "not handed to an editor");
+    cx.simulate_keystrokes("escape");
+    cx.executor().advance_clock(Duration::from_secs(1));
+    cx.run_until_parked();
 
     // A key between the click and the wait.
     cx.simulate_click(a, Modifiers::none());
