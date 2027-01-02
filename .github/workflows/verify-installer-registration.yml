@@ -1,4 +1,4 @@
-name: Aevra Preview26 focused regression retest
+name: Aevra Preview26 installer registration verification
 on:
   push:
     branches: [verify/markdown-plantuml-preview26]
@@ -6,7 +6,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: aevra-markdown-plantuml-preview26-regression-retest
+  group: aevra-markdown-plantuml-preview26
   cancel-in-progress: true
 jobs:
   regressions:
@@ -17,19 +17,22 @@ jobs:
       ARKE_VERSION: "0.1.0-preview.26"
       ARKE_RELEASES_REPO: ""
       ARKE_NO_FOLDER_HANDLER: "1"
+      RUST_BACKTRACE: "1"
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}
       - name: Locate Windows SDK shader compiler
         shell: pwsh
         run: |
@@ -90,3 +93,189 @@ jobs:
           name: aevra-preview26-google-test-logs
           path: out/
           if-no-files-found: warn
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-dev-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AEVRA_PORTABLE_PREVIEW: "1"
+      ARKE_VERSION: "0.1.0-preview.26"
+      ARKE_RELEASES_REPO: ""
+      ARKE_NO_FOLDER_HANDLER: "1"
+      CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "false"
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: aevra-windows-ui-1.100-thin-${{ hashFiles('Cargo.lock') }}
+      - name: Locate Windows SDK shader compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $fxc = Get-ChildItem $sdk -Filter fxc.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          rustc -Vv
+      - name: Build optimized Windows x64 executable
+        shell: pwsh
+        run: |
+          Remove-Item Env:AEVRA_ICON_PACK -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $env:ARKE_COMMIT = $env:GITHUB_SHA.Substring(0,8)
+          cargo build --locked --release -p arke-app --bin arke *>&1 | Tee-Object out/build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shaders = @(Get-ChildItem target/release/build -Filter shaders_bytes.rs -Recurse)
+          if ($shaders.Count -lt 1) { throw "Precompiled shaders not found" }
+          $ok = @($shaders | Where-Object { @(Select-String -Path $_.FullName -Pattern '^const .*_BYTES:').Count -eq 16 })
+          if ($ok.Count -lt 1) { throw 'Expected 16 precompiled shader stages' }
+          Copy-Item target/release/arke.exe out/Aevra.exe
+          Copy-Item LICENSE,NOTICE,docs/legal/THIRD_PARTY_LICENSES.md,docs/legal/THIRD_PARTY_NOTICES.md,docs/legal/TRADEMARK.md out/
+          $file = Get-Item out/Aevra.exe
+          "$($file.Length) bytes" | Tee-Object out/size.txt
+          "$((Get-FileHash out/Aevra.exe -Algorithm SHA256).Hash.ToLower())  Aevra.exe" | Set-Content out/SHA256SUMS.txt
+          @(
+            'Preview 26 experimental: read-only OneDrive and Google My Drive. Google Drive uses built-in Desktop OAuth client ID plus locally supplied app credential; OneDrive still needs a Microsoft public client ID. Uploaded DOCX Quick Look and size-aware embedded RAW thumbnails. Direct Markdown Quick Look and bounded local PlantUML sequence previews with source fallback. No personal pack.'
+            'Includes PDF Quick Look and source-licensed fallback, Paper and Paper 2 artwork; no personal icon pack.'
+            'Optional existing aevra-icons/pack.bin beside Aevra.exe is read only when Aevra icon set is selected.'
+            "Source: https://github.com/delunsss2345/Aevra/tree/$env:GITHUB_SHA"
+          ) | Set-Content out/README.txt
+      - name: Download verified Preview 18 baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: aevra-preview18-windows-x64
+          run-id: 53258802416
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Benchmark disconnected app against Preview 18
+        shell: pwsh
+        run: |
+          if ((Get-FileHash baseline/Aevra.exe -Algorithm SHA256).Hash.ToLower() -ne '4cc95ab8186e9d448a897c318deed5de9f83e4960640a0a0966e688466078e1d') { throw 'Wrong baseline' }
+          $root=Join-Path $env:RUNNER_TEMP 'cloud-bench'
+          $folder=Join-Path $root 'sample'
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          1..1000 | ForEach-Object { [IO.File]::WriteAllText((Join-Path $folder "$_.txt"),'sample') }
+          $results=@()
+          foreach ($round in 0..5) {
+            foreach ($variant in @('baseline','out')) {
+              $dir=Join-Path $root "$variant-$round"
+              New-Item -ItemType Directory -Force $dir | Out-Null
+              Copy-Item "$variant/Aevra.exe" "$dir/Aevra.exe"
+              $exe=Join-Path $dir 'Aevra.exe'
+              $report=Join-Path $dir 'startup.txt'
+              $p=Start-Process -FilePath $exe -ArgumentList @(('"' + $folder + '"'),'--bench','startup','--bench-out',('"' + $report + '"'),'--no-resident') -PassThru
+              if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Startup timeout $variant" }
+              if ($p.ExitCode -ne 0) { throw "Startup failed $variant" }
+              $reportText=Get-Content $report -Raw
+              Copy-Item $report "out/bench-$variant-$round.txt"
+              $p=Start-Process -FilePath $exe -ArgumentList @(('"' + $folder + '"'),'--no-resident') -PassThru
+              try {
+                $deadline=(Get-Date).AddSeconds(15)
+                do { Start-Sleep -Milliseconds 100; $p.Refresh() } while (!$p.HasExited -and $p.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
+                if ($p.HasExited -or $p.MainWindowHandle -eq 0) { throw "No native window $variant" }
+                Start-Sleep -Seconds 2
+                $p.Refresh()
+                $first=[regex]::Match($reportText,'first_frame_ms: ([0-9.]+)').Groups[1].Value
+                $listing=[regex]::Match($reportText,'first_listing_ms: ([0-9.]+)').Groups[1].Value
+                if (!$first -or !$listing) { throw 'Missing benchmark data' }
+                $results += [pscustomobject]@{round=$round; variant=$variant; size_bytes=(Get-Item $exe).Length; first_frame_ms=[double]$first; first_listing_ms=[double]$listing; working_set_bytes=$p.WorkingSet64; private_bytes=$p.PrivateMemorySize64}
+              } finally {
+                if (!$p.HasExited) { $p.CloseMainWindow() | Out-Null; if (!$p.WaitForExit(3000)) { $p.Kill(); $p.WaitForExit() } }
+              }
+            }
+          }
+          $results | Export-Csv out/cloud-disconnected-bench.csv -NoTypeInformation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aevra-preview26-google-windows-x64
+          path: out/
+          if-no-files-found: warn
+
+
+  verify:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: aevra-preview26-google-windows-x64
+          path: artifact
+      - name: Build installer without private artwork
+        shell: pwsh
+        run: |
+          $expected = (Get-Content artifact/SHA256SUMS.txt -Raw).Split(' ')[0].Trim()
+          if ((Get-FileHash artifact/Aevra.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw 'Artifact checksum mismatch' }
+          New-Item -ItemType Directory -Force package/source | Out-Null
+          Copy-Item artifact/Aevra.exe,artifact/README.txt,artifact/SHA256SUMS.txt package/
+          Copy-Item artifact/LICENSE,artifact/NOTICE,artifact/THIRD_PARTY_LICENSES.md,artifact/THIRD_PARTY_NOTICES.md,artifact/TRADEMARK.md,artifact/build.log,artifact/size.txt package/source/
+          Copy-Item .github/workflows/verify-installer-registration.yml package/source/
+          Copy-Item crates/app/assets/brand/arke.ico package/source/Aevra.ico
+          Copy-Item tools/aevra-release/Aevra-Setup-registered.nsi package/source/Aevra-Setup.nsi
+          'Verification package built from Preview26 artifact from this run; no private artwork.' | Set-Content package/source/BUILD.txt
+          Copy-Item tools/aevra-release/PAPER-NOTICE.md,tools/aevra-release/PAPER2-NOTICE.md package/source/
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
+          }
+          Push-Location package/source
+          & $nsis /WX /V3 Aevra-Setup.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS build failed' }
+          Pop-Location
+      - name: Install and verify per-user registration then uninstall
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AevraPreview26'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aevra Preview 26.lnk'
+          $install = Join-Path $env:RUNNER_TEMP 'Aevra-registration-check'
+          $setup = (Resolve-Path package/source/Aevra-Setup-Preview26-Windows-x64.exe).Path
+          $before = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
+          if (Test-Path $key) { throw 'Test registration already exists' }
+          if (Test-Path $shortcut) { throw 'Test shortcut already exists' }
+          $p = Start-Process -FilePath $setup -ArgumentList "/S /D=$install" -PassThru
+          if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'Installer timed out' }
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+          if (!(Test-Path "$install\Aevra.exe") -or !(Test-Path "$install\aevra-installed.txt")) { throw 'Install data missing' }
+          $entry = Get-ItemProperty $key
+          $entry | Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString | ConvertTo-Json | Write-Host
+          if ($entry.DisplayName -ne 'Aevra Preview 26' -or $entry.DisplayVersion -ne '0.1.0-preview.26' -or $entry.InstallLocation -ne $install -or $entry.UninstallString -ne ('"' + $install + '\Uninstall-Aevra.exe"')) { throw 'Installed apps metadata mismatch' }
+          if (!(Test-Path $shortcut)) { throw 'Start shortcut missing' }
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+          if ($link.TargetPath -ne "$install\Aevra.exe") { throw 'Shortcut target incorrect' }
+          $after = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
+          if (($before -join '|') -ne ($after -join '|')) { throw 'Installer changed default folder opener' }
+          Write-Host 'Installed apps registration and shortcut verified; folder defaults unchanged'
+          $u = Start-Process -FilePath "$install\Uninstall-Aevra.exe" -ArgumentList '/S' -PassThru
+          if (!$u.WaitForExit(120000)) { $u.Kill(); throw 'Uninstaller timed out' }
+          $deadline = (Get-Date).AddSeconds(60)
+          while (((Test-Path $key) -or (Test-Path $shortcut) -or (Test-Path "$install\Aevra.exe")) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+          if ((Test-Path $key) -or (Test-Path $shortcut) -or (Test-Path "$install\Aevra.exe")) { throw 'Uninstall left entry, shortcut or executable' }
+          $end = @('Directory','Drive') | ForEach-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\shell" -Name '(default)' -ErrorAction SilentlyContinue).'(default)' }
+          if (($before -join '|') -ne ($end -join '|')) { throw 'Uninstaller changed folder defaults unexpectedly' }
+          Write-Host 'Uninstallation removed registration and shortcut; folder defaults unchanged.'
+
+      - name: Upload verified public installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: aevra-preview26-public-setup
+          path: package/source/Aevra-Setup-Preview26-Windows-x64.exe
+          if-no-files-found: error

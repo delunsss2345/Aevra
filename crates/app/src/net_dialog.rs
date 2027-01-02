@@ -338,11 +338,11 @@ impl NetDialog {
         &mut self,
         input: &Entity<TextInput>,
         event: &InputEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
-            InputEvent::Confirm => self.submit(cx),
+            InputEvent::Confirm => self.submit(window, cx),
             InputEvent::Cancel => self.cancel(cx),
             InputEvent::Changed => {
                 if input == &self.host {
@@ -528,11 +528,14 @@ impl NetDialog {
         .ok_or_else(|| t!("net.bad_address").into_owned())
     }
 
-    fn submit(&mut self, cx: &mut Context<Self>) {
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.busy {
             return;
         }
         if self.protocol == Protocol::GoogleDrive {
+            // A submitted credential or configuration link disappears during sign-in.
+            // Keep the dialog focused so Escape/Tab still work while contacting Google.
+            window.focus(&self.focus, cx);
             self.submit_google(cx);
             return;
         }
@@ -1568,7 +1571,8 @@ impl NetDialog {
                 .when(!self.google_credentials && !self.busy, |d| {
                     d.child(crate::components::Link::new("google-configure", "Configure Desktop OAuth credential")
                         .key_stop()
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            window.focus(&this.focus, cx);
                             this.google_credentials = true;
                             cx.notify();
                         })))
@@ -1588,7 +1592,8 @@ impl NetDialog {
                             .child("Use the credential from the Aevra Desktop OAuth client in Google Cloud. It is never sent to Aevra servers. A remembered credential stays in the system credential vault, not the settings file."))
                         .child(crate::components::Link::new("google-forget", "Forget saved app credential")
                             .key_stop()
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                window.focus(&this.focus, cx);
                                 this.clear_password(cx);
                                 this.remember = false;
                                 let remotes = Arc::clone(&this.remotes);
@@ -1813,7 +1818,7 @@ impl Render for NetDialog {
             )
             // While connecting it can't be pressed again (`submit` waits).
             .disabled(self.busy)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.submit(cx))),
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.submit(window, cx))),
         )
         .danger(ok_danger)
         .when(is_map && !remote, |d| {
