@@ -36,12 +36,18 @@ fn on_device(path: &Path) -> Option<RemoteUrl> {
 /// What the device of `path` said it allows there, as last asked: `None` when `path` isn't on a
 /// device, or the device wasn't asked yet. Memory only, for the UI thread: the drop policy.
 pub(crate) fn phone_access(path: &Path) -> Option<Access> {
+    if RemoteUrl::from_path(path).is_some_and(|u| u.scheme.is_cloud_drive()) {
+        return Some(Access::default());
+    }
     let url = on_device(path)?;
     PHONE_ACCESS.get()?.get(&url.host, &url.path)
 }
 
 /// [`phone_access`] from the hub `remotes`: the menus and buttons of a pane, which has one.
 pub(crate) fn device_allows(remotes: &Remotes, path: &Path) -> Option<Access> {
+    if RemoteUrl::from_path(path).is_some_and(|u| u.scheme.is_cloud_drive()) {
+        return Some(Access::default());
+    }
     remotes.phone_access(&on_device(path)?)
 }
 
@@ -127,4 +133,15 @@ pub(super) fn check_space(remotes: &Remotes, going: &[(PathBuf, u64)]) -> Result
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod cloud_tests {
+    use super::*;
+    #[test]
+    fn cloud_drive_drop_access_is_read_only() {
+        for path in ["gdrive://drive-abc", "onedrive://drive-xyz"] {
+            assert_eq!(phone_access(Path::new(path)), Some(Access::default()));
+        }
+    }
 }

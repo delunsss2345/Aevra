@@ -286,52 +286,140 @@ struct Page {
 struct Thumbnail {
     thumbnail_link: Option<String>,
 }
-/// All filesystem lookups are based on the parent's real item ID. Google allows duplicate names;
-/// disambiguate only duplicate names, preserving extensions and never choosing an arbitrary item.
-fn aliases(mut items: Vec<Item>) -> Vec<(String, Item)> {
-    items.retain(|i| crate::hub::plain_name(&i.name));
-    items.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
-    let mut used: HashSet<String> = items.iter().map(|i| i.name.clone()).collect();
-    let mut counts = HashMap::new();
-    for item in &items {
-        *counts.entry(item.name.clone()).or_insert(0usize) += 1;
+/// Google filenames may contain line breaks and control characters. Keep a
+/// Windows-safe path component, while retaining the original item ID for lookup.
+fn clean_name(name: &str) -> String {
+    let clean: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let clean = clean.trim().trim_end_matches([' ', '.']);
+    if clean.is_empty() {
+        "Untitled".into()
+    } else {
+        clean.into()
     }
+}
+
+/// Native Workspace documents are not binary downloads. A synthetic extension keeps
+/// their Type column meaningful and cannot accidentally select the uploaded Office parser.
+fn native_extension(item: &Item) -> Option<&'static str> {
+    match item.mime_type.as_str() {
+        "application/vnd.google-apps.document" => Some("gdoc"),
+        "application/vnd.google-apps.spreadsheet" => Some("gsheet"),
+        "application/vnd.google-apps.presentation" => Some("gslides"),
+        "application/vnd.google-apps.shortcut" => Some("gshortcut"),
+        _ => None,
+    }
+}
+fn split_name(name: &str, folder: bool) -> (&str, &str) {
+    if !folder {
+        if let Some((stem, ext)) = name.rsplit_once('.') {
+            if !stem.is_empty()
+                && !ext.is_empty()
+                && ext.len() <= 16
+                && ext.bytes().all(|c| c.is_ascii_alphanumeric())
+            {
+                return (stem, ext);
+            }
+        }
+    }
+    (name, "")
+}
+#[derive(Clone)]
+struct Alias {
+    path: String,
+    shown: String,
+    item: Item,
+}
+impl Alias {
+    fn entry(&self) -> Entry {
+        let entry = self.item.entry(&self.path);
+        if self.path == self.shown {
+            entry
+        } else {
+            entry.with_shown(Some(Arc::from(self.shown.as_str())))
+        }
+    }
+}
+/// Use a stable, private suffix for a name that needs disambiguation, and a
+/// friendly numbered label for duplicate display names. Never use the label
+/// to resolve a file: all operations still resolve the exact path to its ID.
+fn aliases(items: Vec<Item>) -> Vec<Alias> {
+    let mut items: Vec<_> = items
+        .into_iter()
+        .map(|item| (clean_name(&item.name), item))
+        .collect();
+    items.sort_by(|(a_name, a), (b_name, b)| a_name.cmp(b_name).then(a.id.cmp(&b.id)));
+    let mut counts = HashMap::new();
+    for (name, _) in &items {
+        *counts.entry(name.clone()).or_insert(0usize) += 1;
+    }
+    let mut used: HashSet<String> = items.iter().map(|(name, _)| name.clone()).collect();
+    let mut seen = HashMap::new();
     items
         .into_iter()
-        .map(|item| {
-            let name = if counts[&item.name] == 1 {
-                item.name.clone()
+        .map(|(base, item)| {
+            let (stem, ext) =
+                split_name(&base, item.is_folder() || native_extension(&item).is_some());
+            let extension = native_extension(&item).unwrap_or(ext);
+            let ending = if extension.is_empty() {
+                String::new()
             } else {
+                format!(".{extension}")
+            };
+            let duplicate = counts[&base] > 1;
+            let number = seen.entry(base.clone()).or_insert(0usize);
+            *number += 1;
+            let shown = if duplicate {
+                format!(
+                    "{stem} ({}){}",
+                    *number,
+                    if native_extension(&item).is_some() {
+                        ""
+                    } else {
+                        ending.as_str()
+                    }
+                )
+            } else {
+                base.clone()
+            };
+            let changed = base != item.name
+                || native_extension(&item).is_some()
+                || !crate::hub::plain_name(&base)
+                || duplicate;
+            let path = if changed {
                 let digest = arke_core::format::hex(&Sha256::digest(item.id.as_bytes())[..8]);
-                let (stem, ext) = if item.is_folder() {
-                    (item.name.as_str(), "")
-                } else {
-                    item.name
-                        .rsplit_once('.')
-                        .map_or((item.name.as_str(), ""), |(a, b)| (a, b))
-                };
-                let suffix = if ext.is_empty() {
-                    String::new()
-                } else {
-                    format!(".{ext}")
-                };
                 let mut i = 0;
                 loop {
-                    let candidate = format!("{stem} [{digest}-{i}]{suffix}");
+                    let path_ending = if ending.is_empty() && !item.is_folder() {
+                        ".file"
+                    } else {
+                        ending.as_str()
+                    };
+                    let candidate = format!("{stem} [{digest}-{i}]{path_ending}");
                     if used.insert(candidate.clone()) {
                         break candidate;
                     }
                     i += 1;
                 }
+            } else {
+                base
             };
-            (name, item)
+            Alias { path, shown, item }
         })
         .collect()
 }
 struct Cached {
     parent: String,
     created: Instant,
-    entries: Arc<Vec<(String, Item)>>,
+    entries: Arc<Vec<Alias>>,
 }
 pub struct GoogleDrive {
     transport: Arc<dyn Transport>,
@@ -397,7 +485,7 @@ impl GoogleDrive {
         }
         parse(&bytes)
     }
-    fn children(&self, parent: &str, refresh: bool) -> RemoteResult<Arc<Vec<(String, Item)>>> {
+    fn children(&self, parent: &str, refresh: bool) -> RemoteResult<Arc<Vec<Alias>>> {
         if !refresh {
             if let Some(c) = self
                 .cache
@@ -452,9 +540,9 @@ impl GoogleDrive {
             let entries = self.children(&item.id, false)?;
             item = entries
                 .iter()
-                .find(|(name, _)| name == part)
+                .find(|entry| entry.path == part)
                 .ok_or(RemoteError::NotFound)?
-                .1
+                .item
                 .clone();
         }
         Ok(item)
@@ -467,7 +555,7 @@ impl GoogleDrive {
         Ok(self
             .children(&parent.id, true)?
             .iter()
-            .map(|(name, item)| item.entry(name))
+            .map(Alias::entry)
             .collect())
     }
     pub fn stat(&self, path: &str) -> RemoteResult<Entry> {
@@ -622,9 +710,49 @@ mod tests {
         };
         let first = aliases(vec![item("id-two"), item("id-one")]);
         let second = aliases(vec![item("id-one"), item("id-two")]);
-        assert_ne!(first[0].0, first[1].0);
-        assert_eq!(first[0].0, second[0].0);
-        assert!(first.iter().all(|(n, _)| n.ends_with(".pdf")));
+        assert_ne!(first[0].path, first[1].path);
+        assert_eq!(first[0].path, second[0].path);
+        assert!(first.iter().all(|a| a.path.ends_with(".pdf")));
+    }
+    #[test]
+    fn google_multiline_names_and_duplicate_labels_are_safe() {
+        let item = |id: &str, name: &str, mime: &str| Item {
+            id: id.into(),
+            name: name.into(),
+            mime_type: mime.into(),
+            size: None,
+            modified_time: None,
+            capabilities: None,
+        };
+        let items = aliases(vec![
+            item(
+                "a",
+                "Nội dung\r\n1. Chủ đề",
+                "application/vnd.google-apps.document",
+            ),
+            item(
+                "b",
+                "Nội dung\r\n1. Chủ đề",
+                "application/vnd.google-apps.document",
+            ),
+            item(
+                "c",
+                "Report\n2027.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ),
+        ]);
+        assert_eq!(items.len(), 3);
+        assert_ne!(items[0].path, items[1].path);
+        assert!(items[0].path.ends_with(".gdoc"));
+        assert!(items[1].path.ends_with(".gdoc"));
+        assert_eq!(items[0].entry().shown_name(), "Nội dung  1. Chủ đề (1)");
+        assert_eq!(items[1].entry().shown_name(), "Nội dung  1. Chủ đề (2)");
+        assert_eq!(items[2].entry().shown_name(), "Report 2027.docx");
+        assert!(items[2].path.ends_with(".docx"));
+        for item in items {
+            assert!(!item.path.chars().any(char::is_control));
+            assert!(!item.shown.chars().any(char::is_control));
+        }
     }
     #[test]
     fn google_downloads_uploaded_docx_for_read_only_office_parser() {

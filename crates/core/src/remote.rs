@@ -88,6 +88,15 @@ impl Scheme {
         matches!(self, Self::OneDrive | Self::GoogleDrive)
     }
 
+    /// Friendly cloud provider name for navigation, never an account ID.
+    pub const fn cloud_label(self) -> Option<&'static str> {
+        match self {
+            Self::OneDrive => Some("OneDrive"),
+            Self::GoogleDrive => Some("Google Drive"),
+            _ => None,
+        }
+    }
+
     fn parse(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {
             "sftp" | "ssh" => Some(Self::Sftp),
@@ -374,7 +383,11 @@ impl RemoteUrl {
 
     /// Path bar segments: the server first, then each folder.
     pub fn breadcrumbs(&self) -> Vec<(String, PathBuf)> {
-        let mut out = vec![(self.host_port(), self.with_path("/").to_path())];
+        let root = self
+            .scheme
+            .cloud_label()
+            .map_or_else(|| self.host_port(), str::to_owned);
+        let mut out = vec![(root, self.with_path("/").to_path())];
         let mut acc = self.with_path("/");
         for part in self.path.split('/').filter(|p| !p.is_empty()) {
             acc = acc.join(part);
@@ -403,6 +416,19 @@ mod tests {
 
     fn url(s: &str) -> RemoteUrl {
         RemoteUrl::from_path(Path::new(s)).unwrap()
+    }
+
+    #[test]
+    fn cloud_breadcrumbs_use_provider_name_without_rewriting_path() {
+        for (u, label) in [
+            ("gdrive://drive-abc/photos", "Google Drive"),
+            ("onedrive://drive-xyz/photos", "OneDrive"),
+        ] {
+            let u = url(u);
+            let crumbs = u.breadcrumbs();
+            assert_eq!(crumbs[0], (label.into(), u.with_path("/").to_path()));
+            assert_eq!(crumbs[1], ("photos".into(), u.to_path()));
+        }
     }
 
     /// #1627: only a plain `http(s)://` address may be a web page's.

@@ -1105,6 +1105,12 @@ fn is_drive_root(path: &Path) -> bool {
 /// (`\\wsl.localhost\Ubuntu` -> `Ubuntu`), or the whole path for drive roots. An archive's is the
 /// name of its file.
 fn tab_title_for(path: &Path) -> String {
+    if let Some(u) = arke_core::remote::RemoteUrl::from_path(path)
+        && u.is_root()
+        && let Some(label) = u.scheme.cloud_label()
+    {
+        return label.to_owned();
+    }
     if let Some(name) = arke_core::path::leaf_name(path) {
         return name;
     }
@@ -1121,6 +1127,19 @@ fn tab_title_for(path: &Path) -> String {
 mod tab_title_tests {
     use super::tab_title_for;
     use std::path::Path;
+
+    #[test]
+    fn cloud_tab_titles_use_provider_name() {
+        assert_eq!(
+            tab_title_for(Path::new("gdrive://drive-abc")),
+            "Google Drive"
+        );
+        assert_eq!(tab_title_for(Path::new("onedrive://drive-xyz")), "OneDrive");
+        assert_eq!(
+            tab_title_for(Path::new("gdrive://drive-abc/photos")),
+            "photos"
+        );
+    }
 
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
