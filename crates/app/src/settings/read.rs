@@ -152,6 +152,20 @@ pub(super) fn from_slice(json: &[u8]) -> serde_json::Result<(Settings, Vec<Strin
     serde_json::from_slice(json).map(from_keys)
 }
 
+/// The previous version used a bool. The explicit newer enum wins when both are present,
+/// and the old key is removed so it can never overwrite a later choice on the next save.
+pub(super) fn migrate_icon_artwork(keys: &mut Map<String, Value>) {
+    let old = keys.remove("paper2_icons");
+    if !keys.contains_key("icon_artwork")
+        && let Some(Value::Bool(paper2)) = old
+    {
+        keys.insert(
+            "icon_artwork".to_owned(),
+            Value::String(if paper2 { "paper2" } else { "original" }.to_owned()),
+        );
+    }
+}
+
 /// Defines `from_keys`. Taking [`Settings`] apart names every field, so one left out of the lists
 /// below doesn't compile.
 macro_rules! settings {
@@ -165,7 +179,8 @@ macro_rules! settings {
     ) => {
         /// The settings in `keys`: the defaults, with what the file holds on top. Also the keys
         /// whose value can't be read.
-        fn from_keys(keys: Map<String, Value>) -> (Settings, Vec<String>) {
+        fn from_keys(mut keys: Map<String, Value>) -> (Settings, Vec<String>) {
+            migrate_icon_artwork(&mut keys);
             let mut file = File { keys, unread: Vec::new(), kept: BTreeMap::new() };
             let mut settings = Settings::default();
             let Settings {
@@ -235,7 +250,7 @@ settings! {
         whats_new_previewed autostart start_menu start_menu_offered
         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder;
     lenient:
-        tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons paper2_icons accent
+        tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons icon_artwork accent
         tint material copy_path_style start_location sort_by folders default_view nav_scope
         language drag_default update_channel_choice group_by;
     lists:

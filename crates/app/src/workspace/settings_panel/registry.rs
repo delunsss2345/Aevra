@@ -754,10 +754,10 @@ pub(super) static ROWS: &[Row] = &[
         "settings.icon_artwork",
         appearance::artwork,
     )
-    .words(&["Paper 2", "icon set", "local icons", "restart"])
-    .holds(plain!(paper2_icons, |s| label_of(
+    .words(&["Paper", "Paper 2", "icon set", "local icons", "restart"])
+    .holds(plain!(icon_artwork, |s| label_of(
         &appearance::artwork_options(),
-        &s.paper2_icons
+        &s.icon_artwork
     ))),
     Row::new(
         (P::Appearance, G::Type, 10),

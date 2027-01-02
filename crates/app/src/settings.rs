@@ -37,7 +37,7 @@ use export::EXPORT_MARK;
 pub(crate) use export::{BackupError, Programs, export_json, parse_export};
 use file::{LoadedFiles, Written, read_files_at_start, save_change};
 pub(crate) use file::{
-    default_path, home_opens_arke, load, paper2_icons_at_start, redirection_guard_by_policy,
+    default_path, home_opens_arke, icon_artwork_at_start, load, redirection_guard_by_policy,
     turn_off_takeover,
 };
 pub(crate) use groups::FavoriteGroup;
@@ -1155,8 +1155,8 @@ pub(crate) struct Settings {
     pub(crate) dark_shade: DarkShade,
     /// Whose icons files, folders and drives have.
     pub(crate) file_icons: FileIcons,
-    /// Use the bundled Paper 2 artwork after restarting; otherwise the original/local set.
-    pub(crate) paper2_icons: bool,
+    /// Process-wide artwork, applied on restart. Separate from system file icons.
+    pub(crate) icon_artwork: arke_ui::icon_pack::Artwork,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
     pub(crate) sidebar_collapsed: bool,
     /// The collapsed sidebar opens over the content while the pointer rests on it (#122).
@@ -1574,7 +1574,7 @@ impl Default for Settings {
             minimal_sidebar: crate::paths::PREVIEW_ONLY,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
-            paper2_icons: false,
+            icon_artwork: arke_ui::icon_pack::Artwork::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_peek_edge: false,
@@ -2362,19 +2362,55 @@ mod tests {
     /// every language of the list, and each name reads back as the same language; a name the
     /// version doesn't know is an error, which the lenient read turns into the default.
     #[test]
-    fn paper2_artwork_is_opt_in_and_persists_independently_of_system_icons() {
-        let path = tempfile::tempdir().unwrap();
-        let file = path.path().join("settings.json");
+    fn artwork_defaults_to_paper2_and_migrates_existing_choices() {
+        use arke_ui::icon_pack::Artwork;
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("settings.json");
+        assert_eq!(Settings::default().icon_artwork, Artwork::Paper2);
+        for (json, expected) in [
+            (r#"{}"#, Artwork::Paper2),
+            (r#"{"paper2_icons":false}"#, Artwork::Original),
+            (r#"{"paper2_icons":true}"#, Artwork::Paper2),
+            (
+                r#"{"icon_artwork":"paper","paper2_icons":true}"#,
+                Artwork::Paper,
+            ),
+            (
+                r#"{"icon_artwork":"original","paper2_icons":true}"#,
+                Artwork::Original,
+            ),
+            (
+                r#"{"icon_artwork":"paper2","paper2_icons":false}"#,
+                Artwork::Paper2,
+            ),
+            (r#"{"icon_artwork":"future"}"#, Artwork::Paper2),
+        ] {
+            let loaded = parse_settings(json.as_bytes(), &path).unwrap();
+            assert_eq!(loaded.icon_artwork, expected, "{json}");
+            assert_eq!(
+                file::artwork_from_bytes(json.as_bytes()),
+                expected,
+                "startup {json}"
+            );
+            let saved = to_file(&loaded).unwrap();
+            assert!(
+                saved.get("paper2_icons").is_none(),
+                "obsolete switch must not persist"
+            );
+        }
         let mut settings = Settings::default();
-        assert!(!settings.paper2_icons);
-        settings.paper2_icons = true;
         settings.file_icons = FileIcons::System;
-        save(&file, &settings).unwrap();
-        let loaded = load(&file).unwrap();
-        assert!(loaded.paper2_icons);
-        assert_eq!(loaded.file_icons, FileIcons::System);
-        let old = parse_settings(br#"{"file_icons":"arke"}"#, &file).unwrap();
-        assert!(!old.paper2_icons);
+        for artwork in [Artwork::Original, Artwork::Paper, Artwork::Paper2] {
+            settings.icon_artwork = artwork;
+            save(&path, &settings).unwrap();
+            let loaded = load(&path).unwrap();
+            assert_eq!(loaded.icon_artwork, artwork);
+            assert_eq!(loaded.file_icons, FileIcons::System);
+            assert_eq!(
+                file::artwork_from_bytes(&std::fs::read(&path).unwrap()),
+                artwork
+            );
+        }
     }
 
     #[test]

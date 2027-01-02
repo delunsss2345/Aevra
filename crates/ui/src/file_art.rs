@@ -93,6 +93,24 @@ art![
     Blank => "blank",
 ];
 
+/// Paper 1 has only a few category pictures. Do not substitute its generic document for
+/// a known file type that was not in the supplied archive; the source template retains that
+/// type's proper icon and any format label.
+fn paper_picture_name(look: &Look) -> Option<&'static str> {
+    if !look.label.as_str().is_empty() {
+        return None;
+    }
+    Some(match look.art {
+        Art::Photo => "photo",
+        Art::Video => "video",
+        Art::Sheet => "numbers",
+        Art::Slides => "keynote",
+        Art::Text => "text",
+        Art::Unknown | Art::Blank => "unknown",
+        _ => return None,
+    })
+}
+
 /// The supplied kit's matching picture, or its original generic blank document.
 ///
 /// The original photos and videos are labelled PNG and MOV in the artwork itself;
@@ -101,6 +119,9 @@ art![
 /// unknown document instead of inventing a new drawing or misleading type badge.
 #[must_use]
 pub fn kit_picture(look: &Look, extension: &str) -> Option<&'static str> {
+    if crate::icon_pack::selected_artwork() == crate::icon_pack::Artwork::Paper {
+        return paper_picture_name(look);
+    }
     if crate::icon_pack::is_paper2() {
         // Lettered types retain their own cache key and get the supplied blank page with
         // the existing compact format label in svg(), not an indistinguishable type icon.
@@ -419,6 +440,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn paper_first_set_retains_source_names_for_missing_file_art() {
+        assert_eq!(paper_picture_name(&look(Art::Photo, "")), Some("photo"));
+        assert_eq!(paper_picture_name(&look(Art::Sheet, "")), Some("numbers"));
+        assert_eq!(paper_picture_name(&look(Art::Unknown, "")), Some("unknown"));
+        assert_eq!(paper_picture_name(&look(Art::Pdf, "")), None);
+        assert_eq!(paper_picture_name(&look(Art::Code, "TS")), None);
     }
 
     /// A local pack's original type labels must not be reused on unrelated files.

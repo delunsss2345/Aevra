@@ -116,10 +116,12 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
-pub(super) fn artwork_options() -> [(bool, Cow<'static, str>); 2] {
+pub(super) fn artwork_options() -> [(arke_ui::icon_pack::Artwork, Cow<'static, str>); 3] {
+    use arke_ui::icon_pack::Artwork;
     [
-        (false, Cow::Borrowed("Aevra")),
-        (true, Cow::Borrowed("Paper 2")),
+        (Artwork::Original, Cow::Borrowed("Aevra")),
+        (Artwork::Paper, Cow::Borrowed("Paper")),
+        (Artwork::Paper2, Cow::Borrowed("Paper 2")),
     ]
 }
 
@@ -132,8 +134,8 @@ pub(super) fn artwork(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElemen
         choice(
             "icon-artwork",
             &artwork_options(),
-            p.s.paper2_icons,
-            |st, v| st.paper2_icons = v,
+            p.s.icon_artwork,
+            |st, v| st.icon_artwork = v,
             p.ui,
         ),
     )

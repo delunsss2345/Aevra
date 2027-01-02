@@ -1241,6 +1241,7 @@ fn the_drag_default_dropdown_shows_and_changes_the_setting(cx: &mut TestAppConte
 #[gpui::test]
 fn paper2_artwork_dropdown_changes_only_the_saved_pack_choice(cx: &mut TestAppContext) {
     use crate::settings::{FileIcons, SettingsStore};
+    use arke_ui::icon_pack::{Artwork, selected_artwork};
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
@@ -1253,15 +1254,18 @@ fn paper2_artwork_dropdown_changes_only_the_saved_pack_choice(cx: &mut TestAppCo
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     settings_category(cx, &t!("settings.appearance"));
-    let current_artwork = arke_ui::icon_pack::is_paper2();
-    click_drawn_with(cx, "icon-artwork", gpui::Modifiers::none());
-    cx.simulate_keystrokes("down enter");
-    cx.run_until_parked();
-    assert!(settings(cx).paper2_icons);
-    assert_eq!(settings(cx).file_icons, FileIcons::System);
-    assert_eq!(arke_ui::icon_pack::is_paper2(), current_artwork);
-    click_drawn_with(cx, "icon-artwork", gpui::Modifiers::none());
-    cx.simulate_keystrokes("up enter");
-    cx.run_until_parked();
-    assert!(!settings(cx).paper2_icons);
+    let running_artwork = selected_artwork();
+    assert_eq!(settings(cx).icon_artwork, Artwork::Paper2);
+    for (keys, choice) in [
+        ("up enter", Artwork::Paper),
+        ("up enter", Artwork::Original),
+        ("down down enter", Artwork::Paper2),
+    ] {
+        click_drawn_with(cx, "icon-artwork", gpui::Modifiers::none());
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        assert_eq!(settings(cx).icon_artwork, choice);
+        assert_eq!(settings(cx).file_icons, FileIcons::System);
+        assert_eq!(selected_artwork(), running_artwork, "restart-only setting");
+    }
 }

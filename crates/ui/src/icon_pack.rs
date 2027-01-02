@@ -43,19 +43,33 @@ fn key_index(key: &str) -> Option<usize> {
     }
 }
 
+/// The selectable artwork sets. Paper 2 is the default for a fresh installation.
+/// The optional local/private pack is only read when Original is chosen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Artwork {
+    /// Original built-in icons, overridden by a user-installed local pack if present.
+    Original,
+    /// The original 39-asset Paper set.
+    Paper,
+    /// The complete 195-asset Paper 2 set.
+    #[default]
+    Paper2,
+}
+
 // Prepared on a startup worker, installed once before the first frame. Keeping the choice
 // immutable preserves GPUI's asset keys and the rendered file-icon cache.
 /// The pack prepared on a startup worker, before any icon is painted.
 pub struct PreparedPack {
-    paper2: bool,
+    artwork: Artwork,
     local: Option<Pack>,
 }
 
 impl PreparedPack {
-    /// If startup settings could not be read before the first window, keep the embedded default.
+    /// If startup settings could not be read before the first window, use the embedded default.
     pub fn fallback() -> Self {
         Self {
-            paper2: false,
+            artwork: Artwork::default(),
             local: None,
         }
     }
@@ -63,24 +77,27 @@ impl PreparedPack {
 
 static SELECTED: OnceLock<PreparedPack> = OnceLock::new();
 
-/// Resolve the requested artwork on a startup worker. Paper 2 needs no disk reads at all;
+/// Resolve the requested artwork on a startup worker. The built-in sets need no icon disk reads;
 /// the optional private pack is loaded only for the original Aevra choice.
-pub fn prepare(paper2: bool) -> PreparedPack {
-    if paper2 {
+pub fn prepare(artwork: Artwork) -> PreparedPack {
+    if artwork != Artwork::Original {
         return PreparedPack {
-            paper2,
+            artwork,
             local: None,
         };
     }
     #[cfg(target_family = "wasm")]
-    return PreparedPack::fallback();
+    return PreparedPack {
+        artwork,
+        local: None,
+    };
     #[cfg(not(target_family = "wasm"))]
     {
         let local = std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(|dir| dir.join(PACK_DIR)))
             .map(|root| load_pack(&root));
-        PreparedPack { paper2, local }
+        PreparedPack { artwork, local }
     }
 }
 
@@ -93,9 +110,16 @@ pub fn initialize(pack: PreparedPack) -> usize {
         .map_or(0, Pack::len)
 }
 
+/// The active immutable artwork. Before startup installs its choice, render source fallbacks.
+pub fn selected_artwork() -> Artwork {
+    SELECTED
+        .get()
+        .map_or(Artwork::Original, |pack| pack.artwork)
+}
+
 /// The built-in Paper 2 artwork is selected for this process.
 pub fn is_paper2() -> bool {
-    SELECTED.get().is_some_and(|pack| pack.paper2)
+    selected_artwork() == Artwork::Paper2
 }
 
 /// Paper 2's full-color place picture, when selected.
@@ -304,18 +328,20 @@ fn svg_at(index: usize) -> Option<&'static str> {
 
 /// A navigation glyph from the locally imported pack.
 pub fn glyph(name: &str) -> Option<&'static [u8]> {
-    if is_paper2() {
-        return crate::paper2::glyph(name).map(str::as_bytes);
+    match selected_artwork() {
+        Artwork::Original => svg_at(glyph_index(name)?).map(str::as_bytes),
+        Artwork::Paper => crate::paper::glyph(name).map(str::as_bytes),
+        Artwork::Paper2 => crate::paper2::glyph(name).map(str::as_bytes),
     }
-    svg_at(glyph_index(name)?).map(str::as_bytes)
 }
 
 /// A file picture from the locally imported pack.
 pub fn picture(name: &str) -> Option<&'static str> {
-    if is_paper2() {
-        return crate::paper2::picture(name);
+    match selected_artwork() {
+        Artwork::Original => svg_at(picture_index(name)?),
+        Artwork::Paper => crate::paper::picture(name),
+        Artwork::Paper2 => crate::paper2::picture(name),
     }
-    svg_at(picture_index(name)?)
 }
 
 /// Preserve the 16-unit grid expected for the compact file-icon view.
@@ -336,10 +362,14 @@ mod tests {
 
     #[test]
     fn paper2_never_opens_the_private_pack() {
-        let prepared = prepare(true);
-        assert!(prepared.paper2 && prepared.local.is_none());
+        for artwork in [Artwork::Paper, Artwork::Paper2] {
+            let prepared = prepare(artwork);
+            assert_eq!(prepared.artwork, artwork);
+            assert!(prepared.local.is_none());
+        }
         let fallback = PreparedPack::fallback();
-        assert!(!fallback.paper2 && fallback.local.is_none());
+        assert_eq!(fallback.artwork, Artwork::Paper2);
+        assert!(fallback.local.is_none());
         assert_eq!(ALLOWED_KEYS.len(), 76);
     }
 

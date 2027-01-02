@@ -454,8 +454,8 @@ fn app_main(mut args: Args) {
     let _ = std::thread::Builder::new()
         .name("icon-pack-load".into())
         .spawn(move || {
-            let paper2 = settings::paper2_icons_at_start();
-            let _ = icon_tx.send(arke_ui::icon_pack::prepare(paper2));
+            let artwork = settings::icon_artwork_at_start();
+            let _ = icon_tx.send(arke_ui::icon_pack::prepare(artwork));
         });
     // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
     // the taskbar starts a plain Arke, not this process's command line (#589).
@@ -656,10 +656,15 @@ fn app_main(mut args: Args) {
         let pack = startup_wait::for_read(&icon_rx)
             .unwrap_or_else(arke_ui::icon_pack::PreparedPack::fallback);
         let icon_count = arke_ui::icon_pack::initialize(pack);
-        if arke_ui::icon_pack::is_paper2() {
-            log::info!("Aevra Paper 2 icon pack selected");
-        } else if icon_count != 0 {
-            log::info!("Aevra local icon pack loaded: {icon_count} assets");
+        match arke_ui::icon_pack::selected_artwork() {
+            arke_ui::icon_pack::Artwork::Paper2 => log::info!("Aevra Paper 2 icon pack selected"),
+            arke_ui::icon_pack::Artwork::Paper => log::info!("Aevra Paper icon pack selected"),
+            arke_ui::icon_pack::Artwork::Original if icon_count != 0 => {
+                log::info!("Aevra local icon pack loaded: {icon_count} assets");
+            }
+            arke_ui::icon_pack::Artwork::Original => {
+                log::info!("Aevra original icon pack selected")
+            }
         }
         #[cfg(target_family = "wasm")]
         web::load_fonts(cx);

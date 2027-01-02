@@ -126,21 +126,34 @@ pub(crate) fn redirection_guard_by_policy() -> bool {
     file_switch("redirection_guard_by_policy")
 }
 
-/// Read just the startup pack choice on the icon worker. A corrupt/oversized or unavailable
-/// settings file retains the original embedded fallback rather than blocking the UI thread.
-pub(crate) fn paper2_icons_at_start() -> bool {
+/// Read only the pack preference on the startup worker, with the same migration as the
+/// normal settings parser. Missing, malformed or oversized files use the embedded default.
+pub(crate) fn icon_artwork_at_start() -> arke_ui::icon_pack::Artwork {
     use std::io::Read as _;
     const MAX: u64 = 1024 * 1024;
     let Some(path) = default_path() else {
-        return false;
+        return Default::default();
     };
     let Ok(file) = std::fs::File::open(path) else {
-        return false;
+        return Default::default();
     };
     let mut bytes = Vec::new();
-    file.take(MAX + 1).read_to_end(&mut bytes).is_ok()
-        && bytes.len() as u64 <= MAX
-        && switch(&bytes, "paper2_icons")
+    if file.take(MAX + 1).read_to_end(&mut bytes).is_err() || bytes.len() as u64 > MAX {
+        return Default::default();
+    }
+    artwork_from_bytes(&bytes)
+}
+
+pub(super) fn artwork_from_bytes(bytes: &[u8]) -> arke_ui::icon_pack::Artwork {
+    let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
+    let Ok(mut keys) = serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(bytes)
+    else {
+        return Default::default();
+    };
+    super::read::migrate_icon_artwork(&mut keys);
+    keys.remove("icon_artwork")
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default()
 }
 
 /// One on/off setting from the settings file, without loading the rest. Off when the file is

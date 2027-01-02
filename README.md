@@ -102,12 +102,21 @@ The source remains licensed under [AGPL-3.0-only](LICENSE). Original
 [third-party notices](docs/legal/THIRD_PARTY_NOTICES.md), and
 [dependency licenses](docs/legal/THIRD_PARTY_LICENSES.md) are preserved.
 
-## Optional personal icon pack
+## Icon artwork sets
 
-Aevra's public build ships only source-licensed fallback icons. Starting with
-Preview 13, the app automatically loads a valid personal pack named
-`aevra-icons` beside `Aevra.exe` at startup. No rebuild, account, upload or
-network access is needed. This works independently of the light/glass theme.
+Open Settings → Appearance → **Icon set** and choose **Aevra**, **Paper**, or
+**Paper 2**; restart Aevra to apply the choice. Paper 2 (195 SVGs) is the
+default for a fresh installation. Paper includes the original 39 SVGs and
+uses built-in artwork for types it doesn't cover. Aevra uses the original
+built-in artwork, optionally overridden by your personal pack. Existing
+explicit Paper 2/Aevra choices are preserved when upgrading.
+
+### Optional personal icon pack
+
+Choose the **Aevra** icon set to load a valid personal pack named
+`aevra-icons` beside `Aevra.exe` at startup. The Paper sets never load that
+private directory. No rebuild, account, upload or network access is needed.
+The icon set works independently of the light/glass theme.
 
 If you have your own licensed copy of the LS Graphics Big Sur kit, the optional
 source importer extracts its existing artwork to the required directory layout:
@@ -117,8 +126,10 @@ py -m pip install pymupdf pillow
 py tools/import_big_sur_icons.py "MacOS-11-Big-Sur.zip" "C:\path\to\Aevra\aevra-icons"
 ```
 
-Restart Aevra. Choose **Aevra** rather than **Windows** under Appearance →
-File icons to use the personal folder/file artwork. Explicitly chosen favorite
+Select **Aevra** under Appearance → Icon set and restart. Choose **Aevra**
+rather than **Windows** under Appearance → File icons to use the personal
+folder/file artwork. The separate File icons choice continues to select the
+operating system's icons when set to Windows. Explicitly chosen favorite
 icons remain yours. Device/status glyphs and unsupported kit entries retain
 their original fallback instead of mislabeling a function. To restore all
 fallback icons, close Aevra and rename or remove the personal directory.
